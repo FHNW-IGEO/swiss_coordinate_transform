@@ -25,13 +25,37 @@ The `swiss_coordinate_transform.kinematic_transform` sub-package is a **placehol
 
 See [`docs/kinematic_transform.rst`](docs/kinematic_transform.rst) for the intended API and geodetic background.
 
-## Install
+## Install (once publicly available via PyPI)
 
 ```bash
 pip install swiss_coordinate_transform
 ```
 
 Requires Python ≥ 3.8, pyproj ≥ 3.4 and numpy ≥ 1.21. Swiss grid files are downloaded automatically from the PROJ CDN on first use.
+
+### Install from a local repository
+
+If you have the source checked out (e.g. for development or offline use), install it directly from the repository root:
+
+```bash
+# Clone, then install
+git clone https://github.com/FHNW-IGEO/swiss_coordinate_transform.git
+cd swiss_coordinate_transform
+pip install .
+```
+
+For development, install in **editable** mode so source edits take effect without reinstalling, and include the test dependencies:
+
+```bash
+pip install -e ".[dev]"
+```
+
+You can also install straight from a local path or a Git URL without cloning first:
+
+```bash
+pip install path/to/swiss_coordinate_transform          # local directory
+pip install git+https://github.com/FHNW-IGEO/swiss_coordinate_transform.git  # remote Git
+```
 
 ## Quick start
 
