@@ -1,0 +1,134 @@
+Package structure
+=================
+
+This page describes how the package is laid out and how the pieces fit
+together. It is aimed at contributors and anyone who wants to understand or
+extend the internals.
+
+Module layout
+-------------
+
+.. code-block:: text
+
+   swiss_coordinate_transform/                 # top-level package
+   ├── __init__.py                       # re-exports the public API
+   ├── pyreframe/                        # the REFRAME-compatible sub-package
+   │   ├── __init__.py                   # public API of the sub-package
+   │   ├── core.py                       # compute_reframe / compute_gpsref
+   │   ├── enums.py                      # PlanimetricFrame, AltimetricFrame, ProjectionChange
+   │   ├── exceptions.py                 # ReframeError
+   │   ├── _transformers.py              # cached pyproj.Transformer factories (internal)
+   │   ├── _perimeter.py                 # Swiss TLM perimeter check (internal)
+   │   └── py.typed                      # PEP 561 marker (ships type information)
+   └── kinematic_transform/              # placeholder: kinematic (time-dependent) transforms
+       └── __init__.py                   # planned CHKM95 epoch handling — no public API yet
+
+The top-level :mod:`swiss_coordinate_transform` package is a thin shell: it re-exports
+the public names from :mod:`swiss_coordinate_transform.pyreframe`, so
+``from swiss_coordinate_transform.pyreframe import compute_reframe`` and
+``from swiss_coordinate_transform import compute_reframe`` both work.
+
+Public vs. internal
+-------------------
+
+**Public API** (stable, documented in :doc:`api/index`):
+
+* :func:`~swiss_coordinate_transform.pyreframe.compute_reframe`
+* :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref`
+* :class:`~swiss_coordinate_transform.pyreframe.PlanimetricFrame`
+* :class:`~swiss_coordinate_transform.pyreframe.AltimetricFrame`
+* :class:`~swiss_coordinate_transform.pyreframe.ProjectionChange`
+* :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
+
+**Internal modules** (prefixed with ``_``; documented in
+:doc:`api/internals` for contributors, but not part of the stable API):
+
+* ``_transformers`` — builds and caches the PROJ transformers.
+* ``_perimeter`` — the TLM bounding-box check.
+
+How a ``compute_reframe`` call flows
+------------------------------------
+
+.. code-block:: text
+
+   compute_reframe(points, pla_in, pla_out, alt_in, alt_out)
+     │
+     ├─ validate shape, reject CHGeo98
+     ├─ inside_tlm(e, n, pla_in)            ── _perimeter.py
+     │
+     ├─ planimetric step (if pla_in != pla_out)
+     │     horizontal_transformer(pla_in, pla_out).transform(e, n)
+     │                                       ── _transformers.py (CHENyx06 NTv2)
+     │
+     └─ altimetric step  _transform_height(...)
+           ├─ identity                        → height unchanged
+           ├─ LN02 ↔ LHN95                    → height_transformer (CompoundCRS + CHGeo2004)
+           ├─ * → Ellipsoid                   → CompoundCRS to CHTRF95 3D, inverse Helmert
+           └─ Ellipsoid → *                   → forward Helmert, CompoundCRS inverse geoid
+
+How a ``compute_gpsref`` call flows
+-----------------------------------
+
+.. code-block:: text
+
+   compute_gpsref(points, transformation)
+     │
+     ├─ validate shape
+     ├─ derive (from_lv95, geographic) from the ProjectionChange enum
+     └─ gpsref_transformer(from_lv95, geographic).transform(x, y, z)
+                                               ── _transformers.py (explicit Helmert pipeline)
+
+Design decisions
+----------------
+
+A few non-obvious choices drive the implementation:
+
+Compound CRS for heights
+   Direct 1-D vertical-CRS transformations (e.g. EPSG:5728 → EPSG:5729) do not
+   work in PROJ because the ``vgridshift`` geoid lookup needs a horizontal
+   position. The package therefore builds a :class:`pyproj.crs.CompoundCRS`
+   (projected + vertical) so PROJ can locate the point on the geoid grid.
+
+Explicit Helmert pipeline for GPSREF
+   PROJ's built-in CH1903+ → CHTRF95 operation is 2D-only and leaves heights
+   untouched. To reproduce swisstopo's GPSREF — including the Bessel 1841 →
+   GRS80 height offset of ~49.5 m — the package uses an explicit 3-parameter
+   Helmert pipeline string (dx = 674.374, dy = 15.056, dz = 405.346 m).
+
+Non-ballpark operation selection
+   When pyproj offers several candidate operations, the factory skips any whose
+   description is a "Ballpark" (approximate) transformation and selects the
+   grid-based operation instead, falling back to ballpark only if nothing else
+   exists.
+
+LRU caching
+   Transformer construction is expensive, so every factory is wrapped in
+   :func:`functools.lru_cache`, keyed by its frame arguments. See
+   :doc:`user_guide` for the performance implications.
+
+Vectorisation and shape handling
+   ``core`` normalises input to a 2-D ``(n, 3)`` array, runs the whole batch
+   through PROJ at once, then squeezes the result back to 1-D when the caller
+   passed a single point.
+
+Testing
+-------
+
+The test suite under ``tests/`` validates the transformations against golden
+values from the swisstopo REFRAME developer manual (§6.4) and the swisstopo REST
+API:
+
+* ``tests/test_reframe.py`` — planimetry, heights, the ``Ellipsoid`` routes,
+  the perimeter flag, and vectorised input.
+* ``tests/test_gpsref.py`` — GPSREF golden values and round-trips for all four
+  ``ProjectionChange`` directions.
+
+Run them with:
+
+.. code-block:: bash
+
+   pip install -e ".[dev]"
+   pytest
+
+The first run downloads the swisstopo grid files (~4 MB) from the PROJ CDN, so
+network access is required on a cold cache.

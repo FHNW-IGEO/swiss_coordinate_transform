@@ -1,0 +1,61 @@
+"""
+pyreframe — swisstopo REFRAME coordinate transformations for Python.
+
+Cross-platform pure-Python wrapper around PROJ/pyproj using swisstopo's
+official grids.  Accuracy: ~1 cm vs the exact REFRAME FINELTRA triangulation.
+
+Quick start::
+
+    import numpy as np
+    from swiss_coordinate_transform.pyreframe import (
+        compute_reframe, compute_gpsref,
+        PlanimetricFrame, AltimetricFrame, ProjectionChange,
+    )
+
+    # LV03 → LV95, LN02 → LHN95 (single point)
+    pts_out, inside = compute_reframe(
+        [601000.0, 197500.0, 555.0],
+        pla_in=PlanimetricFrame.LV03_Military,
+        pla_out=PlanimetricFrame.LV95,
+        alt_in=AltimetricFrame.LN02,
+        alt_out=AltimetricFrame.LHN95,
+    )
+    e, n, h = pts_out  # shape (3,) for a single point
+
+    # Multiple points at once — shape (n, 3)
+    pts_in = np.array([[601000.0, 197500.0, 555.0], [600000.0, 198000.0, 600.0]])
+    pts_out, inside = compute_reframe(
+        pts_in,
+        pla_in=PlanimetricFrame.LV03_Military,
+        pla_out=PlanimetricFrame.LV95,
+        alt_in=AltimetricFrame.LN02,
+        alt_out=AltimetricFrame.LHN95,
+    )
+
+    # LV95 + Bessel ellipsoidal height → CHTRF95 geographic
+    # (first convert LHN95 → Bessel ellipsoidal, then call compute_gpsref)
+    pts_bessel, _ = compute_reframe(
+        pts_out,
+        pla_in=PlanimetricFrame.LV95,
+        pla_out=PlanimetricFrame.LV95,
+        alt_in=AltimetricFrame.LHN95,
+        alt_out=AltimetricFrame.Ellipsoid,
+    )
+    geo = compute_gpsref(pts_bessel, ProjectionChange.LV95ToCHTRF95Geographic)
+    # geo[:, 0] = lon, geo[:, 1] = lat, geo[:, 2] = h_grs80
+"""
+
+from .enums import AltimetricFrame, PlanimetricFrame, ProjectionChange
+from .exceptions import ReframeError
+from .core import compute_reframe, compute_gpsref
+
+__all__ = [
+    "PlanimetricFrame",
+    "AltimetricFrame",
+    "ProjectionChange",
+    "ReframeError",
+    "compute_reframe",
+    "compute_gpsref",
+]
+
+__version__ = "0.1.0"

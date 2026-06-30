@@ -1,0 +1,75 @@
+from enum import IntEnum
+
+
+class PlanimetricFrame(IntEnum):
+    """Horizontal reference frame for Swiss plane coordinates.
+
+    Used as ``pla_in`` / ``pla_out`` arguments of :func:`compute_reframe`.
+
+    Attributes
+    ----------
+    LV03_Military : int
+        Swiss military plane coordinates LV03 (CH1903), EPSG:21781.
+    LV95 : int
+        Swiss plane coordinates LV95 (CH1903+), EPSG:2056.
+    LV03_Civil : int
+        Swiss civil plane coordinates LV03C-G (CH1903), EPSG:21782.
+    """
+
+    LV03_Military = 0
+    LV95 = 1
+    LV03_Civil = 2
+
+
+class AltimetricFrame(IntEnum):
+    """Vertical reference frame for Swiss height coordinates.
+
+    Used as ``alt_in`` / ``alt_out`` arguments of :func:`compute_reframe`.
+
+    Attributes
+    ----------
+    LN02 : int
+        National levelling network LN02 (levelled / orthometric heights).
+    LHN95 : int
+        National height network LHN95 (orthometric heights on geoid CHGeo2004).
+    Ellipsoid : int
+        Bessel 1841 ellipsoidal heights (as used by CH1903 / CH1903+).
+        Supported as both ``alt_in`` and ``alt_out`` in :func:`compute_reframe`.
+    CHGeo98 : int
+        Preliminary orthometric heights on geoid CHGeo98.  Not supported by
+        the PROJ backend (no public grid available); raises
+        :exc:`ReframeError`.
+    """
+
+    LN02 = 0
+    LHN95 = 1
+    Ellipsoid = 2
+    CHGeo98 = 3
+
+
+class ProjectionChange(IntEnum):
+    """Direction and coordinate type for GPSREF transformations.
+
+    Used as the ``transformation`` argument of :func:`compute_gpsref`.
+
+    Attributes
+    ----------
+    CHTRF95GeocentricToLV95 : int
+        Geocentric CHTRF95 coordinates (X, Y, Z) [m] → LV95 (E, N) [m] and
+        Bessel ellipsoidal height [m].
+    CHTRF95GeographicToLV95 : int
+        Geographic CHTRF95 coordinates (longitude, latitude) [°] and GRS80
+        ellipsoidal height [m] → LV95 (E, N) [m] and Bessel ellipsoidal
+        height [m].
+    LV95ToCHTRF95Geocentric : int
+        LV95 (E, N) [m] and Bessel ellipsoidal height [m] → geocentric
+        CHTRF95 (X, Y, Z) [m].
+    LV95ToCHTRF95Geographic : int
+        LV95 (E, N) [m] and Bessel ellipsoidal height [m] → geographic
+        CHTRF95 (longitude, latitude) [°] and GRS80 ellipsoidal height [m].
+    """
+
+    CHTRF95GeocentricToLV95 = 0
+    CHTRF95GeographicToLV95 = 1
+    LV95ToCHTRF95Geocentric = 2
+    LV95ToCHTRF95Geographic = 3
