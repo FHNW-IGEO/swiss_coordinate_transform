@@ -25,7 +25,9 @@ The `swiss_coordinate_transform.kinematic_transform` sub-package is a **placehol
 
 See [`docs/kinematic_transform.rst`](docs/kinematic_transform.rst) for the intended API and geodetic background.
 
-## Install (once publicly available via PyPI)
+## Install 
+
+### Install via PyPI (once publicly available)
 
 ```bash
 pip install swiss_coordinate_transform
