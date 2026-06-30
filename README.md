@@ -2,11 +2,28 @@
 
 Swiss geodetic coordinate and height transformations for Python — a cross-platform, pyproj/PROJ-based wrapper around swisstopo's official grids that mirrors the REFRAME DLL API.
 
-| Operation                                     | Accuracy vs. REFRAME DLL |
-| --------------------------------------------- | ------------------------ |
-| LV03 ↔ LV95 planimetry (CHENyx06 NTv2 grid)   | ~1 cm                    |
-| LN02 ↔ LHN95 heights (CHGeo2004 geoid grid)   | ~1 cm                    |
-| LV95 ↔ CHTRF95 / ETRS89 (3-parameter Helmert) | sub-mm                   |
+## Supported transformations
+
+The working core lives in the `swiss_coordinate_transform.pyreframe` sub-package, which mirrors swisstopo's REFRAME DLL (`compute_reframe` for the national frames, `compute_gpsref` for the bridge to the global frame).
+
+| Operation                                                             | Method                                           | Accuracy vs. REFRAME DLL |
+| --------------------------------------------------------------------- | ------------------------------------------------ | ------------------------ |
+| LV03 ↔ LV95 planimetry (incl. `LV03_Military`/`LV03_Civil`)           | CHENyx06 NTv2 distortion grid                    | ~1 cm                    |
+| LN02 ↔ LHN95 heights                                                  | CHGeo2004 geoid (compound CRS)                   | ~1 cm                    |
+| LN02 / LHN95 ↔ Ellipsoid (Bessel 1841) heights                        | CHGeo2004 geoid + Helmert via CHTRF95 geographic | ~1 cm                    |
+| LV95 ↔ CHTRF95 / ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert pipeline                     | exact (sub-mm)           |
+
+`CHGeo98` orthometric heights are **not supported** — no public grid ships with PROJ, so requesting them raises `ReframeError`.
+
+### Planned: kinematic (time-dependent) transformations
+
+The `swiss_coordinate_transform.kinematic_transform` sub-package is a **placeholder** — importable today but exposing no functions yet. It is intended to add the **epoch (time) dimension** that `pyreframe`'s static transformations omit, based on swisstopo's [3D position transformations](https://www.swisstopo.admin.ch/en/transformations-3d-position):
+
+- **Epoch propagation** — move coordinates between observation epochs using swisstopo's **CHKM95** velocity field (e.g. bring a GNSS measurement back to the ETRS89/CHTRS95 reference epoch 1993.0, or forward to a survey epoch).
+- **Time-aware frame conversion** — convert between global frames realised at different epochs (ITRFyyyy ↔ ETRF / CHTRS95) including the associated epoch shift.
+- **Interoperation with `pyreframe`** — hand epoch-corrected positions to `compute_gpsref` / `compute_reframe` for a full time-tagged-global → Swiss-national workflow.
+
+See [`docs/kinematic_transform.rst`](docs/kinematic_transform.rst) for the intended API and geodetic background.
 
 ## Install
 
@@ -42,7 +59,7 @@ lon, lat, h = compute_gpsref(
 
 ## Documentation
 
-Full guide and API reference: see the `docs/` directory (built with Sphinx) orthe hosted Read the Docs site.
+Full guide and API reference: see the `docs/` directory (built with Sphinx) or the hosted Read the Docs site.
 
 ## Tests
 
