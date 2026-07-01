@@ -1,0 +1,578 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>swiss_coordinate_transform.pyreframe.core &mdash; swiss_coordinate_transform 0.1.0</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=01f34227"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            swiss_coordinate_transform
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#requirements">Requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#install-from-pypi">Install from PyPI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#install-from-source">Install from source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#transformation-grids">Transformation grids</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../installation.html#offline-air-gapped-installations">Offline / air-gapped installations</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#verifying-the-installation">Verifying the installation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../getting_started.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#importing">Importing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#the-point-convention">The point convention</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#example-2-lv95-chtrf95-etrs89-geographic">Example 2 — LV95 → CHTRF95 / ETRS89 geographic</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#example-3-many-points-at-once">Example 3 — many points at once</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#handling-errors">Handling errors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#where-to-next">Where to next</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../concepts.html">Concepts and background</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#swiss-reference-frames-at-a-glance">Swiss reference frames at a glance</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#planimetric-horizontal-frames">Planimetric (horizontal) frames</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#altimetric-vertical-frames">Altimetric (vertical) frames</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#global-frame-chtrf95-chtrs95-etrs89">Global frame: CHTRF95 / CHTRS95 / ETRS89</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#the-two-transformation-functions">The two transformation functions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#compute-reframe-national-frames"><code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> — national frames</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#compute-gpsref-going-global"><code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> — going global</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#accuracy-summary">Accuracy summary</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../user_guide.html#combined-plane-height">Combined plane + height</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#gpsref-lv95-chtrf95-etrs89">GPSREF: LV95 ↔ CHTRF95 / ETRS89</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#working-with-batches">Working with batches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#performance-and-caching">Performance and caching</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#error-handling">Error handling</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../examples.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#lv03-military-lv95">LV03 military → LV95</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#lv95-lv03-military">LV95 → LV03 military</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#ln02-lhn95-height-correction">LN02 → LHN95 height correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#ln02-bessel-ellipsoidal-height">LN02 → Bessel ellipsoidal height</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#batch-processing-many-points">Batch processing many points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kinematic_transform.html">Kinematic transformations (<code class="docutils literal notranslate"><span class="pre">kinematic_transform</span></code>)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../kinematic_transform.html#why-a-separate-sub-package">Why a separate sub-package?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../kinematic_transform.html#background-epochs-and-the-chkm95-model">Background: epochs and the CHKM95 model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../kinematic_transform.html#planned-functionality">Planned functionality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../kinematic_transform.html#inputs-and-outputs-planned">Inputs and outputs (planned)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../kinematic_transform.html#status">Status</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../architecture.html">Package structure</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../architecture.html#module-layout">Module layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../architecture.html#public-vs-internal">Public vs. internal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../architecture.html#how-a-compute-reframe-call-flows">How a <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> call flows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../architecture.html#how-a-compute-gpsref-call-flows">How a <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> call flows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../architecture.html#design-decisions">Design decisions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../architecture.html#testing">Testing</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/core.html">Core functions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/enums.html">Enumerations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/enums.html#swiss_coordinate_transform.pyreframe.enums.PlanimetricFrame"><code class="docutils literal notranslate"><span class="pre">PlanimetricFrame</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/enums.html#swiss_coordinate_transform.pyreframe.enums.AltimetricFrame"><code class="docutils literal notranslate"><span class="pre">AltimetricFrame</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/enums.html#swiss_coordinate_transform.pyreframe.enums.ProjectionChange"><code class="docutils literal notranslate"><span class="pre">ProjectionChange</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/exceptions.html">Exceptions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><code class="docutils literal notranslate"><span class="pre">ReframeError</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/internals.html">Internals</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/internals.html#transformer-factories">Transformer factories</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/internals.html#perimeter-check">Perimeter check</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/kinematic_transform.html">kinematic_transform</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/kinematic_transform.html#planned-scope">Planned scope</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../building_docs.html">Building the documentation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../building_docs.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../building_docs.html#building-the-html">Building the HTML</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../building_docs.html#checking-for-problems">Checking for problems</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../building_docs.html#other-output-formats">Other output formats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../building_docs.html#a-note-on-the-api-reference">A note on the API reference</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../building_docs.html#cleaning-the-build">Cleaning the build</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog.html#id1">0.1.0</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">swiss_coordinate_transform</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">swiss_coordinate_transform.pyreframe.core</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for swiss_coordinate_transform.pyreframe.core</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Core coordinate-transformation functions mirroring the REFRAME DLL API.</span>
+
+<span class="sd">Accuracy vs. the official REFRAME DLL:</span>
+<span class="sd">- Planimetry (LV03↔LV95):  ~1 cm  (PROJ NTv2 vs exact FINELTRA triangulation)</span>
+<span class="sd">- Heights (LN02↔LHN95↔Ellipsoid): ~1 cm  (CHGeo2004 geoid + Helmert, via CompoundCRS)</span>
+<span class="sd">- GPSREF (LV95↔CHTRF95):    exact  (Helmert pipeline matches DLL golden values)</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.enums</span><span class="w"> </span><span class="kn">import</span> <span class="n">AltimetricFrame</span><span class="p">,</span> <span class="n">PlanimetricFrame</span><span class="p">,</span> <span class="n">ProjectionChange</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReframeError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._perimeter</span><span class="w"> </span><span class="kn">import</span> <span class="n">inside_tlm</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">gpsref_transformer</span><span class="p">,</span>
+    <span class="n">height_transformer</span><span class="p">,</span>
+    <span class="n">horizontal_transformer</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># compute_reframe</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="compute_reframe">
+<a class="viewcode-back" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_reframe</span><span class="p">(</span>
+    <span class="n">points</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">],</span>
+    <span class="n">pla_in</span><span class="p">:</span> <span class="n">PlanimetricFrame</span><span class="p">,</span>
+    <span class="n">pla_out</span><span class="p">:</span> <span class="n">PlanimetricFrame</span><span class="p">,</span>
+    <span class="n">alt_in</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+    <span class="n">alt_out</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Transform Swiss plane coordinates and/or heights between reference frames.</span>
+
+<span class="sd">    Mirrors the ``ComputeReframe`` method of the swisstopo REFRAME DLL.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : array-like, shape (n_points, 3) or (3,)</span>
+<span class="sd">        Input coordinates as ``[east, north, height]`` rows (metres).</span>
+<span class="sd">        A single point may be passed as a 1-D sequence of length 3.</span>
+<span class="sd">    pla_in : PlanimetricFrame</span>
+<span class="sd">        Source planimetric reference frame.</span>
+<span class="sd">    pla_out : PlanimetricFrame</span>
+<span class="sd">        Target planimetric reference frame.</span>
+<span class="sd">    alt_in : AltimetricFrame</span>
+<span class="sd">        Source altimetric reference frame.</span>
+<span class="sd">    alt_out : AltimetricFrame</span>
+<span class="sd">        Target altimetric reference frame.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    points_out : numpy.ndarray, shape (n_points, 3) or (3,)</span>
+<span class="sd">        Transformed ``[east, north, height]`` rows in metres.</span>
+<span class="sd">        Shape matches the input: 2-D for 2-D input, 1-D for 1-D input.</span>
+<span class="sd">    inside_perimeter : numpy.ndarray of bool, shape (n_points,), or bool</span>
+<span class="sd">        ``True`` where the CHENyx06 grid interpolation was applied (point is</span>
+<span class="sd">        within the official Swiss TLM perimeter).  ``False`` where a constant</span>
+<span class="sd">        ±2&#39;000&#39;000 / ±1&#39;000&#39;000 m planimetric shift was used instead.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ReframeError</span>
+<span class="sd">        If ``alt_in`` or ``alt_out`` is ``CHGeo98`` (no grid available), or if</span>
+<span class="sd">        a required PROJ grid file cannot be located.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If *points* does not have shape ``(n, 3)`` or ``(3,)``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">alt_in</span> <span class="o">==</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">CHGeo98</span> <span class="ow">or</span> <span class="n">alt_out</span> <span class="o">==</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">CHGeo98</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+            <span class="s2">&quot;AltimetricFrame.CHGeo98 is not supported: no public CHGeo98 grid &quot;</span>
+            <span class="s2">&quot;is distributed with PROJ.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">pts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">squeeze</span> <span class="o">=</span> <span class="n">pts</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">squeeze</span><span class="p">:</span>
+        <span class="n">pts</span> <span class="o">=</span> <span class="n">pts</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="k">if</span> <span class="n">pts</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">pts</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;points must have shape (n, 3) or (3,); got </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">points</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">pts</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">pts</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">pts</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span>
+
+    <span class="c1"># Perimeter check on input coordinates</span>
+    <span class="n">inside</span> <span class="o">=</span> <span class="n">inside_tlm</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">pla_in</span><span class="p">)</span>
+
+    <span class="c1"># --- planimetric ---</span>
+    <span class="k">if</span> <span class="n">pla_in</span> <span class="o">!=</span> <span class="n">pla_out</span><span class="p">:</span>
+        <span class="n">t_pla</span> <span class="o">=</span> <span class="n">horizontal_transformer</span><span class="p">(</span><span class="n">pla_in</span><span class="p">,</span> <span class="n">pla_out</span><span class="p">)</span>
+        <span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span> <span class="o">=</span> <span class="n">t_pla</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">e_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">e_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">n_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">n_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">n</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+    <span class="c1"># --- altimetric ---</span>
+    <span class="n">h_out</span> <span class="o">=</span> <span class="n">_transform_height</span><span class="p">(</span><span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">pla_out</span><span class="p">,</span> <span class="n">alt_in</span><span class="p">,</span> <span class="n">alt_out</span><span class="p">)</span>
+
+    <span class="n">pts_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span><span class="p">,</span> <span class="n">h_out</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">squeeze</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pts_out</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">inside</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">pts_out</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">inside</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_transform_height</span><span class="p">(</span>
+    <span class="n">e</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">n</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">h</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">pla</span><span class="p">:</span> <span class="n">PlanimetricFrame</span><span class="p">,</span>
+    <span class="n">alt_in</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+    <span class="n">alt_out</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Apply the altimetric part of a :func:`compute_reframe` transformation.</span>
+
+<span class="sd">    Dispatches to the appropriate height conversion strategy depending on the</span>
+<span class="sd">    requested ``alt_in`` / ``alt_out`` combination:</span>
+
+<span class="sd">    * **Identity** (``alt_in == alt_out``): returns *h* unchanged.</span>
+<span class="sd">    * **LN02 ↔ LHN95**: delegates to :func:`height_transformer`, which uses a</span>
+<span class="sd">      compound CRS to supply horizontal context to the PROJ ``vgridshift``.</span>
+<span class="sd">    * **LN02 / LHN95 → Ellipsoid**: two-step route — compound CRS to CHTRF95</span>
+<span class="sd">      geographic 3D (GRS80 height), then inverse Helmert to extract the Bessel</span>
+<span class="sd">      1841 ellipsoidal height.</span>
+<span class="sd">    * **Ellipsoid → LN02 / LHN95**: inverse two-step — forward Helmert to CHTRF95</span>
+<span class="sd">      geographic 3D, then compound CRS to apply the CHGeo2004 geoid in reverse.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    e : numpy.ndarray</span>
+<span class="sd">        Easting coordinates in the *output* planimetric frame (metres).</span>
+<span class="sd">        Used as the horizontal context for grid lookups.</span>
+<span class="sd">    n : numpy.ndarray</span>
+<span class="sd">        Northing coordinates in the *output* planimetric frame (metres).</span>
+<span class="sd">    h : numpy.ndarray</span>
+<span class="sd">        Input height values in metres, in the frame given by *alt_in*.</span>
+<span class="sd">    pla : PlanimetricFrame</span>
+<span class="sd">        Planimetric frame of *e* / *n* (the output frame after any planimetric</span>
+<span class="sd">        transformation has been applied).</span>
+<span class="sd">    alt_in : AltimetricFrame</span>
+<span class="sd">        Source altimetric frame.</span>
+<span class="sd">    alt_out : AltimetricFrame</span>
+<span class="sd">        Target altimetric frame.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        Output height values in metres, in the frame given by *alt_out*.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ReframeError</span>
+<span class="sd">        If the requested combination is not supported (e.g. ``CHGeo98``, or</span>
+<span class="sd">        ``Ellipsoid`` paired with an unsupported target frame).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">alt_in</span> <span class="o">==</span> <span class="n">alt_out</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">h</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">alt_in</span> <span class="o">==</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">Ellipsoid</span><span class="p">:</span>
+        <span class="c1"># Bessel 1841 ellipsoidal h (LV95 side) → LN02 or LHN95.</span>
+        <span class="c1">#</span>
+        <span class="c1"># Route:</span>
+        <span class="c1">#   1. LV95 (E, N, h_Bessel) → CHTRF95 geographic 3D (lon, lat, h_GRS80)</span>
+        <span class="c1">#      via the explicit Helmert pipeline (gpsref forward).</span>
+        <span class="c1">#   2. CHTRF95 geographic 3D (EPSG:4937) → CompoundCRS(LV95 + alt_out)</span>
+        <span class="c1">#      via PROJ&#39;s CHGeo2004 vgridshift (inverse direction).</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.crs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompoundCRS</span><span class="p">,</span> <span class="n">CRS</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerGroup</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">_PLA_EPSG</span><span class="p">,</span> <span class="n">_ALT_EPSG</span><span class="p">,</span> <span class="n">gpsref_transformer</span>
+
+        <span class="n">alt_epsg_out</span> <span class="o">=</span> <span class="n">_ALT_EPSG</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">alt_out</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">alt_epsg_out</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;AltimetricFrame.</span><span class="si">{</span><span class="n">alt_out</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is not supported as a target &quot;</span>
+                <span class="s2">&quot;when converting from Ellipsoid input.&quot;</span>
+            <span class="p">)</span>
+
+        <span class="c1"># gpsref_transformer expects LV95 coordinates; convert from LV03 if needed.</span>
+        <span class="k">if</span> <span class="n">pla</span> <span class="o">!=</span> <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">:</span>
+            <span class="n">e_lv95</span><span class="p">,</span> <span class="n">n_lv95</span> <span class="o">=</span> <span class="n">horizontal_transformer</span><span class="p">(</span>
+                <span class="n">pla</span><span class="p">,</span> <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+            <span class="n">e_lv95</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">e_lv95</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="n">n_lv95</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">n_lv95</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">e_lv95</span><span class="p">,</span> <span class="n">n_lv95</span> <span class="o">=</span> <span class="n">e</span><span class="p">,</span> <span class="n">n</span>
+
+        <span class="c1"># Step 1: LV95 + Bessel h → CHTRF95 geographic 3D</span>
+        <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h_grs80</span> <span class="o">=</span> <span class="n">gpsref_transformer</span><span class="p">(</span>
+            <span class="n">from_lv95</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">geographic</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e_lv95</span><span class="p">,</span> <span class="n">n_lv95</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+
+        <span class="c1"># Step 2: CHTRF95 geographic 3D → CompoundCRS(LV95 + alt_out) to get geoid h</span>
+        <span class="n">lv95_epsg</span> <span class="o">=</span> <span class="n">_PLA_EPSG</span><span class="p">[</span><span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">]</span>
+        <span class="n">dst_crs</span> <span class="o">=</span> <span class="n">CompoundCRS</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;EPSG:</span><span class="si">{</span><span class="n">lv95_epsg</span><span class="si">}</span><span class="s2">+EPSG:</span><span class="si">{</span><span class="n">alt_epsg_out</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="p">[</span><span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">lv95_epsg</span><span class="p">),</span> <span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">alt_epsg_out</span><span class="p">)],</span>
+        <span class="p">)</span>
+        <span class="n">tg</span> <span class="o">=</span> <span class="n">TransformerGroup</span><span class="p">(</span><span class="mi">4937</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">,</span> <span class="n">always_xy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+                <span class="s2">&quot;Cannot convert from Ellipsoidal height: no PROJ pipeline available.&quot;</span>
+            <span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">h_out</span> <span class="o">=</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lon</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_grs80</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">alt_out</span> <span class="o">==</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">Ellipsoid</span><span class="p">:</span>
+        <span class="c1"># LN02/LHN95 → Bessel 1841 ellipsoidal height (as REFRAME defines &quot;Ellipsoid&quot;</span>
+        <span class="c1"># for Swiss CRS).</span>
+        <span class="c1">#</span>
+        <span class="c1"># Route:</span>
+        <span class="c1">#   1. CompoundCRS(projected + LN02/LHN95) → CHTRF95 geographic 3D (GRS80 h)</span>
+        <span class="c1">#   2. Inverse Helmert CHTRF95 → LV95 Bessel → extract Bessel ellipsoidal h</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.crs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompoundCRS</span><span class="p">,</span> <span class="n">CRS</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerGroup</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">_PLA_EPSG</span><span class="p">,</span> <span class="n">_ALT_EPSG</span><span class="p">,</span> <span class="n">gpsref_transformer</span>
+
+        <span class="n">pla_epsg</span> <span class="o">=</span> <span class="n">_PLA_EPSG</span><span class="p">[</span><span class="n">pla</span><span class="p">]</span>
+        <span class="n">alt_epsg</span> <span class="o">=</span> <span class="n">_ALT_EPSG</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">alt_in</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">alt_epsg</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;AltimetricFrame.</span><span class="si">{</span><span class="n">alt_in</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> → Ellipsoid is not supported.&quot;</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Step 1: compound → CHTRF95 geographic 3D</span>
+        <span class="n">src_crs</span> <span class="o">=</span> <span class="n">CompoundCRS</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;EPSG:</span><span class="si">{</span><span class="n">pla_epsg</span><span class="si">}</span><span class="s2">+EPSG:</span><span class="si">{</span><span class="n">alt_epsg</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="p">[</span><span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">pla_epsg</span><span class="p">),</span> <span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">alt_epsg</span><span class="p">)],</span>
+        <span class="p">)</span>
+        <span class="n">tg</span> <span class="o">=</span> <span class="n">TransformerGroup</span><span class="p">(</span><span class="n">src_crs</span><span class="p">,</span> <span class="mi">4937</span><span class="p">,</span> <span class="n">always_xy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+                <span class="s2">&quot;Cannot convert to Ellipsoidal height: no PROJ pipeline available.&quot;</span>
+            <span class="p">)</span>
+        <span class="n">t1</span> <span class="o">=</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h_grs80</span> <span class="o">=</span> <span class="n">t1</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+
+        <span class="c1"># Step 2: inverse Helmert CHTRF95 geographic → LV95 + extract Bessel h</span>
+        <span class="n">t2</span> <span class="o">=</span> <span class="n">gpsref_transformer</span><span class="p">(</span><span class="n">from_lv95</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">geographic</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">h_out</span> <span class="o">=</span> <span class="n">t2</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lon</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_grs80</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+    <span class="c1"># LN02 ↔ LHN95 (the normal case)</span>
+    <span class="n">t_alt</span> <span class="o">=</span> <span class="n">height_transformer</span><span class="p">(</span><span class="n">pla</span><span class="p">,</span> <span class="n">alt_in</span><span class="p">,</span> <span class="n">alt_out</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">t_alt</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">h</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">h_out</span> <span class="o">=</span> <span class="n">t_alt</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># compute_gpsref</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="compute_gpsref">
+<a class="viewcode-back" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_gpsref</span><span class="p">(</span>
+    <span class="n">points</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">],</span>
+    <span class="n">transformation</span><span class="p">:</span> <span class="n">ProjectionChange</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Transform between LV95 and global CHTRF95 / CHTRS95 / ETRS89 coordinates.</span>
+
+<span class="sd">    Mirrors the ``ComputeGpsref`` method of the swisstopo REFRAME DLL.</span>
+<span class="sd">    The height conversion between Bessel 1841 ellipsoidal heights (LV95 side)</span>
+<span class="sd">    and GRS80 ellipsoidal heights (CHTRF95 side) is handled by an explicit</span>
+<span class="sd">    3-parameter Helmert pipeline, reproducing swisstopo&#39;s GPSREF algorithm.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : array-like, shape (n_points, 3) or (3,)</span>
+<span class="sd">        Input coordinates as ``[x, y, z]`` rows, where the column meaning</span>
+<span class="sd">        depends on *transformation*:</span>
+
+<span class="sd">        * LV95 input — ``[easting (m), northing (m), Bessel ellipsoidal h (m)]``</span>
+<span class="sd">        * CHTRF95 geographic input — ``[longitude (°), latitude (°), GRS80 h (m)]``</span>
+<span class="sd">        * CHTRF95 geocentric input — ``[X (m), Y (m), Z (m)]``</span>
+
+<span class="sd">        A single point may be passed as a 1-D sequence of length 3.</span>
+<span class="sd">    transformation : ProjectionChange</span>
+<span class="sd">        Defines the transformation direction and the CHTRF95 coordinate type.</span>
+<span class="sd">        See :class:`ProjectionChange` for all four options.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray, shape (n_points, 3) or (3,)</span>
+<span class="sd">        Transformed ``[x, y, z]`` rows.  Shape matches the input.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ReframeError</span>
+<span class="sd">        If coordinates fall outside the supported transformation domain or a</span>
+<span class="sd">        required PROJ resource is unavailable.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If *points* does not have shape ``(n, 3)`` or ``(3,)``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">pts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">squeeze</span> <span class="o">=</span> <span class="n">pts</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">squeeze</span><span class="p">:</span>
+        <span class="n">pts</span> <span class="o">=</span> <span class="n">pts</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="k">if</span> <span class="n">pts</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">pts</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;points must have shape (n, 3) or (3,); got </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">points</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">,</span> <span class="n">za</span> <span class="o">=</span> <span class="n">pts</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">pts</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">pts</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span>
+
+    <span class="n">from_lv95</span> <span class="o">=</span> <span class="n">transformation</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geocentric</span><span class="p">,</span>
+        <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">geographic</span> <span class="o">=</span> <span class="n">transformation</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeographicToLV95</span><span class="p">,</span>
+        <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">t</span> <span class="o">=</span> <span class="n">gpsref_transformer</span><span class="p">(</span><span class="n">from_lv95</span><span class="o">=</span><span class="n">from_lv95</span><span class="p">,</span> <span class="n">geographic</span><span class="o">=</span><span class="n">geographic</span><span class="p">)</span>
+    <span class="n">x_out</span><span class="p">,</span> <span class="n">y_out</span><span class="p">,</span> <span class="n">z_out</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">,</span> <span class="n">za</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">z_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">squeeze</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, swiss_coordinate_transform contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

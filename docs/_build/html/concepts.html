@@ -1,0 +1,444 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concepts and background &mdash; swiss_coordinate_transform 0.1.0</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=01f34227"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="User guide" href="user_guide.html" />
+    <link rel="prev" title="Getting started" href="getting_started.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            swiss_coordinate_transform
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#requirements">Requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#install-from-pypi">Install from PyPI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#install-from-source">Install from source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#transformation-grids">Transformation grids</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="installation.html#offline-air-gapped-installations">Offline / air-gapped installations</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#verifying-the-installation">Verifying the installation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#importing">Importing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-point-convention">The point convention</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#example-2-lv95-chtrf95-etrs89-geographic">Example 2 — LV95 → CHTRF95 / ETRS89 geographic</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#example-3-many-points-at-once">Example 3 — many points at once</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#handling-errors">Handling errors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#where-to-next">Where to next</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Concepts and background</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#swiss-reference-frames-at-a-glance">Swiss reference frames at a glance</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#planimetric-horizontal-frames">Planimetric (horizontal) frames</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#altimetric-vertical-frames">Altimetric (vertical) frames</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#global-frame-chtrf95-chtrs95-etrs89">Global frame: CHTRF95 / CHTRS95 / ETRS89</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#the-two-transformation-functions">The two transformation functions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#compute-reframe-national-frames"><code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> — national frames</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#compute-gpsref-going-global"><code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> — going global</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#accuracy-summary">Accuracy summary</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="user_guide.html#combined-plane-height">Combined plane + height</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#gpsref-lv95-chtrf95-etrs89">GPSREF: LV95 ↔ CHTRF95 / ETRS89</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#working-with-batches">Working with batches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#performance-and-caching">Performance and caching</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#error-handling">Error handling</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#lv03-military-lv95">LV03 military → LV95</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-lv03-military">LV95 → LV03 military</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#ln02-lhn95-height-correction">LN02 → LHN95 height correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#ln02-bessel-ellipsoidal-height">LN02 → Bessel ellipsoidal height</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#batch-processing-many-points">Batch processing many points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="kinematic_transform.html">Kinematic transformations (<code class="docutils literal notranslate"><span class="pre">kinematic_transform</span></code>)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="kinematic_transform.html#why-a-separate-sub-package">Why a separate sub-package?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kinematic_transform.html#background-epochs-and-the-chkm95-model">Background: epochs and the CHKM95 model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kinematic_transform.html#planned-functionality">Planned functionality</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kinematic_transform.html#inputs-and-outputs-planned">Inputs and outputs (planned)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kinematic_transform.html#status">Status</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Package structure</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html#module-layout">Module layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html#public-vs-internal">Public vs. internal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html#how-a-compute-reframe-call-flows">How a <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> call flows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html#how-a-compute-gpsref-call-flows">How a <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> call flows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html#design-decisions">Design decisions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html#testing">Testing</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/core.html">Core functions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="api/enums.html">Enumerations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/enums.html#swiss_coordinate_transform.pyreframe.enums.PlanimetricFrame"><code class="docutils literal notranslate"><span class="pre">PlanimetricFrame</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/enums.html#swiss_coordinate_transform.pyreframe.enums.AltimetricFrame"><code class="docutils literal notranslate"><span class="pre">AltimetricFrame</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/enums.html#swiss_coordinate_transform.pyreframe.enums.ProjectionChange"><code class="docutils literal notranslate"><span class="pre">ProjectionChange</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="api/exceptions.html">Exceptions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><code class="docutils literal notranslate"><span class="pre">ReframeError</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="api/internals.html">Internals</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/internals.html#transformer-factories">Transformer factories</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/internals.html#perimeter-check">Perimeter check</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="api/kinematic_transform.html">kinematic_transform</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/kinematic_transform.html#planned-scope">Planned scope</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="building_docs.html">Building the documentation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="building_docs.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l2"><a class="reference internal" href="building_docs.html#building-the-html">Building the HTML</a></li>
+<li class="toctree-l2"><a class="reference internal" href="building_docs.html#checking-for-problems">Checking for problems</a></li>
+<li class="toctree-l2"><a class="reference internal" href="building_docs.html#other-output-formats">Other output formats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="building_docs.html#a-note-on-the-api-reference">A note on the API reference</a></li>
+<li class="toctree-l2"><a class="reference internal" href="building_docs.html#cleaning-the-build">Cleaning the build</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">0.1.0</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">swiss_coordinate_transform</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Concepts and background</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/concepts.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="concepts-and-background">
+<h1>Concepts and background<a class="headerlink" href="#concepts-and-background" title="Link to this heading"></a></h1>
+<p>This page explains the Swiss reference frames the package works with, what the
+transformations actually do, and a few geodetic subtleties that matter for
+correct results. You do not need to read it to use the package, but it will help
+you choose the right frames and interpret the output.</p>
+<section id="swiss-reference-frames-at-a-glance">
+<h2>Swiss reference frames at a glance<a class="headerlink" href="#swiss-reference-frames-at-a-glance" title="Link to this heading"></a></h2>
+<p>Switzerland uses a combination of a horizontal (planimetric) frame, a vertical
+(altimetric) frame, and a global geocentric frame.</p>
+<section id="planimetric-horizontal-frames">
+<h3>Planimetric (horizontal) frames<a class="headerlink" href="#planimetric-horizontal-frames" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 12.0%" />
+<col style="width: 64.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Frame</p></th>
+<th class="head"><p>EPSG</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LV03_Military</span></code></p></td>
+<td><p>21781</p></td>
+<td><p>Old Swiss national grid (CH1903), military notation. Origin offset of
+600 000 / 200 000 m so easting &gt; northing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LV95</span></code></p></td>
+<td><p>2056</p></td>
+<td><p>Current Swiss national grid (CH1903+). Seven-digit coordinates with a
+2 000 000 / 1 000 000 m false origin.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LV03_Civil</span></code></p></td>
+<td><p>21782</p></td>
+<td><p>Old Swiss civil grid (CH1903, “Zivilkoordinaten”), Bern observatory at
+origin 0 / 0.</p></td>
+</tr>
+</tbody>
+</table>
+<p>All three are oblique Mercator (<code class="docutils literal notranslate"><span class="pre">somerc</span></code>) projections on the <strong>Bessel 1841</strong>
+ellipsoid. LV03 ↔ LV95 is not a simple constant shift: it uses swisstopo’s
+<strong>CHENyx06</strong> NTv2 distortion grid (~1 cm agreement with the exact FINELTRA
+triangulation).</p>
+</section>
+<section id="altimetric-vertical-frames">
+<h3>Altimetric (vertical) frames<a class="headerlink" href="#altimetric-vertical-frames" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Frame</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code></p></td>
+<td><p>Landesnivellement 1902 — the classic levelled (orthometric) height
+network. Still in widespread use on maps and plans.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LHN95</span></code></p></td>
+<td><p>Landeshöhennetz 1995 — the modern orthometric height network, referenced
+to the <strong>CHGeo2004</strong> geoid.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code></p></td>
+<td><p><strong>Bessel 1841 ellipsoidal height</strong> (not GRS80!). This is the ellipsoidal
+height used by CH1903 / CH1903+, and is the height that
+<code class="xref py py-func docutils literal notranslate"><span class="pre">compute_gpsref()</span></code> expects on the
+LV95 side.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CHGeo98</span></code></p></td>
+<td><p>Preliminary CHGeo98 orthometric heights. <strong>Not supported</strong> — no public
+grid is distributed with PROJ; requesting it raises
+<code class="xref py py-class docutils literal notranslate"><span class="pre">ReframeError</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+<p>LN02 ↔ LHN95 conversions apply the <strong>CHGeo2004</strong> geoid model. The difference
+between the two networks is location-dependent and on the order of decimetres.</p>
+</section>
+<section id="global-frame-chtrf95-chtrs95-etrs89">
+<h3>Global frame: CHTRF95 / CHTRS95 / ETRS89<a class="headerlink" href="#global-frame-chtrf95-chtrs95-etrs89" title="Link to this heading"></a></h3>
+<p>CHTRF95 is the Swiss realisation of ETRS89 and is practically identical to the
+global WGS84 frame for most applications. It can be expressed as:</p>
+<ul class="simple">
+<li><p><strong>Geographic</strong> — longitude, latitude (degrees) and ellipsoidal height on the
+<strong>GRS80</strong> ellipsoid.</p></li>
+<li><p><strong>Geocentric</strong> — Cartesian <code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">Y,</span> <span class="pre">Z</span></code> (metres) in the Earth-centred frame.</p></li>
+</ul>
+<p><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_gpsref()</span></code> converts between LV95
+(Bessel side) and CHTRF95 (GRS80 side) in either representation.</p>
+</section>
+</section>
+<section id="the-two-transformation-functions">
+<h2>The two transformation functions<a class="headerlink" href="#the-two-transformation-functions" title="Link to this heading"></a></h2>
+<section id="compute-reframe-national-frames">
+<h3><code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> — national frames<a class="headerlink" href="#compute-reframe-national-frames" title="Link to this heading"></a></h3>
+<p><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code> independently transforms
+the <strong>planimetric</strong> part (<code class="docutils literal notranslate"><span class="pre">pla_in</span></code> → <code class="docutils literal notranslate"><span class="pre">pla_out</span></code>) and the <strong>altimetric</strong> part
+(<code class="docutils literal notranslate"><span class="pre">alt_in</span></code> → <code class="docutils literal notranslate"><span class="pre">alt_out</span></code>) of each point. Either part may be an identity (same
+frame in and out). It returns the transformed points plus a perimeter flag.</p>
+</section>
+<section id="compute-gpsref-going-global">
+<h3><code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> — going global<a class="headerlink" href="#compute-gpsref-going-global" title="Link to this heading"></a></h3>
+<p><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_gpsref()</span></code> is the bridge between the
+national LV95 frame and the global CHTRF95/ETRS89 frame. The
+<code class="xref py py-class docutils literal notranslate"><span class="pre">ProjectionChange</span></code> enum selects both the
+<strong>direction</strong> (LV95 → CHTRF95 or CHTRF95 → LV95) and the <strong>representation</strong>
+(geographic or geocentric) of the CHTRF95 side.</p>
+</section>
+</section>
+<section id="the-tlm-perimeter-and-the-inside-flag">
+<h2>The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag<a class="headerlink" href="#the-tlm-perimeter-and-the-inside-flag" title="Link to this heading"></a></h2>
+<p>The CHENyx06 distortion grid is only defined within the official Swiss TLM
+(Topographic Landscape Model) bounding box. <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> checks every
+input point against this perimeter and returns the result as the <code class="docutils literal notranslate"><span class="pre">inside</span></code>
+value:</p>
+<ul class="simple">
+<li><p><strong>inside == True</strong> — the point lies within the TLM box and the CHENyx06 grid
+interpolation was applied (full ~1 cm accuracy).</p></li>
+<li><p><strong>inside == False</strong> — the point lies outside; REFRAME (and this package, to
+match it) falls back to a constant 2 000 000 / 1 000 000 m planimetric shift
+between LV03 and LV95 instead of grid interpolation. The result is still a
+valid LV03↔LV95 conversion, but without the local distortion correction.</p></li>
+</ul>
+<p>The perimeter box, expressed per frame:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 36.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Frame</p></th>
+<th class="head"><p>Min E / N</p></th>
+<th class="head"><p>Max E / N</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LV95</span></code></p></td>
+<td><p>2 460 000 / 1 042 000</p></td>
+<td><p>2 868 000 / 1 322 000</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LV03_Military</span></code></p></td>
+<td><p>460 000 / 42 000</p></td>
+<td><p>868 000 / 322 000</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LV03_Civil</span></code></p></td>
+<td><p>−140 000 / −158 000</p></td>
+<td><p>268 000 / 122 000</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="why-an-explicit-helmert-pipeline-for-gpsref">
+<h2>Why an explicit Helmert pipeline for GPSREF?<a class="headerlink" href="#why-an-explicit-helmert-pipeline-for-gpsref" title="Link to this heading"></a></h2>
+<p>PROJ’s built-in <code class="docutils literal notranslate"><span class="pre">CH1903+</span> <span class="pre">→</span> <span class="pre">CHTRF95</span></code> operation is <strong>2D only</strong> — it leaves
+heights untouched. But the Bessel 1841 and GRS80 ellipsoids differ in size and
+position, producing a height offset of roughly <strong>+49.5 m</strong> in central
+Switzerland. To reproduce swisstopo’s GPSREF exactly, the package applies a full
+<strong>3-parameter Helmert translation</strong> (dx = 674.374 m, dy = 15.056 m,
+dz = 405.346 m) through an explicit PROJ pipeline string, which updates all
+three coordinates. This matches the REFRAME DLL golden values to published
+precision.</p>
+</section>
+<section id="what-ellipsoid-really-means">
+<h2>What “Ellipsoid” really means<a class="headerlink" href="#what-ellipsoid-really-means" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">AltimetricFrame.Ellipsoid</span></code> is the <strong>Bessel 1841</strong> ellipsoidal height, <em>not</em>
+the GRS80 ellipsoidal height returned by <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code>. The two differ by
+about 49.5 m in central Switzerland. This is consistent with the REFRAME DLL
+definition. When chaining the two functions, always:</p>
+<ol class="arabic simple">
+<li><p>convert an orthometric height to <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> (Bessel) with
+<code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code>, then</p></li>
+<li><p>pass that to <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> to obtain the GRS80 height.</p></li>
+</ol>
+</section>
+<section id="accuracy-summary">
+<h2>Accuracy summary<a class="headerlink" href="#accuracy-summary" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Transformation</p></th>
+<th class="head"><p>Agreement with REFRAME DLL</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>LV03 ↔ LV95 planimetry</p></td>
+<td><p>~1 cm (PROJ NTv2 grid vs. exact FINELTRA triangulation)</p></td>
+</tr>
+<tr class="row-odd"><td><p>LN02 ↔ LHN95 ↔ Ellipsoid heights</p></td>
+<td><p>~1 cm (CHGeo2004 geoid + Helmert via compound CRS)</p></td>
+</tr>
+<tr class="row-even"><td><p>LV95 ↔ CHTRF95 (GPSREF)</p></td>
+<td><p>exact (Helmert pipeline matches DLL golden values)</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="getting_started.html" class="btn btn-neutral float-left" title="Getting started" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="user_guide.html" class="btn btn-neutral float-right" title="User guide" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, swiss_coordinate_transform contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
