@@ -3,8 +3,8 @@ swiss_coordinate_transform
 
 **Swiss geodetic coordinate and height transformations for Python.**
 
-``swiss_coordinate_transform`` is a cross-platform, pure-Python package for
-transforming coordinates between the Swiss national reference frames. Its
+``swiss_coordinate_transform`` is a cross-platform Python package that builds on
+pyproj/PROJ to transform coordinates between the Swiss national reference frames. Its
 :mod:`swiss_coordinate_transform.pyreframe` sub-package mirrors the API of swisstopo's
 official `REFRAME <https://www.swisstopo.admin.ch/en/rec-tool-reframe-dll>`_
 DLL, but is built on top of `pyproj <https://pyproj4.github.io/pyproj/>`_ and
@@ -51,8 +51,17 @@ single point or an ``(n, 3)`` array and return NumPy arrays.
      - ~1 cm
    * - LN02 ↔ LHN95 heights (CHGeo2004 geoid grid)
      - ~1 cm
+   * - LN02 / LHN95 ↔ Ellipsoid (Bessel 1841) heights (CHGeo2004 geoid + Helmert)
+     - ~1 cm
    * - LV95 ↔ CHTRF95 / ETRS89 (3-parameter Helmert)
      - sub-mm / exact
+
+.. note::
+
+   **Deviation from the REFRAME DLL:** ``CHGeo98`` orthometric heights are
+   **not supported** — no public CHGeo98 grid ships with PROJ, so requesting
+   :class:`~swiss_coordinate_transform.pyreframe.AltimetricFrame.CHGeo98` raises
+   :class:`~swiss_coordinate_transform.pyreframe.ReframeError`. See :doc:`concepts`.
 
 .. rubric:: A 30-second example
 

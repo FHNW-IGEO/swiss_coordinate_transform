@@ -1,1 +1,4 @@
-_build/
+# Ignore Sphinx build artifacts (e.g. the .doctrees cache), but keep the
+# generated HTML site tracked so it can be committed / served from the repo.
+_build/*
+!_build/html/
