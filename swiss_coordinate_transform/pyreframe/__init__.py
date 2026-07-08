@@ -53,6 +53,7 @@ from .core import (
     projected_to_global,
     global_to_projected,
 )
+from ._geoid import DEFAULT_INTERPOLATION, INTERPOLATION_METHODS, geoid_undulation
 
 __all__ = [
     "PlanimetricFrame",
@@ -63,6 +64,9 @@ __all__ = [
     "compute_gpsref",
     "projected_to_global",
     "global_to_projected",
+    "geoid_undulation",
+    "INTERPOLATION_METHODS",
+    "DEFAULT_INTERPOLATION",
 ]
 
 __version__ = "0.1.0"

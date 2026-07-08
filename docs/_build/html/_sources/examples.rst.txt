@@ -9,6 +9,8 @@ A collection of copy-paste recipes. All examples assume:
    from swiss_coordinate_transform.pyreframe import (
        compute_reframe,
        compute_gpsref,
+       projected_to_global,
+       global_to_projected,
        PlanimetricFrame,
        AltimetricFrame,
        ProjectionChange,
@@ -94,8 +96,8 @@ LV95 → geocentric X / Y / Z
    )
    # roughly X≈4327000, Y≈566000, Z≈4637000
 
-Full chain: LN02 orthometric → ETRS89
--------------------------------------
+Full chain: LN02 Gebrauchshöhe → ETRS89
+---------------------------------------
 
 .. code-block:: python
 
@@ -110,6 +112,28 @@ Full chain: LN02 orthometric → ETRS89
    lon, lat, h = compute_gpsref(
        pts_bessel, ProjectionChange.LV95ToCHTRF95Geographic
    )
+
+Same chain, as a single callable
+---------------------------------
+
+``projected_to_global`` / ``global_to_projected`` build a reusable callable
+that performs the two-step chain above (and its inverse) in one call —
+handy when the same frame pair is converted repeatedly:
+
+.. code-block:: python
+
+   lv03_ln02_to_chtrf95_geographic = projected_to_global(
+       PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+       ProjectionChange.LV95ToCHTRF95Geographic,
+   )
+   lon, lat, h = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
+
+   # ...and back
+   chtrf95_geographic_to_lv03_ln02 = global_to_projected(
+       PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+       ProjectionChange.CHTRF95GeographicToLV95,
+   )
+   e, n, h = chtrf95_geographic_to_lv03_ln02([lon, lat, h])
 
 Batch processing many points
 ----------------------------
@@ -138,4 +162,6 @@ Round-trip sanity check
    src = [2601000.03, 1197500.037, 554.335]
    geo = compute_gpsref(src, ProjectionChange.LV95ToCHTRF95Geographic)
    back = compute_gpsref(geo, ProjectionChange.CHTRF95GeographicToLV95)
-   assert np.allclose(src, back, atol=1e-3)   # recovers to sub-mm
+   # rtol=0: with the default rtol, the ~2.6e6 m coordinates would allow
+   # tens of metres of error — only the absolute tolerance is meaningful here
+   assert np.allclose(src, back, rtol=0, atol=1e-3)   # recovers to sub-mm

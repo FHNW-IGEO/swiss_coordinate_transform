@@ -13,8 +13,11 @@ import pytest
 from swiss_coordinate_transform.pyreframe import (
     AltimetricFrame,
     PlanimetricFrame,
+    ProjectionChange,
     ReframeError,
     compute_reframe,
+    projected_to_global,
+    global_to_projected,
 )
 
 PLA = PlanimetricFrame
@@ -61,8 +64,8 @@ class TestPlanimetry:
             ALT.LN02,
             ALT.LN02,
         )
-        assert pts_out[0] == pytest.approx(2_601_000.0)
-        assert pts_out[1] == pytest.approx(1_197_500.0)
+        assert pts_out[0] == pytest.approx(2_601_000.0, abs=1e-9)
+        assert pts_out[1] == pytest.approx(1_197_500.0, abs=1e-9)
 
     def test_inside_perimeter_true(self):
         """Bern is well inside the TLM perimeter."""
@@ -74,6 +77,75 @@ class TestPlanimetry:
             ALT.LHN95,
         )
         assert inside is True
+
+    def test_outside_constant_shift_lv03_to_lv95(self):
+        """Outside the TLM perimeter the constant false-origin shift applies."""
+        pts_out, inside = compute_reframe(
+            [900_000.0, 100_000.0, 555.0],
+            PLA.LV03_Military, PLA.LV95, ALT.LN02, ALT.LN02,
+        )
+        assert inside is False
+        assert pts_out[0] == pytest.approx(2_900_000.0, abs=1e-9)
+        assert pts_out[1] == pytest.approx(1_100_000.0, abs=1e-9)
+        assert pts_out[2] == pytest.approx(555.0, abs=1e-9)  # identity height
+
+    def test_outside_constant_shift_lv95_to_civil(self):
+        """Constant shift also covers the LV95 → LV03_Civil pair."""
+        pts_out, inside = compute_reframe(
+            [2_900_000.0, 1_100_000.0, 0.0],
+            PLA.LV95, PLA.LV03_Civil, ALT.LN02, ALT.LN02,
+        )
+        assert inside is False
+        assert pts_out[0] == pytest.approx(300_000.0, abs=1e-9)
+        assert pts_out[1] == pytest.approx(-100_000.0, abs=1e-9)
+
+    def test_outside_roundtrip_exact(self):
+        """The constant shift is exactly invertible."""
+        src = [900_000.0, 100_000.0, 42.0]
+        fwd, _ = compute_reframe(src, PLA.LV03_Military, PLA.LV95,
+                                 ALT.LN02, ALT.LN02)
+        back, _ = compute_reframe(fwd, PLA.LV95, PLA.LV03_Military,
+                                  ALT.LN02, ALT.LN02)
+        np.testing.assert_allclose(back, src, rtol=0, atol=1e-9)
+
+    def test_outside_height_conversion_is_nan(self):
+        """Height conversions outside the geoid grids yield NaN."""
+        pts_out, inside = compute_reframe(
+            [900_000.0, 100_000.0, 555.0],
+            PLA.LV03_Military, PLA.LV95, ALT.LN02, ALT.LHN95,
+        )
+        assert inside is False
+        assert np.isfinite(pts_out[:2]).all()
+        assert np.isnan(pts_out[2])
+
+    def test_mixed_batch_inside_and_outside(self):
+        """Inside points keep grid results; outside rows get the shift."""
+        pts_in = np.array([
+            [601_000.0, 197_500.0, 555.0],   # Bern, inside
+            [900_000.0, 100_000.0, 555.0],   # far outside
+        ])
+        pts_out, inside = compute_reframe(
+            pts_in, PLA.LV03_Military, PLA.LV95, ALT.LN02, ALT.LN02
+        )
+        assert list(inside) == [True, False]
+        assert abs(pts_out[0, 0] - 2_601_000.030) < PLA_TOL  # grid applied
+        assert pts_out[1, 0] == pytest.approx(2_900_000.0, abs=1e-9)  # shift
+
+    def test_combined_callables_raise_outside(self):
+        """projected_to_global / global_to_projected reject outside points."""
+        to_global = projected_to_global(
+            PLA.LV03_Military, ALT.LN02,
+            ProjectionChange.LV95ToCHTRF95Geographic,
+        )
+        with pytest.raises(ReframeError, match="perimeter"):
+            to_global([900_000.0, 100_000.0, 555.0])
+
+        to_swiss = global_to_projected(
+            PLA.LV03_Military, ALT.LN02,
+            ProjectionChange.CHTRF95GeographicToLV95,
+        )
+        with pytest.raises(ReframeError, match="perimeter"):
+            to_swiss([5.0, 46.0, 500.0])  # west of the TLM perimeter
 
     def test_outside_perimeter_false(self):
         """A point far outside Switzerland returns inside=False."""
@@ -134,7 +206,7 @@ class TestHeights:
             ALT.LHN95,
             ALT.LHN95,
         )
-        assert pts_out[2] == pytest.approx(123.456)
+        assert pts_out[2] == pytest.approx(123.456, abs=1e-9)
 
     def test_chgeo98_raises(self):
         with pytest.raises(ReframeError, match="CHGeo98"):

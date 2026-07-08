@@ -56,7 +56,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-entry-points">The entry points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#importing">Importing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-point-convention">The point convention</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
@@ -84,6 +84,13 @@
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="concepts.html#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -91,6 +98,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -98,6 +106,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#chaining-the-two-functions">Chaining the two functions</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#one-call-conversion-projected-to-global-global-to-projected">One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#working-with-batches">Working with batches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#performance-and-caching">Performance and caching</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#error-handling">Error handling</a></li>
@@ -111,7 +120,8 @@
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-gebrauchshohe-etrs89">Full chain: LN02 Gebrauchshöhe → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -140,6 +150,9 @@
 <li class="toctree-l2"><a class="reference internal" href="api/core.html">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/enums.html">Enumerations</a><ul>
@@ -173,6 +186,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -256,6 +270,8 @@ are converted to <code class="docutils literal notranslate"><span class="pre">fl
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">swiss_coordinate_transform.pyreframe</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">compute_reframe</span><span class="p">,</span>
     <span class="n">compute_gpsref</span><span class="p">,</span>
+    <span class="n">projected_to_global</span><span class="p">,</span>
+    <span class="n">global_to_projected</span><span class="p">,</span>
     <span class="n">PlanimetricFrame</span><span class="p">,</span>
     <span class="n">AltimetricFrame</span><span class="p">,</span>
     <span class="n">ProjectionChange</span><span class="p">,</span>
@@ -288,9 +304,11 @@ either direction.</p>
 </div>
 <p>Supported altimetric conversions:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code> ↔ <code class="docutils literal notranslate"><span class="pre">LHN95</span></code> — via the CHGeo2004 geoid (compound CRS).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code> / <code class="docutils literal notranslate"><span class="pre">LHN95</span></code> ↔ <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> (Bessel 1841) — a two-step route through
-CHTRF95 geographic 3D and the Helmert pipeline.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code> ↔ <code class="docutils literal notranslate"><span class="pre">LHN95</span></code> — via the CHGeo2004 geoid <strong>+ HTRANS</strong> surface (the
+LN02 side) and the pure CHGeo2004 geoid (the LHN95 side).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code> / <code class="docutils literal notranslate"><span class="pre">LHN95</span></code> ↔ <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> (Bessel 1841) — undulation lookup in
+the corresponding CHGeo2004 grid (plus the Helmert pipeline for the
+<code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> backend’s two-step route).</p></li>
 <li><p>identity (<code class="docutils literal notranslate"><span class="pre">alt_in</span> <span class="pre">==</span> <span class="pre">alt_out</span></code>) — height returned unchanged.</p></li>
 </ul>
 <div class="admonition important">
@@ -300,6 +318,26 @@ grid lookup, so they must be valid even for a pure height transformation.
 <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> means <strong>Bessel 1841</strong> ellipsoidal height — see
 <a class="reference internal" href="concepts.html"><span class="doc">Concepts and background</span></a>.</p>
 </div>
+<section id="height-backends-and-interpolation">
+<h3>Height backends and interpolation<a class="headerlink" href="#height-backends-and-interpolation" title="Link to this heading"></a></h3>
+<p>By default heights are converted with the <strong>bundled swisstopo CHGeo2004
+grids</strong> (<code class="docutils literal notranslate"><span class="pre">height_backend=&quot;grid&quot;</span></code>) using <strong>biquadratic</strong> interpolation —
+the method swisstopo’s own REFRAME service uses, reproduced to ~0.001 mm.
+Both choices can be changed per call:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pts_out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">compute_reframe</span><span class="p">(</span>
+    <span class="p">[</span><span class="mf">2601000.03</span><span class="p">,</span> <span class="mf">1197500.04</span><span class="p">,</span> <span class="mf">555.0</span><span class="p">],</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span> <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span>
+    <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LN02</span><span class="p">,</span>  <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LHN95</span><span class="p">,</span>
+    <span class="n">height_backend</span><span class="o">=</span><span class="s2">&quot;grid&quot;</span><span class="p">,</span>            <span class="c1"># or &quot;proj&quot; (PROJ CDN grids)</span>
+    <span class="n">grid_interpolation</span><span class="o">=</span><span class="s2">&quot;biquadratic&quot;</span><span class="p">,</span> <span class="c1"># or &quot;bilinear&quot; / &quot;bicubic&quot;</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The CHGeo2004 undulation itself is available through
+<a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation" title="swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="xref py py-func docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a>. Accuracy
+figures for both backends and the LN02 height-dependence caveat are
+documented in <a class="reference internal" href="concepts.html#height-accuracy"><span class="std std-ref">Height backends, geoid models and accuracy</span></a>.</p>
+</section>
 <section id="combined-plane-height">
 <h3>Combined plane + height<a class="headerlink" href="#combined-plane-height" title="Link to this heading"></a></h3>
 <p>You can change both at once; the planimetric transformation is applied first
@@ -353,11 +391,11 @@ conversion:</p>
 </div>
 <section id="chaining-the-two-functions">
 <h3>Chaining the two functions<a class="headerlink" href="#chaining-the-two-functions" title="Link to this heading"></a></h3>
-<p>To go from an orthometric height all the way to ETRS89 longitude/latitude,
-chain the functions through a Bessel ellipsoidal height:</p>
+<p>To go from a national height (LN02/LHN95) all the way to ETRS89
+longitude/latitude, chain the functions through a Bessel ellipsoidal height:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># LHN95 orthometric → Bessel ellipsoidal → CHTRF95 geographic</span>
 <span class="n">pts_bessel</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">compute_reframe</span><span class="p">(</span>
-    <span class="p">[</span><span class="mf">2601000.03</span><span class="p">,</span> <span class="mf">1197500.04</span><span class="p">,</span> <span class="mf">554.804</span><span class="p">],</span>
+    <span class="p">[</span><span class="mf">2601000.03</span><span class="p">,</span> <span class="mf">1197500.04</span><span class="p">,</span> <span class="mf">554.962</span><span class="p">],</span>
     <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span> <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span>
     <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LHN95</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">Ellipsoid</span><span class="p">,</span>
 <span class="p">)</span>
@@ -367,6 +405,59 @@ chain the functions through a Bessel ellipsoidal height:</p>
 </pre></div>
 </div>
 </section>
+</section>
+<section id="one-call-conversion-projected-to-global-global-to-projected">
+<h2>One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code><a class="headerlink" href="#one-call-conversion-projected-to-global-global-to-projected" title="Link to this heading"></a></h2>
+<p>The chaining above is common enough that the package packages it into two
+factory functions.
+<code class="xref py py-func docutils literal notranslate"><span class="pre">projected_to_global()</span></code> and
+<code class="xref py py-func docutils literal notranslate"><span class="pre">global_to_projected()</span></code> each build a
+<strong>reusable callable</strong> that performs the full Swiss-national ↔ CHTRF95/ETRS89
+conversion — <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> (into/from LV95 + Bessel ellipsoidal height)
+and <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> — in one call:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># LV03 Military + LN02 → CHTRF95 / ETRS89 geographic, in one call</span>
+<span class="n">lv03_ln02_to_chtrf95_geographic</span> <span class="o">=</span> <span class="n">projected_to_global</span><span class="p">(</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Military</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LN02</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">lv03_ln02_to_chtrf95_geographic</span><span class="p">([</span><span class="mf">601000.0</span><span class="p">,</span> <span class="mf">197500.0</span><span class="p">,</span> <span class="mf">555.0</span><span class="p">])</span>
+
+<span class="c1"># ...and back</span>
+<span class="n">chtrf95_geographic_to_lv03_ln02</span> <span class="o">=</span> <span class="n">global_to_projected</span><span class="p">(</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Military</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LN02</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeographicToLV95</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">h_ln02</span> <span class="o">=</span> <span class="n">chtrf95_geographic_to_lv03_ln02</span><span class="p">([</span><span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The frame arguments always describe the <strong>Swiss side</strong> of the conversion:
+<code class="docutils literal notranslate"><span class="pre">pla_in</span></code> / <code class="docutils literal notranslate"><span class="pre">alt_in</span></code> are the frames of the points a
+<code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> callable accepts, <code class="docutils literal notranslate"><span class="pre">pla_out</span></code> / <code class="docutils literal notranslate"><span class="pre">alt_out</span></code> the frames
+a <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code> callable produces. The <code class="docutils literal notranslate"><span class="pre">transformation</span></code> argument
+selects the geographic or geocentric CHTRF95 representation
+(<code class="docutils literal notranslate"><span class="pre">LV95ToCHTRF95*</span></code> variants for <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CHTRF95*ToLV95</span></code> for <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code>).</p>
+<p>Points of both shapes <code class="docutils literal notranslate"><span class="pre">(3,)</span></code> and <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> are accepted, exactly as with
+the underlying functions. Note that the returned callables yield <strong>just the
+coordinate array</strong> — the <code class="docutils literal notranslate"><span class="pre">inside</span></code> perimeter flag of <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> is
+not passed through. Because the fallback cannot be reported this way, the
+callables <strong>raise</strong> <code class="xref py py-class docutils literal notranslate"><span class="pre">ReframeError</span></code>
+when any point lies outside the Swiss TLM perimeter; call <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code>
+/ <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> directly if you need the constant-shift fallback or the
+flag itself.</p>
+<p>Both factories also accept the <code class="docutils literal notranslate"><span class="pre">height_backend</span></code> and <code class="docutils literal notranslate"><span class="pre">grid_interpolation</span></code>
+keyword arguments described under <a class="reference internal" href="#height-backends-and-interpolation">Height backends and interpolation</a>, and
+forward them to the internal <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> step:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lv95_lhn95_to_chtrf95_geographic</span> <span class="o">=</span> <span class="n">projected_to_global</span><span class="p">(</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LHN95</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+    <span class="n">height_backend</span><span class="o">=</span><span class="s2">&quot;grid&quot;</span><span class="p">,</span> <span class="n">grid_interpolation</span><span class="o">=</span><span class="s2">&quot;bicubic&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Build the callable once and reuse it — argument validation happens at build
+time, and the underlying transformers are cached, so the per-call overhead is
+minimal.</p>
 </section>
 <section id="working-with-batches">
 <h2>Working with batches<a class="headerlink" href="#working-with-batches" title="Link to this heading"></a></h2>
@@ -393,12 +484,15 @@ construct, so the package builds and <strong>caches</strong> them with
 <a class="reference external" href="https://docs.python.org/3/library/functools.html#functools.lru_cache" title="(in Python v3.14)"><code class="xref py py-func docutils literal notranslate"><span class="pre">functools.lru_cache()</span></code></a>, keyed by the frame combination:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">horizontal_transformer(pla_in,</span> <span class="pre">pla_out)</span></code> — planimetric operations.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">height_transformer(pla_in,</span> <span class="pre">alt_in,</span> <span class="pre">alt_out)</span></code> — geoid height conversions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">height_transformer(pla_in,</span> <span class="pre">alt_in,</span> <span class="pre">alt_out)</span></code> — geoid height conversions
+(<code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> backend).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">gpsref_transformer(from_lv95,</span> <span class="pre">geographic)</span></code> — Helmert pipelines.</p></li>
 </ul>
-<p>The first call for a given frame combination pays the construction cost (and may
-trigger a grid download); subsequent calls reuse the cached transformer. For
-best throughput, group your work by frame combination and use large batches.</p>
+<p>The bundled geoid grids of the default <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend are likewise parsed
+once and cached. The first call for a given frame combination pays the
+construction cost (and may trigger a grid download for the planimetric step or
+the <code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> backend); subsequent calls reuse the cache. For best
+throughput, group your work by frame combination and use large batches.</p>
 </section>
 <section id="error-handling">
 <h2>Error handling<a class="headerlink" href="#error-handling" title="Link to this heading"></a></h2>
@@ -409,9 +503,11 @@ best throughput, group your work by frame combination and use large batches.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">CHGeo98</span></code> is requested as an altimetric frame (no public grid).</p></li>
 <li><p>an <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> height conversion targets an unsupported frame.</p></li>
 <li><p>no PROJ pipeline is available for the requested frame pair.</p></li>
-<li><p>a required PROJ grid file cannot be located.</p></li>
+<li><p>a required grid file cannot be located (e.g. the <code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> height backend
+offline with an empty PROJ cache, or an unknown interpolation method).</p></li>
 </ul>
-<p>Invalid input <em>shapes</em> raise <a class="reference external" href="https://docs.python.org/3/library/exceptions.html#ValueError" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a> instead:</p>
+<p>Invalid input <em>shapes</em> (and an unknown <code class="docutils literal notranslate"><span class="pre">height_backend</span></code>) raise
+<a class="reference external" href="https://docs.python.org/3/library/exceptions.html#ValueError" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a> instead:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">compute_reframe</span><span class="p">(</span>
     <span class="p">[</span><span class="mf">601000.0</span><span class="p">,</span> <span class="mf">197500.0</span><span class="p">],</span>   <span class="c1"># only 2 values → ValueError</span>
     <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Military</span><span class="p">,</span> <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span>
@@ -419,9 +515,12 @@ best throughput, group your work by frame combination and use large batches.</p>
 <span class="p">)</span>
 </pre></div>
 </div>
-<p>Always wrap calls that depend on network grid downloads in a <code class="docutils literal notranslate"><span class="pre">try</span></code> /
-<code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">ReframeError</span></code> block when running in environments where the PROJ CDN
-may be unreachable.</p>
+<p>Points outside the bundled geoid grid extent do not raise — the default
+<code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend returns <strong>NaN</strong> for their heights; check your results with
+<code class="xref py py-func docutils literal notranslate"><span class="pre">numpy.isnan()</span></code> when processing data near or beyond the Swiss border.</p>
+<p>With the default backend only the planimetric LV03 ↔ LV95 step depends on a
+PROJ CDN download; wrap such calls in <code class="docutils literal notranslate"><span class="pre">try</span></code> / <code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">ReframeError</span></code> when
+the CDN may be unreachable.</p>
 </section>
 </section>
 

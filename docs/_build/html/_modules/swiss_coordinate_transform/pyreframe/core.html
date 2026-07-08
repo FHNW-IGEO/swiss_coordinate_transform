@@ -53,7 +53,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../getting_started.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#the-entry-points">The entry points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#importing">Importing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#the-point-convention">The point convention</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
@@ -81,6 +81,13 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../concepts.html#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -88,6 +95,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../user_guide.html#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../user_guide.html#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -95,6 +103,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#one-call-conversion-projected-to-global-global-to-projected">One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#working-with-batches">Working with batches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#performance-and-caching">Performance and caching</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../user_guide.html#error-handling">Error handling</a></li>
@@ -109,6 +118,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -137,6 +147,9 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/core.html">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/enums.html">Enumerations</a><ul>
@@ -170,6 +183,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -203,15 +217,19 @@
 <span></span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">Core coordinate-transformation functions mirroring the REFRAME DLL API.</span>
 
-<span class="sd">Accuracy vs. the official REFRAME DLL:</span>
+<span class="sd">Accuracy vs. the official REFRAME DLL / REST service:</span>
+
 <span class="sd">- Planimetry (LV03↔LV95):  ~1 cm  (PROJ NTv2 vs exact FINELTRA triangulation)</span>
-<span class="sd">- Heights (LN02↔LHN95↔Ellipsoid): ~1 cm  (CHGeo2004 geoid + Helmert, via CompoundCRS)</span>
+<span class="sd">- Heights (LN02↔LHN95↔Ellipsoid): ≤ 7 mm at terrain height with the default</span>
+<span class="sd">  ``height_backend=&quot;grid&quot;`` (bundled swisstopo CHGeo2004 ESRI ASCII grids);</span>
+<span class="sd">  ~1-2 cm with ``height_backend=&quot;proj&quot;`` (PROJ CDN grids via CompoundCRS)</span>
 <span class="sd">- GPSREF (LV95↔CHTRF95):    exact  (Helmert pipeline matches DLL golden values)</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
@@ -228,6 +246,15 @@
 <span class="c1"># compute_reframe</span>
 <span class="c1"># ---------------------------------------------------------------------------</span>
 
+<span class="c1"># False-origin offsets relative to LV03_Military, used for the REFRAME</span>
+<span class="c1"># constant-shift fallback outside the TLM perimeter.  The shift between any</span>
+<span class="c1"># two frames is the difference of their offsets.</span>
+<span class="n">_FALSE_ORIGIN</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Military</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">:</span> <span class="p">(</span><span class="mf">2_000_000.0</span><span class="p">,</span> <span class="mf">1_000_000.0</span><span class="p">),</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Civil</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="mf">600_000.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">200_000.0</span><span class="p">),</span>
+<span class="p">}</span>
+
 
 <div class="viewcode-block" id="compute_reframe">
 <a class="viewcode-back" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe">[docs]</a>
@@ -237,6 +264,8 @@
     <span class="n">pla_out</span><span class="p">:</span> <span class="n">PlanimetricFrame</span><span class="p">,</span>
     <span class="n">alt_in</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
     <span class="n">alt_out</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+    <span class="n">height_backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;grid&quot;</span><span class="p">,</span>
+    <span class="n">grid_interpolation</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Transform Swiss plane coordinates and/or heights between reference frames.</span>
 
@@ -255,6 +284,21 @@
 <span class="sd">        Source altimetric reference frame.</span>
 <span class="sd">    alt_out : AltimetricFrame</span>
 <span class="sd">        Target altimetric reference frame.</span>
+<span class="sd">    height_backend : str</span>
+<span class="sd">        ``&quot;grid&quot;`` (default) reads the official swisstopo CHGeo2004 ESRI</span>
+<span class="sd">        ASCII grids bundled with this package, so height conversions work</span>
+<span class="sd">        without any PROJ data download.  ``&quot;proj&quot;`` resolves the CHGeo2004</span>
+<span class="sd">        geoid through PROJ&#39;s grid files instead (downloaded from the PROJ</span>
+<span class="sd">        CDN on first use).  Validated against the swisstopo REFRAME service,</span>
+<span class="sd">        the bundled grids are the more accurate route (≤ 7 mm vs ≤ 20 mm for</span>
+<span class="sd">        LN02 paths at terrain height).  Note that the planimetric</span>
+<span class="sd">        LV03 ↔ LV95 step always uses the PROJ CHENyx06 grid.</span>
+<span class="sd">    grid_interpolation : str, optional</span>
+<span class="sd">        Interpolation method for the ``&quot;grid&quot;`` backend: ``&quot;bilinear&quot;``,</span>
+<span class="sd">        ``&quot;biquadratic&quot;`` or ``&quot;bicubic&quot;``.  Defaults to</span>
+<span class="sd">        :data:`~swiss_coordinate_transform.pyreframe._geoid.DEFAULT_INTERPOLATION`</span>
+<span class="sd">        (``&quot;biquadratic&quot;``, which reproduces the swisstopo REFRAME</span>
+<span class="sd">        interpolation to ~0.1 mm).  Ignored for ``height_backend=&quot;proj&quot;``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -264,16 +308,23 @@
 <span class="sd">    inside_perimeter : numpy.ndarray of bool, shape (n_points,), or bool</span>
 <span class="sd">        ``True`` where the CHENyx06 grid interpolation was applied (point is</span>
 <span class="sd">        within the official Swiss TLM perimeter).  ``False`` where a constant</span>
-<span class="sd">        ±2&#39;000&#39;000 / ±1&#39;000&#39;000 m planimetric shift was used instead.</span>
+<span class="sd">        false-origin shift (±2&#39;000&#39;000 / ±1&#39;000&#39;000 m between LV03 and LV95)</span>
+<span class="sd">        was used instead.  Height *conversions* (``alt_in != alt_out``) for</span>
+<span class="sd">        such points fall outside the geoid grids and yield ``NaN``.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ReframeError</span>
 <span class="sd">        If ``alt_in`` or ``alt_out`` is ``CHGeo98`` (no grid available), or if</span>
-<span class="sd">        a required PROJ grid file cannot be located.</span>
+<span class="sd">        a required grid file cannot be located.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If *points* does not have shape ``(n, 3)`` or ``(3,)``.</span>
+<span class="sd">        If *points* does not have shape ``(n, 3)`` or ``(3,)``, or if</span>
+<span class="sd">        *height_backend* is neither ``&quot;proj&quot;`` nor ``&quot;grid&quot;``.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">height_backend</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;proj&quot;</span><span class="p">,</span> <span class="s2">&quot;grid&quot;</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;height_backend must be &#39;proj&#39; or &#39;grid&#39;; got </span><span class="si">{</span><span class="n">height_backend</span><span class="si">!r}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
     <span class="k">if</span> <span class="n">alt_in</span> <span class="o">==</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">CHGeo98</span> <span class="ow">or</span> <span class="n">alt_out</span> <span class="o">==</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">CHGeo98</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
             <span class="s2">&quot;AltimetricFrame.CHGeo98 is not supported: no public CHGeo98 grid &quot;</span>
@@ -300,11 +351,37 @@
         <span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span> <span class="o">=</span> <span class="n">t_pla</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
         <span class="n">e_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">e_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">n_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">n_out</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="c1"># REFRAME fallback: outside the TLM perimeter (or wherever the</span>
+        <span class="c1"># CHENyx06 grid could not be evaluated) apply the constant</span>
+        <span class="c1"># false-origin shift instead of grid interpolation.</span>
+        <span class="n">de</span> <span class="o">=</span> <span class="n">_FALSE_ORIGIN</span><span class="p">[</span><span class="n">pla_out</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">_FALSE_ORIGIN</span><span class="p">[</span><span class="n">pla_in</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">dn</span> <span class="o">=</span> <span class="n">_FALSE_ORIGIN</span><span class="p">[</span><span class="n">pla_out</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">_FALSE_ORIGIN</span><span class="p">[</span><span class="n">pla_in</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">fallback</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">inside</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="o">|</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">e_out</span><span class="p">)</span>
+            <span class="o">|</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">n_out</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">fallback</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="n">e_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">fallback</span><span class="p">,</span> <span class="n">e</span> <span class="o">+</span> <span class="n">de</span><span class="p">,</span> <span class="n">e_out</span><span class="p">)</span>
+            <span class="n">n_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">fallback</span><span class="p">,</span> <span class="n">n</span> <span class="o">+</span> <span class="n">dn</span><span class="p">,</span> <span class="n">n_out</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">n</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
     <span class="c1"># --- altimetric ---</span>
-    <span class="n">h_out</span> <span class="o">=</span> <span class="n">_transform_height</span><span class="p">(</span><span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">pla_out</span><span class="p">,</span> <span class="n">alt_in</span><span class="p">,</span> <span class="n">alt_out</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">height_backend</span> <span class="o">==</span> <span class="s2">&quot;grid&quot;</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._geoid</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_INTERPOLATION</span><span class="p">,</span> <span class="n">transform_height_grid</span>
+
+        <span class="n">h_out</span> <span class="o">=</span> <span class="n">transform_height_grid</span><span class="p">(</span>
+            <span class="n">e_out</span><span class="p">,</span>
+            <span class="n">n_out</span><span class="p">,</span>
+            <span class="n">h</span><span class="p">,</span>
+            <span class="n">pla_out</span><span class="p">,</span>
+            <span class="n">alt_in</span><span class="p">,</span>
+            <span class="n">alt_out</span><span class="p">,</span>
+            <span class="n">method</span><span class="o">=</span><span class="n">grid_interpolation</span> <span class="ow">or</span> <span class="n">DEFAULT_INTERPOLATION</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">h_out</span> <span class="o">=</span> <span class="n">_transform_height</span><span class="p">(</span><span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">pla_out</span><span class="p">,</span> <span class="n">alt_in</span><span class="p">,</span> <span class="n">alt_out</span><span class="p">)</span>
 
     <span class="n">pts_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">e_out</span><span class="p">,</span> <span class="n">n_out</span><span class="p">,</span> <span class="n">h_out</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">squeeze</span><span class="p">:</span>
@@ -376,7 +453,12 @@
         <span class="c1">#      via PROJ&#39;s CHGeo2004 vgridshift (inverse direction).</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.crs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompoundCRS</span><span class="p">,</span> <span class="n">CRS</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerGroup</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">_PLA_EPSG</span><span class="p">,</span> <span class="n">_ALT_EPSG</span><span class="p">,</span> <span class="n">gpsref_transformer</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+            <span class="n">_PLA_EPSG</span><span class="p">,</span>
+            <span class="n">_ALT_EPSG</span><span class="p">,</span>
+            <span class="n">_first_non_ballpark</span><span class="p">,</span>
+            <span class="n">gpsref_transformer</span><span class="p">,</span>
+        <span class="p">)</span>
 
         <span class="n">alt_epsg_out</span> <span class="o">=</span> <span class="n">_ALT_EPSG</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">alt_out</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">alt_epsg_out</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -407,11 +489,14 @@
             <span class="p">[</span><span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">lv95_epsg</span><span class="p">),</span> <span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">alt_epsg_out</span><span class="p">)],</span>
         <span class="p">)</span>
         <span class="n">tg</span> <span class="o">=</span> <span class="n">TransformerGroup</span><span class="p">(</span><span class="mi">4937</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">,</span> <span class="n">always_xy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">:</span>
+        <span class="n">t2</span> <span class="o">=</span> <span class="n">_first_non_ballpark</span><span class="p">(</span><span class="n">tg</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">t2</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
-                <span class="s2">&quot;Cannot convert from Ellipsoidal height: no PROJ pipeline available.&quot;</span>
+                <span class="s2">&quot;Cannot convert from Ellipsoidal height: no grid-based PROJ &quot;</span>
+                <span class="s2">&quot;pipeline available (CHGeo2004 geoid grids missing). Enable &quot;</span>
+                <span class="s2">&quot;PROJ CDN access or use height_backend=&#39;grid&#39;.&quot;</span>
             <span class="p">)</span>
-        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">h_out</span> <span class="o">=</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">h_out</span> <span class="o">=</span> <span class="n">t2</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lon</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
             <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
             <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_grs80</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
@@ -427,7 +512,12 @@
         <span class="c1">#   2. Inverse Helmert CHTRF95 → LV95 Bessel → extract Bessel ellipsoidal h</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.crs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompoundCRS</span><span class="p">,</span> <span class="n">CRS</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">pyproj.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerGroup</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">_PLA_EPSG</span><span class="p">,</span> <span class="n">_ALT_EPSG</span><span class="p">,</span> <span class="n">gpsref_transformer</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._transformers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+            <span class="n">_PLA_EPSG</span><span class="p">,</span>
+            <span class="n">_ALT_EPSG</span><span class="p">,</span>
+            <span class="n">_first_non_ballpark</span><span class="p">,</span>
+            <span class="n">gpsref_transformer</span><span class="p">,</span>
+        <span class="p">)</span>
 
         <span class="n">pla_epsg</span> <span class="o">=</span> <span class="n">_PLA_EPSG</span><span class="p">[</span><span class="n">pla</span><span class="p">]</span>
         <span class="n">alt_epsg</span> <span class="o">=</span> <span class="n">_ALT_EPSG</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">alt_in</span><span class="p">)</span>
@@ -442,11 +532,13 @@
             <span class="p">[</span><span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">pla_epsg</span><span class="p">),</span> <span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="n">alt_epsg</span><span class="p">)],</span>
         <span class="p">)</span>
         <span class="n">tg</span> <span class="o">=</span> <span class="n">TransformerGroup</span><span class="p">(</span><span class="n">src_crs</span><span class="p">,</span> <span class="mi">4937</span><span class="p">,</span> <span class="n">always_xy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">:</span>
+        <span class="n">t1</span> <span class="o">=</span> <span class="n">_first_non_ballpark</span><span class="p">(</span><span class="n">tg</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">t1</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
-                <span class="s2">&quot;Cannot convert to Ellipsoidal height: no PROJ pipeline available.&quot;</span>
+                <span class="s2">&quot;Cannot convert to Ellipsoidal height: no grid-based PROJ &quot;</span>
+                <span class="s2">&quot;pipeline available (CHGeo2004 geoid grids missing). Enable &quot;</span>
+                <span class="s2">&quot;PROJ CDN access or use height_backend=&#39;grid&#39;.&quot;</span>
             <span class="p">)</span>
-        <span class="n">t1</span> <span class="o">=</span> <span class="n">tg</span><span class="o">.</span><span class="n">transformers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h_grs80</span> <span class="o">=</span> <span class="n">t1</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
 
         <span class="c1"># Step 2: inverse Helmert CHTRF95 geographic → LV95 + extract Bessel h</span>
@@ -545,6 +637,179 @@
     <span class="k">if</span> <span class="n">squeeze</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Combined callables: compute_reframe + compute_gpsref in one step</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+<span class="n">_PROJECTED_TO_GLOBAL</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geocentric</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_GLOBAL_TO_PROJECTED</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeocentricToLV95</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeographicToLV95</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="projected_to_global">
+<a class="viewcode-back" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">projected_to_global</span><span class="p">(</span>
+    <span class="n">pla_in</span><span class="p">:</span> <span class="n">PlanimetricFrame</span><span class="p">,</span>
+    <span class="n">alt_in</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+    <span class="n">transformation</span><span class="p">:</span> <span class="n">ProjectionChange</span> <span class="o">=</span> <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+    <span class="n">height_backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;grid&quot;</span><span class="p">,</span>
+    <span class="n">grid_interpolation</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">]],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build a callable converting Swiss projected coordinates to CHTRF95.</span>
+
+<span class="sd">    Chains :func:`compute_reframe` (into LV95 + Bessel ellipsoidal height)</span>
+<span class="sd">    and :func:`compute_gpsref` (into CHTRF95 geographic or geocentric).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    pla_in : PlanimetricFrame</span>
+<span class="sd">        Planimetric frame of the points the returned callable will accept.</span>
+<span class="sd">    alt_in : AltimetricFrame</span>
+<span class="sd">        Altimetric frame of the points the returned callable will accept.</span>
+<span class="sd">    transformation : ProjectionChange</span>
+<span class="sd">        Must be one of the ``LV95ToCHTRF95*`` variants; selects geographic</span>
+<span class="sd">        vs. geocentric CHTRF95 output.</span>
+<span class="sd">    height_backend : str</span>
+<span class="sd">        Height-conversion backend passed to :func:`compute_reframe`:</span>
+<span class="sd">        ``&quot;grid&quot;`` (default, bundled swisstopo geoid grids) or ``&quot;proj&quot;``.</span>
+<span class="sd">    grid_interpolation : str, optional</span>
+<span class="sd">        Interpolation method for the ``&quot;grid&quot;`` backend (``&quot;bilinear&quot;``,</span>
+<span class="sd">        ``&quot;biquadratic&quot;`` or ``&quot;bicubic&quot;``); passed to</span>
+<span class="sd">        :func:`compute_reframe`.  Defaults to ``&quot;biquadratic&quot;``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Callable[[array-like], numpy.ndarray]</span>
+<span class="sd">        Takes ``[e, n, h]`` rows (or a single ``(3,)`` point) in the</span>
+<span class="sd">        ``pla_in`` / ``alt_in`` frame and returns CHTRF95 coordinates.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ReframeError</span>
+<span class="sd">        Raised **by the returned callable** when any input point lies outside</span>
+<span class="sd">        the Swiss TLM perimeter: unlike :func:`compute_reframe`, the combined</span>
+<span class="sd">        conversion has no ``inside`` flag to report the constant-shift</span>
+<span class="sd">        fallback, so outside points are rejected instead of silently</span>
+<span class="sd">        producing degraded CHTRF95 coordinates.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">transformation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_PROJECTED_TO_GLOBAL</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">&quot;projected_to_global requires &quot;</span>
+            <span class="s2">&quot;transformation to be LV95ToCHTRF95Geocentric or &quot;</span>
+            <span class="s2">&quot;LV95ToCHTRF95Geographic.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">to_lv95_ellipsoid</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span>
+        <span class="n">compute_reframe</span><span class="p">,</span>
+        <span class="n">pla_in</span><span class="o">=</span><span class="n">pla_in</span><span class="p">,</span>
+        <span class="n">pla_out</span><span class="o">=</span><span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span>
+        <span class="n">alt_in</span><span class="o">=</span><span class="n">alt_in</span><span class="p">,</span>
+        <span class="n">alt_out</span><span class="o">=</span><span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">Ellipsoid</span><span class="p">,</span>
+        <span class="n">height_backend</span><span class="o">=</span><span class="n">height_backend</span><span class="p">,</span>
+        <span class="n">grid_interpolation</span><span class="o">=</span><span class="n">grid_interpolation</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">to_global</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">compute_gpsref</span><span class="p">,</span> <span class="n">transformation</span><span class="o">=</span><span class="n">transformation</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_call</span><span class="p">(</span><span class="n">points</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="n">pts_lv95</span><span class="p">,</span> <span class="n">inside</span> <span class="o">=</span> <span class="n">to_lv95_ellipsoid</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">inside</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+                <span class="s2">&quot;projected_to_global: input point(s) outside the Swiss TLM &quot;</span>
+                <span class="s2">&quot;perimeter cannot be converted to CHTRF95. Use &quot;</span>
+                <span class="s2">&quot;compute_reframe/compute_gpsref directly if you need the &quot;</span>
+                <span class="s2">&quot;constant-shift fallback behaviour.&quot;</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">to_global</span><span class="p">(</span><span class="n">pts_lv95</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">_call</span></div>
+
+
+
+<div class="viewcode-block" id="global_to_projected">
+<a class="viewcode-back" href="../../../api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">global_to_projected</span><span class="p">(</span>
+    <span class="n">pla_out</span><span class="p">:</span> <span class="n">PlanimetricFrame</span><span class="p">,</span>
+    <span class="n">alt_out</span><span class="p">:</span> <span class="n">AltimetricFrame</span><span class="p">,</span>
+    <span class="n">transformation</span><span class="p">:</span> <span class="n">ProjectionChange</span> <span class="o">=</span> <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeographicToLV95</span><span class="p">,</span>
+    <span class="n">height_backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;grid&quot;</span><span class="p">,</span>
+    <span class="n">grid_interpolation</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">]],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build a callable converting CHTRF95 coordinates to Swiss projected.</span>
+
+<span class="sd">    Chains :func:`compute_gpsref` (into LV95 + Bessel ellipsoidal height)</span>
+<span class="sd">    and :func:`compute_reframe` (into the requested Swiss frame).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    pla_out : PlanimetricFrame</span>
+<span class="sd">        Planimetric frame the returned callable will produce.</span>
+<span class="sd">    alt_out : AltimetricFrame</span>
+<span class="sd">        Altimetric frame the returned callable will produce.</span>
+<span class="sd">    transformation : ProjectionChange</span>
+<span class="sd">        Must be one of the ``CHTRF95*ToLV95`` variants; selects geographic</span>
+<span class="sd">        vs. geocentric CHTRF95 input.</span>
+<span class="sd">    height_backend : str</span>
+<span class="sd">        Height-conversion backend passed to :func:`compute_reframe`:</span>
+<span class="sd">        ``&quot;grid&quot;`` (default, bundled swisstopo geoid grids) or ``&quot;proj&quot;``.</span>
+<span class="sd">    grid_interpolation : str, optional</span>
+<span class="sd">        Interpolation method for the ``&quot;grid&quot;`` backend (``&quot;bilinear&quot;``,</span>
+<span class="sd">        ``&quot;biquadratic&quot;`` or ``&quot;bicubic&quot;``); passed to</span>
+<span class="sd">        :func:`compute_reframe`.  Defaults to ``&quot;biquadratic&quot;``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Callable[[array-like], numpy.ndarray]</span>
+<span class="sd">        Takes CHTRF95 ``[x, y, z]`` rows (or a single ``(3,)`` point) and</span>
+<span class="sd">        returns ``[e, n, h]`` in the ``pla_out`` / ``alt_out`` frame.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ReframeError</span>
+<span class="sd">        Raised **by the returned callable** when any point falls outside the</span>
+<span class="sd">        Swiss TLM perimeter after conversion to LV95: unlike</span>
+<span class="sd">        :func:`compute_reframe`, the combined conversion has no ``inside``</span>
+<span class="sd">        flag to report the constant-shift fallback, so outside points are</span>
+<span class="sd">        rejected instead of silently producing degraded Swiss coordinates.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">transformation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_GLOBAL_TO_PROJECTED</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">&quot;global_to_projected requires &quot;</span>
+            <span class="s2">&quot;transformation to be CHTRF95GeocentricToLV95 or &quot;</span>
+            <span class="s2">&quot;CHTRF95GeographicToLV95.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">to_lv95_ellipsoid</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">compute_gpsref</span><span class="p">,</span> <span class="n">transformation</span><span class="o">=</span><span class="n">transformation</span><span class="p">)</span>
+    <span class="n">to_target</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span>
+        <span class="n">compute_reframe</span><span class="p">,</span>
+        <span class="n">pla_in</span><span class="o">=</span><span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV95</span><span class="p">,</span>
+        <span class="n">pla_out</span><span class="o">=</span><span class="n">pla_out</span><span class="p">,</span>
+        <span class="n">alt_in</span><span class="o">=</span><span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">Ellipsoid</span><span class="p">,</span>
+        <span class="n">alt_out</span><span class="o">=</span><span class="n">alt_out</span><span class="p">,</span>
+        <span class="n">height_backend</span><span class="o">=</span><span class="n">height_backend</span><span class="p">,</span>
+        <span class="n">grid_interpolation</span><span class="o">=</span><span class="n">grid_interpolation</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_call</span><span class="p">(</span><span class="n">points</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="n">pts_lv95_ellipsoid</span> <span class="o">=</span> <span class="n">to_lv95_ellipsoid</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+        <span class="n">pts_out</span><span class="p">,</span> <span class="n">inside</span> <span class="o">=</span> <span class="n">to_target</span><span class="p">(</span><span class="n">pts_lv95_ellipsoid</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">inside</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ReframeError</span><span class="p">(</span>
+                <span class="s2">&quot;global_to_projected: point(s) outside the Swiss TLM &quot;</span>
+                <span class="s2">&quot;perimeter cannot be converted to Swiss national frames. Use &quot;</span>
+                <span class="s2">&quot;compute_gpsref/compute_reframe directly if you need the &quot;</span>
+                <span class="s2">&quot;constant-shift fallback behaviour.&quot;</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">pts_out</span>
+
+    <span class="k">return</span> <span class="n">_call</span></div>
 
 </pre></div>
 

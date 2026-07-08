@@ -96,8 +96,8 @@ LV95 → geocentric X / Y / Z
    )
    # roughly X≈4327000, Y≈566000, Z≈4637000
 
-Full chain: LN02 orthometric → ETRS89
--------------------------------------
+Full chain: LN02 Gebrauchshöhe → ETRS89
+---------------------------------------
 
 .. code-block:: python
 
@@ -162,4 +162,6 @@ Round-trip sanity check
    src = [2601000.03, 1197500.037, 554.335]
    geo = compute_gpsref(src, ProjectionChange.LV95ToCHTRF95Geographic)
    back = compute_gpsref(geo, ProjectionChange.CHTRF95GeographicToLV95)
-   assert np.allclose(src, back, atol=1e-3)   # recovers to sub-mm
+   # rtol=0: with the default rtol, the ~2.6e6 m coordinates would allow
+   # tens of metres of error — only the absolute tolerance is meaningful here
+   assert np.allclose(src, back, rtol=0, atol=1e-3)   # recovers to sub-mm

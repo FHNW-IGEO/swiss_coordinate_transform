@@ -36,31 +36,30 @@ To also pull in the development/test dependencies (``pytest`` and
 Transformation grids
 --------------------
 
-The Swiss transformations rely on swisstopo's official grid files distributed
-through PROJ:
+The Swiss transformations rely on swisstopo's official grid files:
 
-* **CHENyx06** — NTv2 grid for LV03 ↔ LV95 planimetry.
-* **CHGeo2004** — geoid grid for LN02 ↔ LHN95 heights.
+* **CHGeo2004 geoid grids** (pure geoid for LHN95, geoid + HTRANS for LN02)
+  — **bundled with the package** as ESRI ASCII grids and used by the default
+  ``height_backend="grid"``. Height conversions therefore need **no
+  download** and work fully offline.
+* **CHENyx06** — NTv2 grid for LV03 ↔ LV95 planimetry. This one is
+  **downloaded automatically from the PROJ CDN** the first time an
+  LV03 ↔ LV95 transformation is run (~1 MB).
 
-These grids are **downloaded automatically from the PROJ CDN on first use**
-(roughly 4 MB in total). This requires either:
-
-* network access the first time a transformation that needs a grid is run, or
-* a pre-populated PROJ data directory in an offline/air-gapped environment.
+Only the optional ``height_backend="proj"`` additionally downloads PROJ's
+CHGeo2004 TIFF grids from the CDN.
 
 Offline / air-gapped installations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-If your machine has no internet access, populate the PROJ data directory ahead
-of time. You can fetch the required grids with the PROJ tooling that ships with
-pyproj:
+Height conversions work offline out of the box. If you also need LV03 ↔ LV95
+planimetry without internet access, populate the PROJ data directory ahead of
+time with the PROJ tooling that ships with pyproj:
 
 .. code-block:: bash
 
-   # Enable the PROJ network/CDN once on a connected machine, run a
-   # transformation, then copy the resulting grid cache to the target host.
-   projsync --target-dir <proj-data-dir> --file ch_swisstopo_CHENyx06_ETRS.tif
-   projsync --target-dir <proj-data-dir> --file ch_swisstopo_chgeo2004_ETRS.tif
+   # On a connected machine, then copy the grid cache to the target host.
+   projsync --target-dir <proj-data-dir> --file ch_swisstopo_CHENyx06a.tif
 
 Point pyproj at that directory by setting the ``PROJ_DATA`` (or legacy
 ``PROJ_LIB``) environment variable, or via

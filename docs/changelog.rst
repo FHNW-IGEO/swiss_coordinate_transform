@@ -8,6 +8,34 @@ follows `Semantic Versioning <https://semver.org/>`_.
 Unreleased
 ----------
 
+* ``height_backend`` option for
+  :func:`~swiss_coordinate_transform.pyreframe.compute_reframe` (and the
+  combined callables).  The new default ``"grid"`` reads the official
+  swisstopo CHGeo2004 ESRI ASCII grids bundled with the package — no PROJ
+  data download required and, validated against the swisstopo REFRAME
+  service at terrain height, more accurate than the PROJ route (≤ 7 mm vs
+  ≤ 20 mm for LN02 paths).  Pass ``height_backend="proj"`` for the previous
+  behaviour; points outside the bundled grid extent now yield NaN heights.
+* :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation` — direct
+  interpolation of the bundled CHGeo2004 geoid undulation grids
+  (LV95/Bessel 1841 and ETRS89/GRS80, each for LN02 and LHN95).
+* Selectable grid interpolation (``grid_interpolation`` /  ``method``
+  argument): ``"biquadratic"`` (default; matches swisstopo's REFRAME
+  interpolation to ~0.001 mm), ``"bilinear"`` and ``"bicubic"``.
+* Points outside the Swiss TLM perimeter now receive the documented REFRAME
+  constant false-origin shift in
+  :func:`~swiss_coordinate_transform.pyreframe.compute_reframe` (previously
+  the CHENyx06 lookup returned ``inf``); their height conversions yield NaN.
+  The combined callables from
+  :func:`~swiss_coordinate_transform.pyreframe.projected_to_global` /
+  :func:`~swiss_coordinate_transform.pyreframe.global_to_projected`, which
+  cannot report the fallback, raise
+  :class:`~swiss_coordinate_transform.pyreframe.ReframeError` for such points.
+* Height conversions with ``height_backend="proj"`` now raise
+  :class:`~swiss_coordinate_transform.pyreframe.ReframeError` when the
+  CHGeo2004 grids are unavailable (e.g. offline with an empty PROJ cache),
+  instead of silently applying a ballpark operation that left heights
+  unchanged.
 * :func:`~swiss_coordinate_transform.pyreframe.projected_to_global`
   and :func:`~swiss_coordinate_transform.pyreframe.global_to_projected`
   — factories that chain ``compute_reframe`` and ``compute_gpsref`` into a

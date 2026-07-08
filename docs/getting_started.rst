@@ -1,12 +1,12 @@
 Getting started
 ===============
 
-This page walks through the two public functions of the package and the most
+This page walks through the public functions of the package and the most
 common transformation tasks. If you have not installed the package yet, see
 :doc:`installation`.
 
-The two entry points
---------------------
+The entry points
+----------------
 
 Almost everything you need lives in :mod:`swiss_coordinate_transform.pyreframe` and is
 re-exported from the top-level :mod:`swiss_coordinate_transform` package:
@@ -17,6 +17,10 @@ re-exported from the top-level :mod:`swiss_coordinate_transform` package:
 * :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref` — transform between
   **LV95** and the global **CHTRF95 / ETRS89** frame, in either geographic
   (lon/lat) or geocentric (X/Y/Z) form. Mirrors REFRAME's ``ComputeGpsref``.
+* :func:`~swiss_coordinate_transform.pyreframe.projected_to_global` /
+  :func:`~swiss_coordinate_transform.pyreframe.global_to_projected` — factories
+  that **chain the two** into a single reusable callable for one-call
+  Swiss-national ↔ CHTRF95/ETRS89 conversions (see :doc:`user_guide`).
 
 Three enums select the frames and direction:
 
@@ -37,6 +41,8 @@ Import the functions and enums directly from the ``pyreframe`` sub-package:
    from swiss_coordinate_transform.pyreframe import (
        compute_reframe,
        compute_gpsref,
+       projected_to_global,
+       global_to_projected,
        PlanimetricFrame,
        AltimetricFrame,
        ProjectionChange,
@@ -92,8 +98,9 @@ Example 2 — LV95 → CHTRF95 / ETRS89 geographic
 ----------------------------------------------
 
 ``compute_gpsref`` needs a **Bessel 1841 ellipsoidal height** on the LV95 side.
-If you are starting from an orthometric height (LN02/LHN95), first convert it to
-an ellipsoidal height with ``compute_reframe``:
+If you are starting from a national height (LN02 Gebrauchshöhe or LHN95
+orthometric height), first convert it to an ellipsoidal height with
+``compute_reframe``:
 
 .. code-block:: python
 
@@ -104,7 +111,7 @@ an ellipsoidal height with ``compute_reframe``:
 
    # Step 1: LHN95 orthometric height → Bessel ellipsoidal height (LV95 stays LV95)
    pts_bessel, _ = compute_reframe(
-       [2601000.03, 1197500.04, 554.804],
+       [2601000.03, 1197500.04, 554.962],
        pla_in=PlanimetricFrame.LV95,
        pla_out=PlanimetricFrame.LV95,
        alt_in=AltimetricFrame.LHN95,
@@ -120,6 +127,24 @@ an ellipsoidal height with ``compute_reframe``:
 
 The returned longitude/latitude are GRS80/ETRS89-compatible degrees, ready for
 use in web maps or GNSS workflows.
+
+When the same frame pair is converted repeatedly, build the two-step chain
+once with :func:`~swiss_coordinate_transform.pyreframe.projected_to_global`
+(or its inverse
+:func:`~swiss_coordinate_transform.pyreframe.global_to_projected`) and reuse
+the returned callable:
+
+.. code-block:: python
+
+   lv95_lhn95_to_chtrf95_geographic = projected_to_global(
+       PlanimetricFrame.LV95, AltimetricFrame.LHN95,
+       ProjectionChange.LV95ToCHTRF95Geographic,
+   )
+   lon, lat, h_grs80 = lv95_lhn95_to_chtrf95_geographic(
+       [2601000.03, 1197500.04, 554.962]
+   )
+
+See the :doc:`user_guide` for the full description of the two factories.
 
 Example 3 — many points at once
 -------------------------------
@@ -148,7 +173,7 @@ Pass an ``(n, 3)`` array to transform a whole batch in one call:
    )
 
    print(pts_out.shape)   # (3, 3)
-   print(inside)          # e.g. [ True  True False]
+   print(inside)          # [ True  True  True]
 
 Batch calls are dramatically faster than looping in Python, because the
 underlying PROJ pipeline and grid lookups are vectorised.

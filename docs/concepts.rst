@@ -50,8 +50,10 @@ Altimetric (vertical) frames
    * - Frame
      - Description
    * - ``LN02``
-     - Landesnivellement 1902 — the classic levelled (orthometric) height
-       network. Still in widespread use on maps and plans.
+     - Landesnivellement 1902 — the classic levelled height network. Its
+       heights are **Gebrauchshöhen** (usage heights): levelled heights
+       without rigorous orthometric correction, *not* orthometric heights.
+       Still in widespread use on maps and plans.
    * - ``LHN95``
      - Landeshöhennetz 1995 — the modern orthometric height network, referenced
        to the **CHGeo2004** geoid.
@@ -65,14 +67,41 @@ Altimetric (vertical) frames
        grid is distributed with PROJ; requesting it raises
        :class:`~swiss_coordinate_transform.pyreframe.ReframeError`.
 
-LN02 ↔ LHN95 conversions apply the **CHGeo2004** geoid model. The difference
-between the two networks is location-dependent and on the order of decimetres.
+Height conversions are based on the **CHGeo2004** geoid model — but the two
+vertical frames use it differently, and the distinction matters:
+
+* **LHN95** conversions use the **pure CHGeo2004 geoid model** (grid files
+  *without* ``htrans`` in the name).
+* **LN02** conversions use the **CHGeo2004 geoid model combined with the
+  HTRANS correction surface** (grid files *with* ``htrans`` in the name).
+  HTRANS models the distortions of the historic LN02 levelling network
+  relative to the rigorous LHN95 heights.
+
+The difference between the two networks is location-dependent and on the
+order of decimetres. See :ref:`height-accuracy` for the backends, grid files
+and validated accuracy.
 
 Global frame: CHTRF95 / CHTRS95 / ETRS89
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-CHTRF95 is the Swiss realisation of ETRS89 and is practically identical to the
-global WGS84 frame for most applications. It can be expressed as:
+Three closely related names appear in this context; they differ in the
+distinction between a reference *system* (the abstract definition) and a
+reference *frame* (its concrete realisation through measured points):
+
+* **ETRS89** — the *European Terrestrial Reference System 1989*, fixed to the
+  stable part of the Eurasian tectonic plate, so European coordinates do not
+  drift with plate motion.
+* **CHTRS95** — the *Swiss Terrestrial Reference System 1995*, swisstopo's
+  national reference **system**, defined to coincide with ETRS89.
+* **CHTRF95** — the *Swiss Terrestrial Reference Frame 1995*, the concrete
+  **realisation** of CHTRS95 through the GNSS points of the LV95 national
+  survey network (reference epoch 1993.0).
+
+Coordinates in all three are identical for practical purposes, and they are
+also practically identical to the global WGS84 frame for most applications
+(differences grow slowly over time due to continental drift; see the planned
+``kinematic_transform`` sub-package). CHTRF95 coordinates can be expressed
+as:
 
 * **Geographic** — longitude, latitude (degrees) and ellipsoidal height on the
   **GRS80** ellipsoid.
@@ -115,6 +144,20 @@ value:
   match it) falls back to a constant 2 000 000 / 1 000 000 m planimetric shift
   between LV03 and LV95 instead of grid interpolation. The result is still a
   valid LV03↔LV95 conversion, but without the local distortion correction.
+  Height *conversions* (``alt_in != alt_out``) for such points fall outside
+  the CHGeo2004 geoid grids and yield ``NaN``; identity heights pass through
+  unchanged.
+
+.. note::
+
+   The combined callables built by
+   :func:`~swiss_coordinate_transform.pyreframe.projected_to_global` and
+   :func:`~swiss_coordinate_transform.pyreframe.global_to_projected` return
+   only the coordinate array and therefore cannot report the fallback. They
+   **raise** :class:`~swiss_coordinate_transform.pyreframe.ReframeError` for
+   points outside the TLM perimeter instead of silently returning degraded
+   coordinates; use ``compute_reframe`` / ``compute_gpsref`` directly if you
+   need the constant-shift behaviour.
 
 The perimeter box, expressed per frame:
 
@@ -155,9 +198,111 @@ the GRS80 ellipsoidal height returned by ``compute_gpsref``. The two differ by
 about 49.5 m in central Switzerland. This is consistent with the REFRAME DLL
 definition. When chaining the two functions, always:
 
-#. convert an orthometric height to ``Ellipsoid`` (Bessel) with
-   ``compute_reframe``, then
+#. convert a national height (LN02 Gebrauchshöhe or LHN95 orthometric) to
+   ``Ellipsoid`` (Bessel) with ``compute_reframe``, then
 #. pass that to ``compute_gpsref`` to obtain the GRS80 height.
+
+.. _height-accuracy:
+
+Height backends, geoid models and accuracy
+------------------------------------------
+
+Which grids are used
+~~~~~~~~~~~~~~~~~~~~
+
+Height conversions read swisstopo's official **CHGeo2004** grids. To avoid any
+confusion:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 33 33
+
+   * - Conversion target
+     - Model
+     - Bundled grid file (``height_backend="grid"``)
+   * - ``LHN95``
+     - pure CHGeo2004 geoid
+     - ``chgeo2004_LV95.agr``
+   * - ``LN02``
+     - CHGeo2004 geoid **+ HTRANS** correction surface
+     - ``chgeo2004_htrans_LV95.agr``
+
+The same rule applies to the ETRS89/GRS80 variants (``chgeo2004_ETRS.agr``,
+``chgeo2004_htrans_ETRS.agr``) exposed through
+:func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`, and to the
+equivalent PROJ CDN files used by ``height_backend="proj"``
+(``ch_swisstopo_chgeo2004_ETRS89_LHN95.tif`` /
+``..._LN02.tif``). ``htrans`` (or ``LN02``) in a filename always marks the
+combined geoid + HTRANS surface; a file without it is the pure geoid.
+
+Backends and validated accuracy
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two height backends are available via the ``height_backend`` argument of
+:func:`~swiss_coordinate_transform.pyreframe.compute_reframe`:
+
+* ``"grid"`` (default) — interpolates the bundled swisstopo ESRI ASCII grids
+  directly; works fully offline.
+* ``"proj"`` — uses PROJ's CDN-downloaded TIFF resamplings of the same data
+  via a compound CRS.
+
+Both were validated against the swisstopo **REFRAME REST service** (the
+authoritative REFRAME implementation) at 35 towns covering all Swiss regions,
+with each point evaluated at its true terrain height:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - Height conversion
+     - ``"grid"`` backend
+     - ``"proj"`` backend
+   * - LN02 ↔ LHN95
+     - ≤ 7 mm (median 1.3 mm)
+     - ≤ 18 mm (median 1.3 mm)
+   * - LN02 ↔ Ellipsoid
+     - ≤ 7 mm (median 1.3 mm)
+     - ≤ 20 mm (median 1.5 mm)
+   * - LHN95 ↔ Ellipsoid
+     - ≤ 0.4 mm (median 0.02 mm)
+     - ≤ 2.6 mm (median 0.8 mm)
+
+Grid interpolation methods
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``"grid"`` backend supports three interpolation methods, selectable with
+the ``grid_interpolation`` argument (or ``method`` on
+:func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`):
+``"biquadratic"`` (default), ``"bilinear"`` and ``"bicubic"``. All reproduce
+the grid node values exactly and differ only within cells. Probing the
+REFRAME service along a transect inside a single 1 km cell showed that
+**swisstopo itself interpolates biquadratically**: the biquadratic method
+matches REFRAME to ~0.001 mm, while bilinear deviates by up to ~1.4 mm where
+the geoid curvature is strong (Alps) and bicubic by up to ~0.2 mm.
+
+.. _ln02-height-dependence:
+
+The accuracy limit of LN02 conversions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+REFRAME's LN02 ↔ LHN95 conversion (HTRANS) is **height-dependent**: probing
+the REFRAME service at Zermatt shows the correction changing linearly by
+~0.14 mm per metre of input height (regionally varying, largest in the high
+Alps). Any 2D grid — the bundled ``htrans`` files and PROJ's TIFFs alike —
+freezes this correction at the terrain height of the elevation model used
+when the grid was computed. Consequently:
+
+* **At terrain height** the grid backend agrees with REFRAME to ≤ 7 mm; the
+  residual stems from the difference between today's terrain model and the
+  one baked into the grid, not from interpolation.
+* **Away from the terrain surface** (e.g. aviation, towers) the LN02
+  conversion drifts by roughly 0.01–0.14 mm per metre of height offset,
+  depending on region.
+
+This is an intrinsic limit of the 2D-grid approach: matching REFRAME's LN02
+results exactly at arbitrary heights would require the full HTRANS model,
+which is not publicly available. ``LHN95`` and ``Ellipsoid`` conversions are
+unaffected — they have no height dependence.
 
 Accuracy summary
 ----------------
@@ -167,10 +312,13 @@ Accuracy summary
    :widths: 50 50
 
    * - Transformation
-     - Agreement with REFRAME DLL
+     - Agreement with REFRAME (DLL / REST service)
    * - LV03 ↔ LV95 planimetry
      - ~1 cm (PROJ NTv2 grid vs. exact FINELTRA triangulation)
-   * - LN02 ↔ LHN95 ↔ Ellipsoid heights
-     - ~1 cm (CHGeo2004 geoid + Helmert via compound CRS)
+   * - LN02 ↔ LHN95 / Ellipsoid heights
+     - ≤ 7 mm at terrain height (bundled CHGeo2004 + HTRANS grids, default
+       backend); see :ref:`ln02-height-dependence`
+   * - LHN95 ↔ Ellipsoid heights
+     - ≤ 0.4 mm (bundled CHGeo2004 geoid, biquadratic interpolation)
    * - LV95 ↔ CHTRF95 (GPSREF)
      - exact (Helmert pipeline matches DLL golden values)
