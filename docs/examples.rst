@@ -96,8 +96,8 @@ LV95 → geocentric X / Y / Z
    )
    # roughly X≈4327000, Y≈566000, Z≈4637000
 
-Full chain: LN02 orthometric → ETRS89
--------------------------------------
+Full chain: LN02 Gebrauchshöhe → ETRS89
+---------------------------------------
 
 .. code-block:: python
 
