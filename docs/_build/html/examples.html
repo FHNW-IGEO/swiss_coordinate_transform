@@ -363,7 +363,9 @@ handy when the same frame pair is converted repeatedly:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">src</span> <span class="o">=</span> <span class="p">[</span><span class="mf">2601000.03</span><span class="p">,</span> <span class="mf">1197500.037</span><span class="p">,</span> <span class="mf">554.335</span><span class="p">]</span>
 <span class="n">geo</span> <span class="o">=</span> <span class="n">compute_gpsref</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">)</span>
 <span class="n">back</span> <span class="o">=</span> <span class="n">compute_gpsref</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeographicToLV95</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">back</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>   <span class="c1"># recovers to sub-mm</span>
+<span class="c1"># rtol=0: with the default rtol, the ~2.6e6 m coordinates would allow</span>
+<span class="c1"># tens of metres of error — only the absolute tolerance is meaningful here</span>
+<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">back</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>   <span class="c1"># recovers to sub-mm</span>
 </pre></div>
 </div>
 </section>

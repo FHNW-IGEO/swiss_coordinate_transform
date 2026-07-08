@@ -64,8 +64,8 @@ class TestPlanimetry:
             ALT.LN02,
             ALT.LN02,
         )
-        assert pts_out[0] == pytest.approx(2_601_000.0)
-        assert pts_out[1] == pytest.approx(1_197_500.0)
+        assert pts_out[0] == pytest.approx(2_601_000.0, abs=1e-9)
+        assert pts_out[1] == pytest.approx(1_197_500.0, abs=1e-9)
 
     def test_inside_perimeter_true(self):
         """Bern is well inside the TLM perimeter."""
@@ -85,9 +85,9 @@ class TestPlanimetry:
             PLA.LV03_Military, PLA.LV95, ALT.LN02, ALT.LN02,
         )
         assert inside is False
-        assert pts_out[0] == pytest.approx(2_900_000.0)
-        assert pts_out[1] == pytest.approx(1_100_000.0)
-        assert pts_out[2] == pytest.approx(555.0)  # identity height unchanged
+        assert pts_out[0] == pytest.approx(2_900_000.0, abs=1e-9)
+        assert pts_out[1] == pytest.approx(1_100_000.0, abs=1e-9)
+        assert pts_out[2] == pytest.approx(555.0, abs=1e-9)  # identity height
 
     def test_outside_constant_shift_lv95_to_civil(self):
         """Constant shift also covers the LV95 → LV03_Civil pair."""
@@ -96,8 +96,8 @@ class TestPlanimetry:
             PLA.LV95, PLA.LV03_Civil, ALT.LN02, ALT.LN02,
         )
         assert inside is False
-        assert pts_out[0] == pytest.approx(300_000.0)
-        assert pts_out[1] == pytest.approx(-100_000.0)
+        assert pts_out[0] == pytest.approx(300_000.0, abs=1e-9)
+        assert pts_out[1] == pytest.approx(-100_000.0, abs=1e-9)
 
     def test_outside_roundtrip_exact(self):
         """The constant shift is exactly invertible."""
@@ -106,7 +106,7 @@ class TestPlanimetry:
                                  ALT.LN02, ALT.LN02)
         back, _ = compute_reframe(fwd, PLA.LV95, PLA.LV03_Military,
                                   ALT.LN02, ALT.LN02)
-        np.testing.assert_allclose(back, src)
+        np.testing.assert_allclose(back, src, rtol=0, atol=1e-9)
 
     def test_outside_height_conversion_is_nan(self):
         """Height conversions outside the geoid grids yield NaN."""
@@ -129,7 +129,7 @@ class TestPlanimetry:
         )
         assert list(inside) == [True, False]
         assert abs(pts_out[0, 0] - 2_601_000.030) < PLA_TOL  # grid applied
-        assert pts_out[1, 0] == pytest.approx(2_900_000.0)   # constant shift
+        assert pts_out[1, 0] == pytest.approx(2_900_000.0, abs=1e-9)  # shift
 
     def test_combined_callables_raise_outside(self):
         """projected_to_global / global_to_projected reject outside points."""
@@ -206,7 +206,7 @@ class TestHeights:
             ALT.LHN95,
             ALT.LHN95,
         )
-        assert pts_out[2] == pytest.approx(123.456)
+        assert pts_out[2] == pytest.approx(123.456, abs=1e-9)
 
     def test_chgeo98_raises(self):
         with pytest.raises(ReframeError, match="CHGeo98"):
