@@ -9,7 +9,8 @@ Accuracy vs. the official REFRAME DLL:
 
 from __future__ import annotations
 
-from typing import Tuple, Union
+from functools import partial
+from typing import Callable, Tuple, Union
 
 import numpy as np
 
@@ -338,3 +339,116 @@ def compute_gpsref(
     if squeeze:
         return result[0]
     return result
+
+
+# ---------------------------------------------------------------------------
+# Combined callables: compute_reframe + compute_gpsref in one step
+# ---------------------------------------------------------------------------
+
+_PROJECTED_TO_GLOBAL = (
+    ProjectionChange.LV95ToCHTRF95Geocentric,
+    ProjectionChange.LV95ToCHTRF95Geographic,
+)
+_GLOBAL_TO_PROJECTED = (
+    ProjectionChange.CHTRF95GeocentricToLV95,
+    ProjectionChange.CHTRF95GeographicToLV95,
+)
+
+
+def projected_to_global(
+    pla_in: PlanimetricFrame,
+    alt_in: AltimetricFrame,
+    transformation: ProjectionChange = ProjectionChange.LV95ToCHTRF95Geographic,
+) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
+    """Build a callable converting Swiss projected coordinates to CHTRF95.
+
+    Chains :func:`compute_reframe` (into LV95 + Bessel ellipsoidal height)
+    and :func:`compute_gpsref` (into CHTRF95 geographic or geocentric).
+
+    Parameters
+    ----------
+    pla_in : PlanimetricFrame
+        Planimetric frame of the points the returned callable will accept.
+    alt_in : AltimetricFrame
+        Altimetric frame of the points the returned callable will accept.
+    transformation : ProjectionChange
+        Must be one of the ``LV95ToCHTRF95*`` variants; selects geographic
+        vs. geocentric CHTRF95 output.
+
+    Returns
+    -------
+    Callable[[array-like], numpy.ndarray]
+        Takes ``[e, n, h]`` rows (or a single ``(3,)`` point) in the
+        ``pla_in`` / ``alt_in`` frame and returns CHTRF95 coordinates.
+    """
+    if transformation not in _PROJECTED_TO_GLOBAL:
+        raise ValueError(
+            "projected_to_global requires "
+            "transformation to be LV95ToCHTRF95Geocentric or "
+            "LV95ToCHTRF95Geographic."
+        )
+
+    to_lv95_ellipsoid = partial(
+        compute_reframe,
+        pla_in=pla_in,
+        pla_out=PlanimetricFrame.LV95,
+        alt_in=alt_in,
+        alt_out=AltimetricFrame.Ellipsoid,
+    )
+    to_global = partial(compute_gpsref, transformation=transformation)
+
+    def _call(points: Union[np.ndarray, list]) -> np.ndarray:
+        pts_lv95, _inside = to_lv95_ellipsoid(points)
+        return to_global(pts_lv95)
+
+    return _call
+
+
+def global_to_projected(
+    pla_out: PlanimetricFrame,
+    alt_out: AltimetricFrame,
+    transformation: ProjectionChange = ProjectionChange.CHTRF95GeographicToLV95,
+) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
+    """Build a callable converting CHTRF95 coordinates to Swiss projected.
+
+    Chains :func:`compute_gpsref` (into LV95 + Bessel ellipsoidal height)
+    and :func:`compute_reframe` (into the requested Swiss frame).
+
+    Parameters
+    ----------
+    pla_out : PlanimetricFrame
+        Planimetric frame the returned callable will produce.
+    alt_out : AltimetricFrame
+        Altimetric frame the returned callable will produce.
+    transformation : ProjectionChange
+        Must be one of the ``CHTRF95*ToLV95`` variants; selects geographic
+        vs. geocentric CHTRF95 input.
+
+    Returns
+    -------
+    Callable[[array-like], numpy.ndarray]
+        Takes CHTRF95 ``[x, y, z]`` rows (or a single ``(3,)`` point) and
+        returns ``[e, n, h]`` in the ``pla_out`` / ``alt_out`` frame.
+    """
+    if transformation not in _GLOBAL_TO_PROJECTED:
+        raise ValueError(
+            "global_to_projected requires "
+            "transformation to be CHTRF95GeocentricToLV95 or "
+            "CHTRF95GeographicToLV95."
+        )
+
+    to_lv95_ellipsoid = partial(compute_gpsref, transformation=transformation)
+    to_target = partial(
+        compute_reframe,
+        pla_in=PlanimetricFrame.LV95,
+        pla_out=pla_out,
+        alt_in=AltimetricFrame.Ellipsoid,
+        alt_out=alt_out,
+    )
+
+    def _call(points: Union[np.ndarray, list]) -> np.ndarray:
+        pts_lv95_ellipsoid = to_lv95_ellipsoid(points)
+        pts_out, _inside = to_target(pts_lv95_ellipsoid)
+        return pts_out
+
+    return _call

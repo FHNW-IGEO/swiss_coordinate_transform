@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format is loosely
 based on `Keep a Changelog <https://keepachangelog.com/>`_ and the project
 follows `Semantic Versioning <https://semver.org/>`_.
 
+Unreleased
+----------
+
+* :func:`~swiss_coordinate_transform.pyreframe.projected_to_global`
+  and :func:`~swiss_coordinate_transform.pyreframe.global_to_projected`
+  — factories that chain ``compute_reframe`` and ``compute_gpsref`` into a
+  single callable for Swiss-national ↔ CHTRF95/ETRS89 conversions.
+
 0.1.0
 -----
 

@@ -83,6 +83,26 @@ lon, lat, h = compute_gpsref(
 )
 ```
 
+### Combining both steps
+
+`projected_to_global` / `global_to_projected` build a single callable that
+chains `compute_reframe` (into/from LV95 + Bessel ellipsoidal height) and
+`compute_gpsref`, for a one-call Swiss-national ↔ global conversion:
+
+```python
+from swiss_coordinate_transform.pyreframe import (
+    projected_to_global,
+    PlanimetricFrame, AltimetricFrame, ProjectionChange,
+)
+
+# LV03 Military + LN02 → CHTRF95 / ETRS89 geographic, in one call
+lv03_ln02_to_chtrf95_geographic = projected_to_global(
+    PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+    ProjectionChange.LV95ToCHTRF95Geographic,
+)
+lon, lat, h = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
+```
+
 ## Documentation
 
 Full guide and API reference: see the `docs/` directory (built with Sphinx) or the hosted Read the Docs site.
