@@ -56,7 +56,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../getting_started.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started.html#the-entry-points">The entry points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started.html#importing">Importing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started.html#the-point-convention">The point convention</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
@@ -84,6 +84,13 @@
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts.html#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -91,6 +98,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../user_guide.html#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../user_guide.html#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -98,6 +106,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../user_guide.html#one-call-conversion-projected-to-global-global-to-projected">One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#working-with-batches">Working with batches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#performance-and-caching">Performance and caching</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#error-handling">Error handling</a></li>
@@ -111,7 +120,8 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples.html#full-chain-ln02-gebrauchshohe-etrs89">Full chain: LN02 Gebrauchshöhe → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -140,6 +150,9 @@
 <li class="toctree-l2"><a class="reference internal" href="core.html">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="core.html#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="enums.html">Enumerations</a><ul>
@@ -173,6 +186,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -245,6 +259,25 @@ nor <code class="docutils literal notranslate"><span class="pre">&quot;ballpark&
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="swiss_coordinate_transform.pyreframe._transformers._first_non_ballpark">
+<span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe._transformers.</span></span><span class="sig-name descname"><span class="pre">_first_non_ballpark</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tg</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/_transformers.html#_first_non_ballpark"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe._transformers._first_non_ballpark" title="Link to this definition"></a></dt>
+<dd><p>Return the first non-ballpark transformer of <em>tg</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>tg</strong> (<a class="reference external" href="https://pyproj4.github.io/pyproj/stable/api/transformer.html#pyproj.transformer.TransformerGroup" title="(in pyproj v3.7.2)"><code class="xref py py-class docutils literal notranslate"><span class="pre">pyproj.transformer.TransformerGroup</span></code></a>) – Candidate transformer group.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The first grid-/operation-based transformer, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when only
+approximate ballpark operations are available (e.g. because the
+required PROJ grid files are missing).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pyproj.Transformer</span></code> or <a class="reference external" href="https://docs.python.org/3/library/constants.html#None" title="(in Python v3.14)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="swiss_coordinate_transform.pyreframe._transformers.horizontal_transformer">
 <span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe._transformers.</span></span><span class="sig-name descname"><span class="pre">horizontal_transformer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pla_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pla_out</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/_transformers.html#horizontal_transformer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe._transformers.horizontal_transformer" title="Link to this definition"></a></dt>
 <dd><p>Return the best available 2D projected transformer between planimetric frames.</p>
@@ -299,8 +332,10 @@ Returns <code class="docutils literal notranslate"><span class="pre">None</span>
 <dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pyproj.Transformer</span></code> or <a class="reference external" href="https://docs.python.org/3/library/constants.html#None" title="(in Python v3.14)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError" title="swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><strong>ReframeError</strong></a> – If either altimetric frame is not <code class="docutils literal notranslate"><span class="pre">LN02</span></code> or <code class="docutils literal notranslate"><span class="pre">LHN95</span></code>, or if no
-    PROJ pipeline is available for the requested conversion.</p>
+<dd class="field-even"><p><a class="reference internal" href="exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError" title="swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><strong>ReframeError</strong></a> – If either altimetric frame is not <code class="docutils literal notranslate"><span class="pre">LN02</span></code> or <code class="docutils literal notranslate"><span class="pre">LHN95</span></code>, if no
+    PROJ pipeline is available for the requested conversion, or if only
+    approximate ballpark operations are available because the CHGeo2004
+    grid files are missing (heights would pass through unchanged).</p>
 </dd>
 </dl>
 </dd></dl>

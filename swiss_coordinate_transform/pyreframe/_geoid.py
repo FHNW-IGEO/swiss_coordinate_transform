@@ -14,7 +14,8 @@ Files (official swisstopo names — do not rename):
 - ``chgeo2004_htrans_ETRS.agr`` — ETRS89 lon/lat lookup, undulation GRS80 → LN02
 
 Convention: the grid value ``N`` is the geoid undulation, i.e.
-``h_ellipsoidal = H_orthometric + N``.
+``h_ellipsoidal = H + N``, where ``H`` is the height in the respective
+national frame (LN02 Gebrauchshöhe or LHN95 orthometric height).
 
 The LV95/Bessel grids alone cover every height conversion offered by
 :func:`~.core.compute_reframe` (LN02 ↔ LHN95 ↔ Bessel ellipsoidal); the
@@ -280,9 +281,10 @@ def geoid_undulation(
 ) -> np.ndarray:
     """Interpolate the CHGeo2004 geoid undulation from the bundled grids.
 
-    The undulation ``N`` satisfies ``h_ellipsoidal = H_orthometric + N``,
-    where the ellipsoid is Bessel 1841 for ``horizontal="LV95"`` and GRS80
-    for ``horizontal="ETRS89"``.
+    The undulation ``N`` satisfies ``h_ellipsoidal = H + N``, where ``H`` is
+    the height in the frame given by *alt* (LN02 Gebrauchshöhe or LHN95
+    orthometric height) and the ellipsoid is Bessel 1841 for
+    ``horizontal="LV95"`` and GRS80 for ``horizontal="ETRS89"``.
 
     Parameters
     ----------

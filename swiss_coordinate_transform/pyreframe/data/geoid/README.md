@@ -14,4 +14,5 @@ correction surface); without it the height frame is LHN95.
 | `chgeo2004_htrans_ETRS.agr` | ETRS89 (lon/lat, degrees) | GRS80 | LN02 |
 
 Convention: grid value `N` is the geoid undulation, i.e.
-`h_ellipsoidal = H_orthometric + N`.
+`h_ellipsoidal = H + N`, where `H` is the height in the respective national
+frame (LN02 Gebrauchshöhe or LHN95 orthometric height).

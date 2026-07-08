@@ -56,7 +56,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-entry-points">The entry points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#importing">Importing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-point-convention">The point convention</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
@@ -84,6 +84,13 @@
 <li class="toctree-l2"><a class="reference internal" href="#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -91,6 +98,7 @@
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="user_guide.html#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="user_guide.html#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -98,6 +106,7 @@
 <li class="toctree-l3"><a class="reference internal" href="user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#one-call-conversion-projected-to-global-global-to-projected">One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#working-with-batches">Working with batches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#performance-and-caching">Performance and caching</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#error-handling">Error handling</a></li>
@@ -111,7 +120,8 @@
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-gebrauchshohe-etrs89">Full chain: LN02 Gebrauchshöhe → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -140,6 +150,9 @@
 <li class="toctree-l2"><a class="reference internal" href="api/core.html">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/enums.html">Enumerations</a><ul>
@@ -173,6 +186,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -263,8 +277,10 @@ triangulation).</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code></p></td>
-<td><p>Landesnivellement 1902 — the classic levelled (orthometric) height
-network. Still in widespread use on maps and plans.</p></td>
+<td><p>Landesnivellement 1902 — the classic levelled height network. Its
+heights are <strong>Gebrauchshöhen</strong> (usage heights): levelled heights
+without rigorous orthometric correction, <em>not</em> orthometric heights.
+Still in widespread use on maps and plans.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LHN95</span></code></p></td>
 <td><p>Landeshöhennetz 1995 — the modern orthometric height network, referenced
@@ -283,13 +299,40 @@ grid is distributed with PROJ; requesting it raises
 </tr>
 </tbody>
 </table>
-<p>LN02 ↔ LHN95 conversions apply the <strong>CHGeo2004</strong> geoid model. The difference
-between the two networks is location-dependent and on the order of decimetres.</p>
+<p>Height conversions are based on the <strong>CHGeo2004</strong> geoid model — but the two
+vertical frames use it differently, and the distinction matters:</p>
+<ul class="simple">
+<li><p><strong>LHN95</strong> conversions use the <strong>pure CHGeo2004 geoid model</strong> (grid files
+<em>without</em> <code class="docutils literal notranslate"><span class="pre">htrans</span></code> in the name).</p></li>
+<li><p><strong>LN02</strong> conversions use the <strong>CHGeo2004 geoid model combined with the
+HTRANS correction surface</strong> (grid files <em>with</em> <code class="docutils literal notranslate"><span class="pre">htrans</span></code> in the name).
+HTRANS models the distortions of the historic LN02 levelling network
+relative to the rigorous LHN95 heights.</p></li>
+</ul>
+<p>The difference between the two networks is location-dependent and on the
+order of decimetres. See <a class="reference internal" href="#height-accuracy"><span class="std std-ref">Height backends, geoid models and accuracy</span></a> for the backends, grid files
+and validated accuracy.</p>
 </section>
 <section id="global-frame-chtrf95-chtrs95-etrs89">
 <h3>Global frame: CHTRF95 / CHTRS95 / ETRS89<a class="headerlink" href="#global-frame-chtrf95-chtrs95-etrs89" title="Link to this heading"></a></h3>
-<p>CHTRF95 is the Swiss realisation of ETRS89 and is practically identical to the
-global WGS84 frame for most applications. It can be expressed as:</p>
+<p>Three closely related names appear in this context; they differ in the
+distinction between a reference <em>system</em> (the abstract definition) and a
+reference <em>frame</em> (its concrete realisation through measured points):</p>
+<ul class="simple">
+<li><p><strong>ETRS89</strong> — the <em>European Terrestrial Reference System 1989</em>, fixed to the
+stable part of the Eurasian tectonic plate, so European coordinates do not
+drift with plate motion.</p></li>
+<li><p><strong>CHTRS95</strong> — the <em>Swiss Terrestrial Reference System 1995</em>, swisstopo’s
+national reference <strong>system</strong>, defined to coincide with ETRS89.</p></li>
+<li><p><strong>CHTRF95</strong> — the <em>Swiss Terrestrial Reference Frame 1995</em>, the concrete
+<strong>realisation</strong> of CHTRS95 through the GNSS points of the LV95 national
+survey network (reference epoch 1993.0).</p></li>
+</ul>
+<p>Coordinates in all three are identical for practical purposes, and they are
+also practically identical to the global WGS84 frame for most applications
+(differences grow slowly over time due to continental drift; see the planned
+<code class="docutils literal notranslate"><span class="pre">kinematic_transform</span></code> sub-package). CHTRF95 coordinates can be expressed
+as:</p>
 <ul class="simple">
 <li><p><strong>Geographic</strong> — longitude, latitude (degrees) and ellipsoidal height on the
 <strong>GRS80</strong> ellipsoid.</p></li>
@@ -329,8 +372,22 @@ interpolation was applied (full ~1 cm accuracy).</p></li>
 <li><p><strong>inside == False</strong> — the point lies outside; REFRAME (and this package, to
 match it) falls back to a constant 2 000 000 / 1 000 000 m planimetric shift
 between LV03 and LV95 instead of grid interpolation. The result is still a
-valid LV03↔LV95 conversion, but without the local distortion correction.</p></li>
+valid LV03↔LV95 conversion, but without the local distortion correction.
+Height <em>conversions</em> (<code class="docutils literal notranslate"><span class="pre">alt_in</span> <span class="pre">!=</span> <span class="pre">alt_out</span></code>) for such points fall outside
+the CHGeo2004 geoid grids and yield <code class="docutils literal notranslate"><span class="pre">NaN</span></code>; identity heights pass through
+unchanged.</p></li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The combined callables built by
+<code class="xref py py-func docutils literal notranslate"><span class="pre">projected_to_global()</span></code> and
+<code class="xref py py-func docutils literal notranslate"><span class="pre">global_to_projected()</span></code> return
+only the coordinate array and therefore cannot report the fallback. They
+<strong>raise</strong> <code class="xref py py-class docutils literal notranslate"><span class="pre">ReframeError</span></code> for
+points outside the TLM perimeter instead of silently returning degraded
+coordinates; use <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code> / <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> directly if you
+need the constant-shift behaviour.</p>
+</div>
 <p>The perimeter box, expressed per frame:</p>
 <table class="docutils align-default">
 <colgroup>
@@ -378,10 +435,122 @@ the GRS80 ellipsoidal height returned by <code class="docutils literal notransla
 about 49.5 m in central Switzerland. This is consistent with the REFRAME DLL
 definition. When chaining the two functions, always:</p>
 <ol class="arabic simple">
-<li><p>convert an orthometric height to <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> (Bessel) with
-<code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code>, then</p></li>
+<li><p>convert a national height (LN02 Gebrauchshöhe or LHN95 orthometric) to
+<code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> (Bessel) with <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code>, then</p></li>
 <li><p>pass that to <code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> to obtain the GRS80 height.</p></li>
 </ol>
+</section>
+<section id="height-backends-geoid-models-and-accuracy">
+<span id="height-accuracy"></span><h2>Height backends, geoid models and accuracy<a class="headerlink" href="#height-backends-geoid-models-and-accuracy" title="Link to this heading"></a></h2>
+<section id="which-grids-are-used">
+<h3>Which grids are used<a class="headerlink" href="#which-grids-are-used" title="Link to this heading"></a></h3>
+<p>Height conversions read swisstopo’s official <strong>CHGeo2004</strong> grids. To avoid any
+confusion:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 33.0%" />
+<col style="width: 33.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Conversion target</p></th>
+<th class="head"><p>Model</p></th>
+<th class="head"><p>Bundled grid file (<code class="docutils literal notranslate"><span class="pre">height_backend=&quot;grid&quot;</span></code>)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LHN95</span></code></p></td>
+<td><p>pure CHGeo2004 geoid</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">chgeo2004_LV95.agr</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LN02</span></code></p></td>
+<td><p>CHGeo2004 geoid <strong>+ HTRANS</strong> correction surface</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">chgeo2004_htrans_LV95.agr</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The same rule applies to the ETRS89/GRS80 variants (<code class="docutils literal notranslate"><span class="pre">chgeo2004_ETRS.agr</span></code>,
+<code class="docutils literal notranslate"><span class="pre">chgeo2004_htrans_ETRS.agr</span></code>) exposed through
+<a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation" title="swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="xref py py-func docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a>, and to the
+equivalent PROJ CDN files used by <code class="docutils literal notranslate"><span class="pre">height_backend=&quot;proj&quot;</span></code>
+(<code class="docutils literal notranslate"><span class="pre">ch_swisstopo_chgeo2004_ETRS89_LHN95.tif</span></code> /
+<code class="docutils literal notranslate"><span class="pre">..._LN02.tif</span></code>). <code class="docutils literal notranslate"><span class="pre">htrans</span></code> (or <code class="docutils literal notranslate"><span class="pre">LN02</span></code>) in a filename always marks the
+combined geoid + HTRANS surface; a file without it is the pure geoid.</p>
+</section>
+<section id="backends-and-validated-accuracy">
+<h3>Backends and validated accuracy<a class="headerlink" href="#backends-and-validated-accuracy" title="Link to this heading"></a></h3>
+<p>Two height backends are available via the <code class="docutils literal notranslate"><span class="pre">height_backend</span></code> argument of
+<code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> (default) — interpolates the bundled swisstopo ESRI ASCII grids
+directly; works fully offline.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> — uses PROJ’s CDN-downloaded TIFF resamplings of the same data
+via a compound CRS.</p></li>
+</ul>
+<p>Both were validated against the swisstopo <strong>REFRAME REST service</strong> (the
+authoritative REFRAME implementation) at 35 towns covering all Swiss regions,
+with each point evaluated at its true terrain height:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 30.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Height conversion</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> backend</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>LN02 ↔ LHN95</p></td>
+<td><p>≤ 7 mm (median 1.3 mm)</p></td>
+<td><p>≤ 18 mm (median 1.3 mm)</p></td>
+</tr>
+<tr class="row-odd"><td><p>LN02 ↔ Ellipsoid</p></td>
+<td><p>≤ 7 mm (median 1.3 mm)</p></td>
+<td><p>≤ 20 mm (median 1.5 mm)</p></td>
+</tr>
+<tr class="row-even"><td><p>LHN95 ↔ Ellipsoid</p></td>
+<td><p>≤ 0.4 mm (median 0.02 mm)</p></td>
+<td><p>≤ 2.6 mm (median 0.8 mm)</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="grid-interpolation-methods">
+<h3>Grid interpolation methods<a class="headerlink" href="#grid-interpolation-methods" title="Link to this heading"></a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend supports three interpolation methods, selectable with
+the <code class="docutils literal notranslate"><span class="pre">grid_interpolation</span></code> argument (or <code class="docutils literal notranslate"><span class="pre">method</span></code> on
+<a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation" title="swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="xref py py-func docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a>):
+<code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code> (default), <code class="docutils literal notranslate"><span class="pre">&quot;bilinear&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;bicubic&quot;</span></code>. All reproduce
+the grid node values exactly and differ only within cells. Probing the
+REFRAME service along a transect inside a single 1 km cell showed that
+<strong>swisstopo itself interpolates biquadratically</strong>: the biquadratic method
+matches REFRAME to ~0.001 mm, while bilinear deviates by up to ~1.4 mm where
+the geoid curvature is strong (Alps) and bicubic by up to ~0.2 mm.</p>
+</section>
+<section id="the-accuracy-limit-of-ln02-conversions">
+<span id="ln02-height-dependence"></span><h3>The accuracy limit of LN02 conversions<a class="headerlink" href="#the-accuracy-limit-of-ln02-conversions" title="Link to this heading"></a></h3>
+<p>REFRAME’s LN02 ↔ LHN95 conversion (HTRANS) is <strong>height-dependent</strong>: probing
+the REFRAME service at Zermatt shows the correction changing linearly by
+~0.14 mm per metre of input height (regionally varying, largest in the high
+Alps). Any 2D grid — the bundled <code class="docutils literal notranslate"><span class="pre">htrans</span></code> files and PROJ’s TIFFs alike —
+freezes this correction at the terrain height of the elevation model used
+when the grid was computed. Consequently:</p>
+<ul class="simple">
+<li><p><strong>At terrain height</strong> the grid backend agrees with REFRAME to ≤ 7 mm; the
+residual stems from the difference between today’s terrain model and the
+one baked into the grid, not from interpolation.</p></li>
+<li><p><strong>Away from the terrain surface</strong> (e.g. aviation, towers) the LN02
+conversion drifts by roughly 0.01–0.14 mm per metre of height offset,
+depending on region.</p></li>
+</ul>
+<p>This is an intrinsic limit of the 2D-grid approach: matching REFRAME’s LN02
+results exactly at arbitrary heights would require the full HTRANS model,
+which is not publicly available. <code class="docutils literal notranslate"><span class="pre">LHN95</span></code> and <code class="docutils literal notranslate"><span class="pre">Ellipsoid</span></code> conversions are
+unaffected — they have no height dependence.</p>
+</section>
 </section>
 <section id="accuracy-summary">
 <h2>Accuracy summary<a class="headerlink" href="#accuracy-summary" title="Link to this heading"></a></h2>
@@ -392,17 +561,21 @@ definition. When chaining the two functions, always:</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Transformation</p></th>
-<th class="head"><p>Agreement with REFRAME DLL</p></th>
+<th class="head"><p>Agreement with REFRAME (DLL / REST service)</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>LV03 ↔ LV95 planimetry</p></td>
 <td><p>~1 cm (PROJ NTv2 grid vs. exact FINELTRA triangulation)</p></td>
 </tr>
-<tr class="row-odd"><td><p>LN02 ↔ LHN95 ↔ Ellipsoid heights</p></td>
-<td><p>~1 cm (CHGeo2004 geoid + Helmert via compound CRS)</p></td>
+<tr class="row-odd"><td><p>LN02 ↔ LHN95 / Ellipsoid heights</p></td>
+<td><p>≤ 7 mm at terrain height (bundled CHGeo2004 + HTRANS grids, default
+backend); see <a class="reference internal" href="#ln02-height-dependence"><span class="std std-ref">The accuracy limit of LN02 conversions</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>LV95 ↔ CHTRF95 (GPSREF)</p></td>
+<tr class="row-even"><td><p>LHN95 ↔ Ellipsoid heights</p></td>
+<td><p>≤ 0.4 mm (bundled CHGeo2004 geoid, biquadratic interpolation)</p></td>
+</tr>
+<tr class="row-odd"><td><p>LV95 ↔ CHTRF95 (GPSREF)</p></td>
 <td><p>exact (Helmert pipeline matches DLL golden values)</p></td>
 </tr>
 </tbody>

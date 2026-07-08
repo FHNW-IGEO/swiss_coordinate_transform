@@ -30,6 +30,15 @@ from ._transformers import (
 # compute_reframe
 # ---------------------------------------------------------------------------
 
+# False-origin offsets relative to LV03_Military, used for the REFRAME
+# constant-shift fallback outside the TLM perimeter.  The shift between any
+# two frames is the difference of their offsets.
+_FALSE_ORIGIN = {
+    PlanimetricFrame.LV03_Military: (0.0, 0.0),
+    PlanimetricFrame.LV95: (2_000_000.0, 1_000_000.0),
+    PlanimetricFrame.LV03_Civil: (-600_000.0, -200_000.0),
+}
+
 
 def compute_reframe(
     points: Union[np.ndarray, list],
@@ -81,7 +90,9 @@ def compute_reframe(
     inside_perimeter : numpy.ndarray of bool, shape (n_points,), or bool
         ``True`` where the CHENyx06 grid interpolation was applied (point is
         within the official Swiss TLM perimeter).  ``False`` where a constant
-        ±2'000'000 / ±1'000'000 m planimetric shift was used instead.
+        false-origin shift (±2'000'000 / ±1'000'000 m between LV03 and LV95)
+        was used instead.  Height *conversions* (``alt_in != alt_out``) for
+        such points fall outside the geoid grids and yield ``NaN``.
 
     Raises
     ------
@@ -122,6 +133,19 @@ def compute_reframe(
         e_out, n_out = t_pla.transform(e, n)
         e_out = np.asarray(e_out, dtype=float)
         n_out = np.asarray(n_out, dtype=float)
+        # REFRAME fallback: outside the TLM perimeter (or wherever the
+        # CHENyx06 grid could not be evaluated) apply the constant
+        # false-origin shift instead of grid interpolation.
+        de = _FALSE_ORIGIN[pla_out][0] - _FALSE_ORIGIN[pla_in][0]
+        dn = _FALSE_ORIGIN[pla_out][1] - _FALSE_ORIGIN[pla_in][1]
+        fallback = (
+            ~np.asarray(inside, dtype=bool)
+            | ~np.isfinite(e_out)
+            | ~np.isfinite(n_out)
+        )
+        if fallback.any():
+            e_out = np.where(fallback, e + de, e_out)
+            n_out = np.where(fallback, n + dn, n_out)
     else:
         e_out, n_out = e.copy(), n.copy()
 
@@ -442,6 +466,15 @@ def projected_to_global(
     Callable[[array-like], numpy.ndarray]
         Takes ``[e, n, h]`` rows (or a single ``(3,)`` point) in the
         ``pla_in`` / ``alt_in`` frame and returns CHTRF95 coordinates.
+
+    Raises
+    ------
+    ReframeError
+        Raised **by the returned callable** when any input point lies outside
+        the Swiss TLM perimeter: unlike :func:`compute_reframe`, the combined
+        conversion has no ``inside`` flag to report the constant-shift
+        fallback, so outside points are rejected instead of silently
+        producing degraded CHTRF95 coordinates.
     """
     if transformation not in _PROJECTED_TO_GLOBAL:
         raise ValueError(
@@ -462,7 +495,14 @@ def projected_to_global(
     to_global = partial(compute_gpsref, transformation=transformation)
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:
-        pts_lv95, _inside = to_lv95_ellipsoid(points)
+        pts_lv95, inside = to_lv95_ellipsoid(points)
+        if not np.all(inside):
+            raise ReframeError(
+                "projected_to_global: input point(s) outside the Swiss TLM "
+                "perimeter cannot be converted to CHTRF95. Use "
+                "compute_reframe/compute_gpsref directly if you need the "
+                "constant-shift fallback behaviour."
+            )
         return to_global(pts_lv95)
 
     return _call
@@ -502,6 +542,15 @@ def global_to_projected(
     Callable[[array-like], numpy.ndarray]
         Takes CHTRF95 ``[x, y, z]`` rows (or a single ``(3,)`` point) and
         returns ``[e, n, h]`` in the ``pla_out`` / ``alt_out`` frame.
+
+    Raises
+    ------
+    ReframeError
+        Raised **by the returned callable** when any point falls outside the
+        Swiss TLM perimeter after conversion to LV95: unlike
+        :func:`compute_reframe`, the combined conversion has no ``inside``
+        flag to report the constant-shift fallback, so outside points are
+        rejected instead of silently producing degraded Swiss coordinates.
     """
     if transformation not in _GLOBAL_TO_PROJECTED:
         raise ValueError(
@@ -523,7 +572,14 @@ def global_to_projected(
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:
         pts_lv95_ellipsoid = to_lv95_ellipsoid(points)
-        pts_out, _inside = to_target(pts_lv95_ellipsoid)
+        pts_out, inside = to_target(pts_lv95_ellipsoid)
+        if not np.all(inside):
+            raise ReframeError(
+                "global_to_projected: point(s) outside the Swiss TLM "
+                "perimeter cannot be converted to Swiss national frames. Use "
+                "compute_gpsref/compute_reframe directly if you need the "
+                "constant-shift fallback behaviour."
+            )
         return pts_out
 
     return _call

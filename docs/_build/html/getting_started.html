@@ -120,7 +120,7 @@
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-gebrauchshohe-etrs89">Full chain: LN02 Gebrauchshöhe → ETRS89</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
@@ -152,6 +152,7 @@
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/enums.html">Enumerations</a><ul>
@@ -304,8 +305,9 @@ what happens outside the perimeter.</p>
 <section id="example-2-lv95-chtrf95-etrs89-geographic">
 <h2>Example 2 — LV95 → CHTRF95 / ETRS89 geographic<a class="headerlink" href="#example-2-lv95-chtrf95-etrs89-geographic" title="Link to this heading"></a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">compute_gpsref</span></code> needs a <strong>Bessel 1841 ellipsoidal height</strong> on the LV95 side.
-If you are starting from an orthometric height (LN02/LHN95), first convert it to
-an ellipsoidal height with <code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code>:</p>
+If you are starting from a national height (LN02 Gebrauchshöhe or LHN95
+orthometric height), first convert it to an ellipsoidal height with
+<code class="docutils literal notranslate"><span class="pre">compute_reframe</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">swiss_coordinate_transform.pyreframe</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">compute_reframe</span><span class="p">,</span> <span class="n">compute_gpsref</span><span class="p">,</span>
     <span class="n">PlanimetricFrame</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="p">,</span> <span class="n">ProjectionChange</span><span class="p">,</span>

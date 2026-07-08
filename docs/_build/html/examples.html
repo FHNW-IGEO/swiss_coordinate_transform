@@ -56,7 +56,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-entry-points">The entry points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#importing">Importing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#the-point-convention">The point convention</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
@@ -84,6 +84,13 @@
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="concepts.html#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -91,6 +98,7 @@
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="user_guide.html#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="user_guide.html#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -98,6 +106,7 @@
 <li class="toctree-l3"><a class="reference internal" href="user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide.html#one-call-conversion-projected-to-global-global-to-projected">One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#working-with-batches">Working with batches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#performance-and-caching">Performance and caching</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#error-handling">Error handling</a></li>
@@ -111,7 +120,8 @@
 <li class="toctree-l2"><a class="reference internal" href="#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#full-chain-ln02-gebrauchshohe-etrs89">Full chain: LN02 Gebrauchshöhe → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -140,6 +150,9 @@
 <li class="toctree-l2"><a class="reference internal" href="api/core.html">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/enums.html">Enumerations</a><ul>
@@ -173,6 +186,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -209,6 +223,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">swiss_coordinate_transform.pyreframe</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">compute_reframe</span><span class="p">,</span>
     <span class="n">compute_gpsref</span><span class="p">,</span>
+    <span class="n">projected_to_global</span><span class="p">,</span>
+    <span class="n">global_to_projected</span><span class="p">,</span>
     <span class="n">PlanimetricFrame</span><span class="p">,</span>
     <span class="n">AltimetricFrame</span><span class="p">,</span>
     <span class="n">ProjectionChange</span><span class="p">,</span>
@@ -288,8 +304,8 @@
 </pre></div>
 </div>
 </section>
-<section id="full-chain-ln02-orthometric-etrs89">
-<h2>Full chain: LN02 orthometric → ETRS89<a class="headerlink" href="#full-chain-ln02-orthometric-etrs89" title="Link to this heading"></a></h2>
+<section id="full-chain-ln02-gebrauchshohe-etrs89">
+<h2>Full chain: LN02 Gebrauchshöhe → ETRS89<a class="headerlink" href="#full-chain-ln02-gebrauchshohe-etrs89" title="Link to this heading"></a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 1. LN02 height → Bessel ellipsoidal (also moves LV03 → LV95)</span>
 <span class="n">pts_bessel</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">compute_reframe</span><span class="p">(</span>
     <span class="p">[</span><span class="mf">601000.0</span><span class="p">,</span> <span class="mf">197500.0</span><span class="p">,</span> <span class="mf">555.0</span><span class="p">],</span>
@@ -301,6 +317,26 @@
 <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">compute_gpsref</span><span class="p">(</span>
     <span class="n">pts_bessel</span><span class="p">,</span> <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span>
 <span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="same-chain-as-a-single-callable">
+<h2>Same chain, as a single callable<a class="headerlink" href="#same-chain-as-a-single-callable" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code> build a reusable callable
+that performs the two-step chain above (and its inverse) in one call —
+handy when the same frame pair is converted repeatedly:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lv03_ln02_to_chtrf95_geographic</span> <span class="o">=</span> <span class="n">projected_to_global</span><span class="p">(</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Military</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LN02</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">LV95ToCHTRF95Geographic</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">lv03_ln02_to_chtrf95_geographic</span><span class="p">([</span><span class="mf">601000.0</span><span class="p">,</span> <span class="mf">197500.0</span><span class="p">,</span> <span class="mf">555.0</span><span class="p">])</span>
+
+<span class="c1"># ...and back</span>
+<span class="n">chtrf95_geographic_to_lv03_ln02</span> <span class="o">=</span> <span class="n">global_to_projected</span><span class="p">(</span>
+    <span class="n">PlanimetricFrame</span><span class="o">.</span><span class="n">LV03_Military</span><span class="p">,</span> <span class="n">AltimetricFrame</span><span class="o">.</span><span class="n">LN02</span><span class="p">,</span>
+    <span class="n">ProjectionChange</span><span class="o">.</span><span class="n">CHTRF95GeographicToLV95</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">chtrf95_geographic_to_lv03_ln02</span><span class="p">([</span><span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">h</span><span class="p">])</span>
 </pre></div>
 </div>
 </section>

@@ -56,7 +56,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../getting_started.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../getting_started.html#the-two-entry-points">The two entry points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started.html#the-entry-points">The entry points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started.html#importing">Importing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started.html#the-point-convention">The point convention</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started.html#example-1-lv03-lv95-ln02-lhn95">Example 1 — LV03 → LV95, LN02 → LHN95</a></li>
@@ -84,6 +84,13 @@
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts.html#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts.html#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -91,6 +98,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../user_guide.html#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../user_guide.html#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -98,6 +106,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../user_guide.html#chaining-the-two-functions">Chaining the two functions</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../user_guide.html#one-call-conversion-projected-to-global-global-to-projected">One-call conversion: <code class="docutils literal notranslate"><span class="pre">projected_to_global</span></code> / <code class="docutils literal notranslate"><span class="pre">global_to_projected</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#working-with-batches">Working with batches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#performance-and-caching">Performance and caching</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user_guide.html#error-handling">Error handling</a></li>
@@ -111,7 +120,8 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#lv95-etrs89-longitude-latitude">LV95 → ETRS89 longitude / latitude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples.html#full-chain-ln02-gebrauchshohe-etrs89">Full chain: LN02 Gebrauchshöhe → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -140,6 +150,9 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="enums.html">Enumerations</a><ul>
@@ -173,6 +186,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -206,15 +220,24 @@
   <section id="core-functions">
 <h1>Core functions<a class="headerlink" href="#core-functions" title="Link to this heading"></a></h1>
 <p>The two public transformation functions, mirroring the REFRAME DLL’s
-<code class="docutils literal notranslate"><span class="pre">ComputeReframe</span></code> and <code class="docutils literal notranslate"><span class="pre">ComputeGpsref</span></code> methods.</p>
+<code class="docutils literal notranslate"><span class="pre">ComputeReframe</span></code> and <code class="docutils literal notranslate"><span class="pre">ComputeGpsref</span></code> methods, plus two factories that
+chain both into a single callable
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">projected_to_global()</span></code> /
+<code class="xref py py-func docutils literal notranslate"><span class="pre">global_to_projected()</span></code>) and the
+direct CHGeo2004 geoid-undulation lookup
+(<a class="reference internal" href="#swiss_coordinate_transform.pyreframe.geoid_undulation" title="swiss_coordinate_transform.pyreframe.geoid_undulation"><code class="xref py py-func docutils literal notranslate"><span class="pre">geoid_undulation()</span></code></a>).</p>
 <p id="module-swiss_coordinate_transform.pyreframe.core">Core coordinate-transformation functions mirroring the REFRAME DLL API.</p>
-<p>Accuracy vs. the official REFRAME DLL:
-- Planimetry (LV03↔LV95):  ~1 cm  (PROJ NTv2 vs exact FINELTRA triangulation)
-- Heights (LN02↔LHN95↔Ellipsoid): ~1 cm  (CHGeo2004 geoid + Helmert, via CompoundCRS)
-- GPSREF (LV95↔CHTRF95):    exact  (Helmert pipeline matches DLL golden values)</p>
+<p>Accuracy vs. the official REFRAME DLL / REST service:</p>
+<ul class="simple">
+<li><p>Planimetry (LV03↔LV95):  ~1 cm  (PROJ NTv2 vs exact FINELTRA triangulation)</p></li>
+<li><p>Heights (LN02↔LHN95↔Ellipsoid): ≤ 7 mm at terrain height with the default
+<code class="docutils literal notranslate"><span class="pre">height_backend=&quot;grid&quot;</span></code> (bundled swisstopo CHGeo2004 ESRI ASCII grids);
+~1-2 cm with <code class="docutils literal notranslate"><span class="pre">height_backend=&quot;proj&quot;</span></code> (PROJ CDN grids via CompoundCRS)</p></li>
+<li><p>GPSREF (LV95↔CHTRF95):    exact  (Helmert pipeline matches DLL golden values)</p></li>
+</ul>
 <dl class="py function">
 <dt class="sig sig-object py" id="swiss_coordinate_transform.pyreframe.core.compute_reframe">
-<span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe.core.</span></span><span class="sig-name descname"><span class="pre">compute_reframe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pla_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pla_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt_out</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/core.html#compute_reframe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe.core.</span></span><span class="sig-name descname"><span class="pre">compute_reframe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pla_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pla_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height_backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'grid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_interpolation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/core.html#compute_reframe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="Link to this definition"></a></dt>
 <dd><p>Transform Swiss plane coordinates and/or heights between reference frames.</p>
 <p>Mirrors the <code class="docutils literal notranslate"><span class="pre">ComputeReframe</span></code> method of the swisstopo REFRAME DLL.</p>
 <dl class="field-list simple">
@@ -226,6 +249,19 @@ A single point may be passed as a 1-D sequence of length 3.</p></li>
 <li><p><strong>pla_out</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">PlanimetricFrame</span></code>) – Target planimetric reference frame.</p></li>
 <li><p><strong>alt_in</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">AltimetricFrame</span></code>) – Source altimetric reference frame.</p></li>
 <li><p><strong>alt_out</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">AltimetricFrame</span></code>) – Target altimetric reference frame.</p></li>
+<li><p><strong>height_backend</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> (default) reads the official swisstopo CHGeo2004 ESRI
+ASCII grids bundled with this package, so height conversions work
+without any PROJ data download.  <code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> resolves the CHGeo2004
+geoid through PROJ’s grid files instead (downloaded from the PROJ
+CDN on first use).  Validated against the swisstopo REFRAME service,
+the bundled grids are the more accurate route (≤ 7 mm vs ≤ 20 mm for
+LN02 paths at terrain height).  Note that the planimetric
+LV03 ↔ LV95 step always uses the PROJ CHENyx06 grid.</p></li>
+<li><p><strong>grid_interpolation</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <em>optional</em>) – Interpolation method for the <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend: <code class="docutils literal notranslate"><span class="pre">&quot;bilinear&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;bicubic&quot;</span></code>.  Defaults to
+<code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_INTERPOLATION</span></code>
+(<code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code>, which reproduces the swisstopo REFRAME
+interpolation to ~0.1 mm).  Ignored for <code class="docutils literal notranslate"><span class="pre">height_backend=&quot;proj&quot;</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -234,15 +270,18 @@ A single point may be passed as a 1-D sequence of length 3.</p></li>
 Shape matches the input: 2-D for 2-D input, 1-D for 1-D input.</p></li>
 <li><p><strong>inside_perimeter</strong> (<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a> of <a class="reference external" href="https://docs.python.org/3/library/functions.html#bool" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>, <code class="xref py py-class docutils literal notranslate"><span class="pre">shape</span> <span class="pre">(n_points,)</span></code>, or <a class="reference external" href="https://docs.python.org/3/library/functions.html#bool" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>) – <code class="docutils literal notranslate"><span class="pre">True</span></code> where the CHENyx06 grid interpolation was applied (point is
 within the official Swiss TLM perimeter).  <code class="docutils literal notranslate"><span class="pre">False</span></code> where a constant
-±2’000’000 / ±1’000’000 m planimetric shift was used instead.</p></li>
+false-origin shift (±2’000’000 / ±1’000’000 m between LV03 and LV95)
+was used instead.  Height <em>conversions</em> (<code class="docutils literal notranslate"><span class="pre">alt_in</span> <span class="pre">!=</span> <span class="pre">alt_out</span></code>) for
+such points fall outside the geoid grids and yield <code class="docutils literal notranslate"><span class="pre">NaN</span></code>.</p></li>
 </ul>
 </p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><a class="reference internal" href="exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError" title="swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><strong>ReframeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">alt_in</span></code> or <code class="docutils literal notranslate"><span class="pre">alt_out</span></code> is <code class="docutils literal notranslate"><span class="pre">CHGeo98</span></code> (no grid available), or if
-    a required PROJ grid file cannot be located.</p></li>
-<li><p><a class="reference external" href="https://docs.python.org/3/library/exceptions.html#ValueError" title="(in Python v3.14)"><strong>ValueError</strong></a> – If <em>points</em> does not have shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> or <code class="docutils literal notranslate"><span class="pre">(3,)</span></code>.</p></li>
+    a required grid file cannot be located.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/library/exceptions.html#ValueError" title="(in Python v3.14)"><strong>ValueError</strong></a> – If <em>points</em> does not have shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> or <code class="docutils literal notranslate"><span class="pre">(3,)</span></code>, or if
+    <em>height_backend</em> is neither <code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code> nor <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -287,6 +326,115 @@ See <code class="xref py py-class docutils literal notranslate"><span class="pre
     required PROJ resource is unavailable.</p></li>
 <li><p><a class="reference external" href="https://docs.python.org/3/library/exceptions.html#ValueError" title="(in Python v3.14)"><strong>ValueError</strong></a> – If <em>points</em> does not have shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> or <code class="docutils literal notranslate"><span class="pre">(3,)</span></code>.</p></li>
 </ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="swiss_coordinate_transform.pyreframe.core.projected_to_global">
+<span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe.core.</span></span><span class="sig-name descname"><span class="pre">projected_to_global</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pla_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transformation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">ProjectionChange.LV95ToCHTRF95Geographic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height_backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'grid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_interpolation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/core.html#projected_to_global"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe.core.projected_to_global" title="Link to this definition"></a></dt>
+<dd><p>Build a callable converting Swiss projected coordinates to CHTRF95.</p>
+<p>Chains <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a> (into LV95 + Bessel ellipsoidal height)
+and <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_gpsref" title="swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a> (into CHTRF95 geographic or geocentric).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pla_in</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">PlanimetricFrame</span></code>) – Planimetric frame of the points the returned callable will accept.</p></li>
+<li><p><strong>alt_in</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">AltimetricFrame</span></code>) – Altimetric frame of the points the returned callable will accept.</p></li>
+<li><p><strong>transformation</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">ProjectionChange</span></code>) – Must be one of the <code class="docutils literal notranslate"><span class="pre">LV95ToCHTRF95*</span></code> variants; selects geographic
+vs. geocentric CHTRF95 output.</p></li>
+<li><p><strong>height_backend</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>) – Height-conversion backend passed to <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a>:
+<code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> (default, bundled swisstopo geoid grids) or <code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code>.</p></li>
+<li><p><strong>grid_interpolation</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <em>optional</em>) – Interpolation method for the <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend (<code class="docutils literal notranslate"><span class="pre">&quot;bilinear&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;bicubic&quot;</span></code>); passed to
+<a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a>.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Takes <code class="docutils literal notranslate"><span class="pre">[e,</span> <span class="pre">n,</span> <span class="pre">h]</span></code> rows (or a single <code class="docutils literal notranslate"><span class="pre">(3,)</span></code> point) in the
+<code class="docutils literal notranslate"><span class="pre">pla_in</span></code> / <code class="docutils literal notranslate"><span class="pre">alt_in</span></code> frame and returns CHTRF95 coordinates.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable[[array-like]</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray]</span></code></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError" title="swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><strong>ReframeError</strong></a> – Raised <strong>by the returned callable</strong> when any input point lies outside
+    the Swiss TLM perimeter: unlike <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a>, the combined
+    conversion has no <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag to report the constant-shift
+    fallback, so outside points are rejected instead of silently
+    producing degraded CHTRF95 coordinates.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="swiss_coordinate_transform.pyreframe.core.global_to_projected">
+<span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe.core.</span></span><span class="sig-name descname"><span class="pre">global_to_projected</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pla_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transformation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">ProjectionChange.CHTRF95GeographicToLV95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height_backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'grid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_interpolation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/core.html#global_to_projected"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe.core.global_to_projected" title="Link to this definition"></a></dt>
+<dd><p>Build a callable converting CHTRF95 coordinates to Swiss projected.</p>
+<p>Chains <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_gpsref" title="swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a> (into LV95 + Bessel ellipsoidal height)
+and <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a> (into the requested Swiss frame).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pla_out</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">PlanimetricFrame</span></code>) – Planimetric frame the returned callable will produce.</p></li>
+<li><p><strong>alt_out</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">AltimetricFrame</span></code>) – Altimetric frame the returned callable will produce.</p></li>
+<li><p><strong>transformation</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">ProjectionChange</span></code>) – Must be one of the <code class="docutils literal notranslate"><span class="pre">CHTRF95*ToLV95</span></code> variants; selects geographic
+vs. geocentric CHTRF95 input.</p></li>
+<li><p><strong>height_backend</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>) – Height-conversion backend passed to <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a>:
+<code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> (default, bundled swisstopo geoid grids) or <code class="docutils literal notranslate"><span class="pre">&quot;proj&quot;</span></code>.</p></li>
+<li><p><strong>grid_interpolation</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <em>optional</em>) – Interpolation method for the <code class="docutils literal notranslate"><span class="pre">&quot;grid&quot;</span></code> backend (<code class="docutils literal notranslate"><span class="pre">&quot;bilinear&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;bicubic&quot;</span></code>); passed to
+<a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a>.  Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Takes CHTRF95 <code class="docutils literal notranslate"><span class="pre">[x,</span> <span class="pre">y,</span> <span class="pre">z]</span></code> rows (or a single <code class="docutils literal notranslate"><span class="pre">(3,)</span></code> point) and
+returns <code class="docutils literal notranslate"><span class="pre">[e,</span> <span class="pre">n,</span> <span class="pre">h]</span></code> in the <code class="docutils literal notranslate"><span class="pre">pla_out</span></code> / <code class="docutils literal notranslate"><span class="pre">alt_out</span></code> frame.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable[[array-like]</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray]</span></code></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError" title="swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><strong>ReframeError</strong></a> – Raised <strong>by the returned callable</strong> when any point falls outside the
+    Swiss TLM perimeter after conversion to LV95: unlike
+    <a class="reference internal" href="#swiss_coordinate_transform.pyreframe.core.compute_reframe" title="swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a>, the combined conversion has no <code class="docutils literal notranslate"><span class="pre">inside</span></code>
+    flag to report the constant-shift fallback, so outside points are
+    rejected instead of silently producing degraded Swiss coordinates.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="swiss_coordinate_transform.pyreframe.geoid_undulation">
+<span class="sig-prename descclassname"><span class="pre">swiss_coordinate_transform.pyreframe.</span></span><span class="sig-name descname"><span class="pre">geoid_undulation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">horizontal</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'LV95'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'biquadratic'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/swiss_coordinate_transform/pyreframe/_geoid.html#geoid_undulation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#swiss_coordinate_transform.pyreframe.geoid_undulation" title="Link to this definition"></a></dt>
+<dd><p>Interpolate the CHGeo2004 geoid undulation from the bundled grids.</p>
+<p>The undulation <code class="docutils literal notranslate"><span class="pre">N</span></code> satisfies <code class="docutils literal notranslate"><span class="pre">h_ellipsoidal</span> <span class="pre">=</span> <span class="pre">H</span> <span class="pre">+</span> <span class="pre">N</span></code>, where <code class="docutils literal notranslate"><span class="pre">H</span></code> is
+the height in the frame given by <em>alt</em> (LN02 Gebrauchshöhe or LHN95
+orthometric height) and the ellipsoid is Bessel 1841 for
+<code class="docutils literal notranslate"><span class="pre">horizontal=&quot;LV95&quot;</span></code> and GRS80 for <code class="docutils literal notranslate"><span class="pre">horizontal=&quot;ETRS89&quot;</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> or <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a>) – Easting in metres (LV95) or longitude in degrees (ETRS89).</p></li>
+<li><p><strong>y</strong> (<a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> or <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a>) – Northing in metres (LV95) or latitude in degrees (ETRS89).</p></li>
+<li><p><strong>alt</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">AltimetricFrame</span></code>) – Height frame the undulation refers to: <code class="docutils literal notranslate"><span class="pre">LN02</span></code> (HTRANS-combined
+surface) or <code class="docutils literal notranslate"><span class="pre">LHN95</span></code> (pure CHGeo2004 geoid).</p></li>
+<li><p><strong>horizontal</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;LV95&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;ETRS89&quot;</span></code>; selects the lookup frame and
+the reference ellipsoid.</p></li>
+<li><p><strong>method</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>) – Grid interpolation method, one of <code class="xref py py-data docutils literal notranslate"><span class="pre">INTERPOLATION_METHODS</span></code>
+(<code class="docutils literal notranslate"><span class="pre">&quot;bilinear&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;biquadratic&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;bicubic&quot;</span></code>).  Defaults to
+<code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_INTERPOLATION</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Undulation values in metres; NaN outside the grid extent.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="exceptions.html#swiss_coordinate_transform.pyreframe.exceptions.ReframeError" title="swiss_coordinate_transform.pyreframe.exceptions.ReframeError"><strong>ReframeError</strong></a> – If <em>alt</em> is not <code class="docutils literal notranslate"><span class="pre">LN02</span></code>/<code class="docutils literal notranslate"><span class="pre">LHN95</span></code>, <em>horizontal</em> or <em>method</em> is
+    unknown, or the grid file is missing.</p>
 </dd>
 </dl>
 </dd></dl>

@@ -98,8 +98,9 @@ Example 2 — LV95 → CHTRF95 / ETRS89 geographic
 ----------------------------------------------
 
 ``compute_gpsref`` needs a **Bessel 1841 ellipsoidal height** on the LV95 side.
-If you are starting from an orthometric height (LN02/LHN95), first convert it to
-an ellipsoidal height with ``compute_reframe``:
+If you are starting from a national height (LN02 Gebrauchshöhe or LHN95
+orthometric height), first convert it to an ellipsoidal height with
+``compute_reframe``:
 
 .. code-block:: python
 

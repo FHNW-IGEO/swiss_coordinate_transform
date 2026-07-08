@@ -84,6 +84,13 @@
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#the-tlm-perimeter-and-the-inside-flag">The TLM perimeter and the <code class="docutils literal notranslate"><span class="pre">inside</span></code> flag</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#why-an-explicit-helmert-pipeline-for-gpsref">Why an explicit Helmert pipeline for GPSREF?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#what-ellipsoid-really-means">What “Ellipsoid” really means</a></li>
+<li class="toctree-l2"><a class="reference internal" href="concepts.html#height-backends-geoid-models-and-accuracy">Height backends, geoid models and accuracy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#which-grids-are-used">Which grids are used</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#backends-and-validated-accuracy">Backends and validated accuracy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#grid-interpolation-methods">Grid interpolation methods</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html#the-accuracy-limit-of-ln02-conversions">The accuracy limit of LN02 conversions</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="concepts.html#accuracy-summary">Accuracy summary</a></li>
 </ul>
 </li>
@@ -91,6 +98,7 @@
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#input-and-output-conventions">Input and output conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#planimetric-transformations">Planimetric transformations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user_guide.html#height-transformations">Height transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="user_guide.html#height-backends-and-interpolation">Height backends and interpolation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="user_guide.html#combined-plane-height">Combined plane + height</a></li>
 </ul>
 </li>
@@ -112,6 +120,7 @@
 <li class="toctree-l2"><a class="reference internal" href="examples.html#etrs89-lv95">ETRS89 → LV95</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#lv95-geocentric-x-y-z">LV95 → geocentric X / Y / Z</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#full-chain-ln02-orthometric-etrs89">Full chain: LN02 orthometric → ETRS89</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#same-chain-as-a-single-callable">Same chain, as a single callable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#batch-processing-many-points">Batch processing many points</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples.html#round-trip-sanity-check">Round-trip sanity check</a></li>
 </ul>
@@ -140,6 +149,8 @@
 <li class="toctree-l2"><a class="reference internal" href="api/core.html">Core functions</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_reframe"><code class="docutils literal notranslate"><span class="pre">compute_reframe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.compute_gpsref"><code class="docutils literal notranslate"><span class="pre">compute_gpsref()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.projected_to_global"><code class="docutils literal notranslate"><span class="pre">projected_to_global()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/core.html#swiss_coordinate_transform.pyreframe.core.global_to_projected"><code class="docutils literal notranslate"><span class="pre">global_to_projected()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/enums.html">Enumerations</a><ul>
@@ -173,6 +184,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#unreleased">Unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">0.1.0</a></li>
 </ul>
 </li>
@@ -234,27 +246,25 @@ pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </s
 </section>
 <section id="transformation-grids">
 <h2>Transformation grids<a class="headerlink" href="#transformation-grids" title="Link to this heading"></a></h2>
-<p>The Swiss transformations rely on swisstopo’s official grid files distributed
-through PROJ:</p>
+<p>The Swiss transformations rely on swisstopo’s official grid files:</p>
 <ul class="simple">
-<li><p><strong>CHENyx06</strong> — NTv2 grid for LV03 ↔ LV95 planimetry.</p></li>
-<li><p><strong>CHGeo2004</strong> — geoid grid for LN02 ↔ LHN95 heights.</p></li>
+<li><p><strong>CHGeo2004 geoid grids</strong> (pure geoid for LHN95, geoid + HTRANS for LN02)
+— <strong>bundled with the package</strong> as ESRI ASCII grids and used by the default
+<code class="docutils literal notranslate"><span class="pre">height_backend=&quot;grid&quot;</span></code>. Height conversions therefore need <strong>no
+download</strong> and work fully offline.</p></li>
+<li><p><strong>CHENyx06</strong> — NTv2 grid for LV03 ↔ LV95 planimetry. This one is
+<strong>downloaded automatically from the PROJ CDN</strong> the first time an
+LV03 ↔ LV95 transformation is run (~1 MB).</p></li>
 </ul>
-<p>These grids are <strong>downloaded automatically from the PROJ CDN on first use</strong>
-(roughly 4 MB in total). This requires either:</p>
-<ul class="simple">
-<li><p>network access the first time a transformation that needs a grid is run, or</p></li>
-<li><p>a pre-populated PROJ data directory in an offline/air-gapped environment.</p></li>
-</ul>
+<p>Only the optional <code class="docutils literal notranslate"><span class="pre">height_backend=&quot;proj&quot;</span></code> additionally downloads PROJ’s
+CHGeo2004 TIFF grids from the CDN.</p>
 <section id="offline-air-gapped-installations">
 <h3>Offline / air-gapped installations<a class="headerlink" href="#offline-air-gapped-installations" title="Link to this heading"></a></h3>
-<p>If your machine has no internet access, populate the PROJ data directory ahead
-of time. You can fetch the required grids with the PROJ tooling that ships with
-pyproj:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Enable the PROJ network/CDN once on a connected machine, run a</span>
-<span class="c1"># transformation, then copy the resulting grid cache to the target host.</span>
-projsync<span class="w"> </span>--target-dir<span class="w"> </span>&lt;proj-data-dir&gt;<span class="w"> </span>--file<span class="w"> </span>ch_swisstopo_CHENyx06_ETRS.tif
-projsync<span class="w"> </span>--target-dir<span class="w"> </span>&lt;proj-data-dir&gt;<span class="w"> </span>--file<span class="w"> </span>ch_swisstopo_chgeo2004_ETRS.tif
+<p>Height conversions work offline out of the box. If you also need LV03 ↔ LV95
+planimetry without internet access, populate the PROJ data directory ahead of
+time with the PROJ tooling that ships with pyproj:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># On a connected machine, then copy the grid cache to the target host.</span>
+projsync<span class="w"> </span>--target-dir<span class="w"> </span>&lt;proj-data-dir&gt;<span class="w"> </span>--file<span class="w"> </span>ch_swisstopo_CHENyx06a.tif
 </pre></div>
 </div>
 <p>Point pyproj at that directory by setting the <code class="docutils literal notranslate"><span class="pre">PROJ_DATA</span></code> (or legacy
