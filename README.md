@@ -6,12 +6,12 @@ Swiss geodetic coordinate and height transformations for Python — a cross-plat
 
 The working core lives in the `swiss_coordinate_transform.pyreframe` sub-package, which mirrors swisstopo's REFRAME DLL (`compute_reframe` for the national frames, `compute_gpsref` for the bridge to the global frame).
 
-| Operation                                                             | Method                                           | Accuracy vs. REFRAME DLL |
-| --------------------------------------------------------------------- | ------------------------------------------------ | ------------------------ |
-| LV03 ↔ LV95 planimetry (incl. `LV03_Military`/`LV03_Civil`)           | CHENyx06 NTv2 distortion grid                    | ~1 cm                    |
-| LN02 ↔ LHN95 heights                                                  | bundled CHGeo2004/HTRANS geoid grids (default)   | ≤ 7 mm at terrain height |
-| LN02 / LHN95 ↔ Ellipsoid (Bessel 1841) heights                        | bundled CHGeo2004 geoid grids + Helmert          | ≤ 7 mm / ≤ 0.4 mm        |
-| LV95 ↔ CHTRF95 / ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert pipeline                     | exact (sub-mm)           |
+| Operation                                                                                                                      | Method                                                                                       | Accuracy vs. REFRAME DLL         |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------- |
+| LV03 ↔ LV95 planimetry (incl. `LV03_Military`/`LV03_Civil`)                                                                    | CHENyx06 NTv2 distortion grid                                                                | ~1 cm                            |
+| LN02 ↔ LHN95 heights                                                                                                           | bundled CHGeo2004 geoid, with the HTRANS correction applied on the LN02 side (default grids) | ≤ 7 mm at terrain height         |
+| LN02 / LHN95 ↔ Ellipsoid (Bessel 1841) heights                                                                                 | bundled CHGeo2004 geoid + Helmert; HTRANS applied only for LN02 heights, not LHN95           | ≤ 7 mm (LN02) / ≤ 0.4 mm (LHN95) |
+| LV95 planimetric coordinates + Bessel 1841 ellipsoidal height ↔ CHTRF95 / ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert pipeline                                                                 | exact (sub-mm)                   |
 
 `CHGeo98` orthometric heights are **not supported** — no public grid ships with PROJ, so requesting them raises `ReframeError`.
 
