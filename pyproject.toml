@@ -6,11 +6,47 @@ build-backend = "setuptools.build_meta"
 name = "swiss_coordinate_transform"
 version = "0.1.0"
 description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal) via pyproj/PROJ"
+readme = "README.md"
 requires-python = ">=3.8"
+authors = [{ name = "FHNW IGEO" }]
+keywords = [
+    "switzerland",
+    "swiss coordinates",
+    "LV03",
+    "LV95",
+    "CHTRF95",
+    "ETRS89",
+    "LN02",
+    "LHN95",
+    "geodesy",
+    "coordinate transformation",
+    "pyproj",
+    "PROJ",
+    "REFRAME",
+    "swisstopo",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
 dependencies = ["pyproj>=3.4", "numpy>=1.21"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "requests"]
+
+[project.urls]
+Homepage = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
+Repository = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
+Issues = "https://github.com/FHNW-IGEO/swiss_coordinate_transform/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
