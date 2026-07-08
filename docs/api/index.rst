@@ -14,6 +14,9 @@ re-exported from the top-level :mod:`swiss_coordinate_transform` package and fro
 
    compute_reframe
    compute_gpsref
+   projected_to_global
+   global_to_projected
+   geoid_undulation
 
 .. rubric:: Enumerations
 

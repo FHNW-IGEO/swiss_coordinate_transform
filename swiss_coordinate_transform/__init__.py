@@ -12,32 +12,37 @@ kinematic_transform
 
 Quick start::
 
-    from swiss_coordinate_transform.pyreframe import (
+    from swiss_coordinate_transform import (
         compute_reframe, compute_gpsref,
+        projected_to_global,
+        global_to_projected,
         PlanimetricFrame, AltimetricFrame, ProjectionChange,
     )
 
     # LV03 → LV95, LN02 → LHN95
-    e, n, h, inside = compute_reframe(
-        601000.0, 197500.0, 555.0,
+    pts_out, inside = compute_reframe(
+        [601000.0, 197500.0, 555.0],
         pla_in=PlanimetricFrame.LV03_Military,
         pla_out=PlanimetricFrame.LV95,
         alt_in=AltimetricFrame.LN02,
         alt_out=AltimetricFrame.LHN95,
     )
 
-    # LV95 + Bessel ellipsoidal height → CHTRF95 geographic
-    # (first convert LHN95 → Bessel ellipsoidal, then call compute_gpsref)
-    _, _, h_bessel, _ = compute_reframe(
-        e, n, h,
-        pla_in=PlanimetricFrame.LV95,
-        pla_out=PlanimetricFrame.LV95,
-        alt_in=AltimetricFrame.LHN95,
-        alt_out=AltimetricFrame.Ellipsoid,
+    # LV03 + LN02 → CHTRF95 geographic, in one call
+    # (chains compute_reframe into LV95 + Bessel ellipsoidal height, then
+    # compute_gpsref into CHTRF95)
+    lv03_ln02_to_chtrf95_geographic = projected_to_global(
+        PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+        ProjectionChange.LV95ToCHTRF95Geographic,
     )
-    lon, lat, h_grs80 = compute_gpsref(
-        e, n, h_bessel, ProjectionChange.LV95ToCHTRF95Geographic
+    lon, lat, h_grs80 = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
+
+    # ...and back
+    chtrf95_geographic_to_lv03_ln02 = global_to_projected(
+        PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+        ProjectionChange.CHTRF95GeographicToLV95,
     )
+    e, n, h = chtrf95_geographic_to_lv03_ln02([lon, lat, h_grs80])
 """
 
 from . import kinematic_transform
@@ -48,6 +53,9 @@ from .pyreframe import (
     ReframeError,
     compute_gpsref,
     compute_reframe,
+    projected_to_global,
+    global_to_projected,
+    geoid_undulation,
 )
 
 __all__ = [
@@ -57,6 +65,9 @@ __all__ = [
     "ReframeError",
     "compute_reframe",
     "compute_gpsref",
+    "projected_to_global",
+    "global_to_projected",
+    "geoid_undulation",
     "pyreframe",
     "kinematic_transform",
 ]

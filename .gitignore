@@ -34,7 +34,6 @@ htmlcov/
 .vscode/*
 
 # Sphinx documentation build output
-docs/_build/
 
 # Jupyter
 .ipynb_checkpoints/
