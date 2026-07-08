@@ -67,9 +67,9 @@ class TestGridLoading:
     def test_lv95_grid_registration(self):
         """LV95 grid cell centres sit on round kilometre coordinates."""
         grid = _load_grid("LV95", ALT.LHN95)
-        assert grid.x0 == pytest.approx(2_480_000.0)
-        assert grid.y0 == pytest.approx(1_060_000.0)
-        assert grid.cellsize == pytest.approx(1000.0)
+        assert grid.x0 == pytest.approx(2_480_000.0, abs=1e-9)
+        assert grid.y0 == pytest.approx(1_060_000.0, abs=1e-9)
+        assert grid.cellsize == pytest.approx(1000.0, abs=1e-9)
 
 
 class TestGeoidUndulation:
@@ -103,7 +103,8 @@ class TestInterpolationMethods:
         ref = geoid_undulation(e, n, ALT.LHN95, method="bilinear")
         for m in INTERPOLATION_METHODS:
             np.testing.assert_allclose(
-                geoid_undulation(e, n, ALT.LHN95, method=m), ref, atol=1e-9
+                geoid_undulation(e, n, ALT.LHN95, method=m), ref,
+                rtol=0, atol=1e-9,
             )
 
     def test_methods_differ_subMM_within_cell(self):
@@ -140,7 +141,8 @@ class TestGridBackendVsProj:
         pts_grid, _ = compute_reframe(
             POINTS, PLA.LV95, PLA.LV95, alt_in, alt_out, height_backend="grid"
         )
-        np.testing.assert_allclose(pts_grid[:, :2], pts_proj[:, :2])
+        np.testing.assert_allclose(pts_grid[:, :2], pts_proj[:, :2],
+                                   rtol=0, atol=1e-9)
         assert np.max(np.abs(pts_grid[:, 2] - pts_proj[:, 2])) < BACKEND_TOL
 
     def test_roundtrip_ln02_lhn95(self):
@@ -148,7 +150,7 @@ class TestGridBackendVsProj:
         e, n, h = POINTS[:, 0], POINTS[:, 1], POINTS[:, 2]
         h_fwd = transform_height_grid(e, n, h, PLA.LV95, ALT.LN02, ALT.LHN95)
         h_back = transform_height_grid(e, n, h_fwd, PLA.LV95, ALT.LHN95, ALT.LN02)
-        np.testing.assert_allclose(h_back, h, atol=1e-4)
+        np.testing.assert_allclose(h_back, h, rtol=0, atol=1e-4)
 
     def test_lv03_input_frame(self):
         """Grid backend works with LV03 coordinates (constant-shift lookup)."""
@@ -164,7 +166,8 @@ class TestGridBackendVsProj:
         pts_ref, _ = compute_reframe(
             POINTS, PLA.LV95, PLA.LV95, ALT.LN02, ALT.LHN95, height_backend="grid"
         )
-        np.testing.assert_allclose(pts_grid[:, 2], pts_ref[:, 2], atol=1e-4)
+        np.testing.assert_allclose(pts_grid[:, 2], pts_ref[:, 2],
+                                   rtol=0, atol=1e-4)
 
     def test_invalid_backend_raises(self):
         with pytest.raises(ValueError):
@@ -242,5 +245,5 @@ class TestEtrsGridConsistency:
             ).transform(e, n, h_bessel)
             n_etrs = geoid_undulation(lon, lat, alt, "ETRS89")
             np.testing.assert_allclose(
-                np.asarray(h_grs80) - h, n_etrs, atol=BACKEND_TOL
+                np.asarray(h_grs80) - h, n_etrs, rtol=0, atol=BACKEND_TOL
             )
