@@ -1,16 +1,19 @@
 """
 Core coordinate-transformation functions mirroring the REFRAME DLL API.
 
-Accuracy vs. the official REFRAME DLL:
+Accuracy vs. the official REFRAME DLL / REST service:
+
 - Planimetry (LV03↔LV95):  ~1 cm  (PROJ NTv2 vs exact FINELTRA triangulation)
-- Heights (LN02↔LHN95↔Ellipsoid): ~1 cm  (CHGeo2004 geoid + Helmert, via CompoundCRS)
+- Heights (LN02↔LHN95↔Ellipsoid): ≤ 7 mm at terrain height with the default
+  ``height_backend="grid"`` (bundled swisstopo CHGeo2004 ESRI ASCII grids);
+  ~1-2 cm with ``height_backend="proj"`` (PROJ CDN grids via CompoundCRS)
 - GPSREF (LV95↔CHTRF95):    exact  (Helmert pipeline matches DLL golden values)
 """
 
 from __future__ import annotations
 
 from functools import partial
-from typing import Callable, Tuple, Union
+from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
 
@@ -34,6 +37,8 @@ def compute_reframe(
     pla_out: PlanimetricFrame,
     alt_in: AltimetricFrame,
     alt_out: AltimetricFrame,
+    height_backend: str = "grid",
+    grid_interpolation: Optional[str] = None,
 ) -> Tuple[np.ndarray, Union[bool, np.ndarray]]:
     """Transform Swiss plane coordinates and/or heights between reference frames.
 
@@ -52,6 +57,21 @@ def compute_reframe(
         Source altimetric reference frame.
     alt_out : AltimetricFrame
         Target altimetric reference frame.
+    height_backend : str
+        ``"grid"`` (default) reads the official swisstopo CHGeo2004 ESRI
+        ASCII grids bundled with this package, so height conversions work
+        without any PROJ data download.  ``"proj"`` resolves the CHGeo2004
+        geoid through PROJ's grid files instead (downloaded from the PROJ
+        CDN on first use).  Validated against the swisstopo REFRAME service,
+        the bundled grids are the more accurate route (≤ 7 mm vs ≤ 20 mm for
+        LN02 paths at terrain height).  Note that the planimetric
+        LV03 ↔ LV95 step always uses the PROJ CHENyx06 grid.
+    grid_interpolation : str, optional
+        Interpolation method for the ``"grid"`` backend: ``"bilinear"``,
+        ``"biquadratic"`` or ``"bicubic"``.  Defaults to
+        :data:`~swiss_coordinate_transform.pyreframe._geoid.DEFAULT_INTERPOLATION`
+        (``"biquadratic"``, which reproduces the swisstopo REFRAME
+        interpolation to ~0.1 mm).  Ignored for ``height_backend="proj"``.
 
     Returns
     -------
@@ -67,10 +87,15 @@ def compute_reframe(
     ------
     ReframeError
         If ``alt_in`` or ``alt_out`` is ``CHGeo98`` (no grid available), or if
-        a required PROJ grid file cannot be located.
+        a required grid file cannot be located.
     ValueError
-        If *points* does not have shape ``(n, 3)`` or ``(3,)``.
+        If *points* does not have shape ``(n, 3)`` or ``(3,)``, or if
+        *height_backend* is neither ``"proj"`` nor ``"grid"``.
     """
+    if height_backend not in ("proj", "grid"):
+        raise ValueError(
+            f"height_backend must be 'proj' or 'grid'; got {height_backend!r}"
+        )
     if alt_in == AltimetricFrame.CHGeo98 or alt_out == AltimetricFrame.CHGeo98:
         raise ReframeError(
             "AltimetricFrame.CHGeo98 is not supported: no public CHGeo98 grid "
@@ -101,7 +126,20 @@ def compute_reframe(
         e_out, n_out = e.copy(), n.copy()
 
     # --- altimetric ---
-    h_out = _transform_height(e_out, n_out, h, pla_out, alt_in, alt_out)
+    if height_backend == "grid":
+        from ._geoid import DEFAULT_INTERPOLATION, transform_height_grid
+
+        h_out = transform_height_grid(
+            e_out,
+            n_out,
+            h,
+            pla_out,
+            alt_in,
+            alt_out,
+            method=grid_interpolation or DEFAULT_INTERPOLATION,
+        )
+    else:
+        h_out = _transform_height(e_out, n_out, h, pla_out, alt_in, alt_out)
 
     pts_out = np.column_stack([e_out, n_out, h_out])
     if squeeze:
@@ -172,7 +210,12 @@ def _transform_height(
         #      via PROJ's CHGeo2004 vgridshift (inverse direction).
         from pyproj.crs import CompoundCRS, CRS
         from pyproj.transformer import TransformerGroup
-        from ._transformers import _PLA_EPSG, _ALT_EPSG, gpsref_transformer
+        from ._transformers import (
+            _PLA_EPSG,
+            _ALT_EPSG,
+            _first_non_ballpark,
+            gpsref_transformer,
+        )
 
         alt_epsg_out = _ALT_EPSG.get(alt_out)
         if alt_epsg_out is None:
@@ -203,11 +246,14 @@ def _transform_height(
             [CRS.from_epsg(lv95_epsg), CRS.from_epsg(alt_epsg_out)],
         )
         tg = TransformerGroup(4937, dst_crs, always_xy=True)
-        if not tg.transformers:
+        t2 = _first_non_ballpark(tg)
+        if t2 is None:
             raise ReframeError(
-                "Cannot convert from Ellipsoidal height: no PROJ pipeline available."
+                "Cannot convert from Ellipsoidal height: no grid-based PROJ "
+                "pipeline available (CHGeo2004 geoid grids missing). Enable "
+                "PROJ CDN access or use height_backend='grid'."
             )
-        _, _, h_out = tg.transformers[0].transform(
+        _, _, h_out = t2.transform(
             np.asarray(lon, dtype=float),
             np.asarray(lat, dtype=float),
             np.asarray(h_grs80, dtype=float),
@@ -223,7 +269,12 @@ def _transform_height(
         #   2. Inverse Helmert CHTRF95 → LV95 Bessel → extract Bessel ellipsoidal h
         from pyproj.crs import CompoundCRS, CRS
         from pyproj.transformer import TransformerGroup
-        from ._transformers import _PLA_EPSG, _ALT_EPSG, gpsref_transformer
+        from ._transformers import (
+            _PLA_EPSG,
+            _ALT_EPSG,
+            _first_non_ballpark,
+            gpsref_transformer,
+        )
 
         pla_epsg = _PLA_EPSG[pla]
         alt_epsg = _ALT_EPSG.get(alt_in)
@@ -238,11 +289,13 @@ def _transform_height(
             [CRS.from_epsg(pla_epsg), CRS.from_epsg(alt_epsg)],
         )
         tg = TransformerGroup(src_crs, 4937, always_xy=True)
-        if not tg.transformers:
+        t1 = _first_non_ballpark(tg)
+        if t1 is None:
             raise ReframeError(
-                "Cannot convert to Ellipsoidal height: no PROJ pipeline available."
+                "Cannot convert to Ellipsoidal height: no grid-based PROJ "
+                "pipeline available (CHGeo2004 geoid grids missing). Enable "
+                "PROJ CDN access or use height_backend='grid'."
             )
-        t1 = tg.transformers[0]
         lon, lat, h_grs80 = t1.transform(e, n, h)
 
         # Step 2: inverse Helmert CHTRF95 geographic → LV95 + extract Bessel h
@@ -359,6 +412,8 @@ def projected_to_global(
     pla_in: PlanimetricFrame,
     alt_in: AltimetricFrame,
     transformation: ProjectionChange = ProjectionChange.LV95ToCHTRF95Geographic,
+    height_backend: str = "grid",
+    grid_interpolation: Optional[str] = None,
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
     """Build a callable converting Swiss projected coordinates to CHTRF95.
 
@@ -374,6 +429,13 @@ def projected_to_global(
     transformation : ProjectionChange
         Must be one of the ``LV95ToCHTRF95*`` variants; selects geographic
         vs. geocentric CHTRF95 output.
+    height_backend : str
+        Height-conversion backend passed to :func:`compute_reframe`:
+        ``"grid"`` (default, bundled swisstopo geoid grids) or ``"proj"``.
+    grid_interpolation : str, optional
+        Interpolation method for the ``"grid"`` backend (``"bilinear"``,
+        ``"biquadratic"`` or ``"bicubic"``); passed to
+        :func:`compute_reframe`.  Defaults to ``"biquadratic"``.
 
     Returns
     -------
@@ -394,6 +456,8 @@ def projected_to_global(
         pla_out=PlanimetricFrame.LV95,
         alt_in=alt_in,
         alt_out=AltimetricFrame.Ellipsoid,
+        height_backend=height_backend,
+        grid_interpolation=grid_interpolation,
     )
     to_global = partial(compute_gpsref, transformation=transformation)
 
@@ -408,6 +472,8 @@ def global_to_projected(
     pla_out: PlanimetricFrame,
     alt_out: AltimetricFrame,
     transformation: ProjectionChange = ProjectionChange.CHTRF95GeographicToLV95,
+    height_backend: str = "grid",
+    grid_interpolation: Optional[str] = None,
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
     """Build a callable converting CHTRF95 coordinates to Swiss projected.
 
@@ -423,6 +489,13 @@ def global_to_projected(
     transformation : ProjectionChange
         Must be one of the ``CHTRF95*ToLV95`` variants; selects geographic
         vs. geocentric CHTRF95 input.
+    height_backend : str
+        Height-conversion backend passed to :func:`compute_reframe`:
+        ``"grid"`` (default, bundled swisstopo geoid grids) or ``"proj"``.
+    grid_interpolation : str, optional
+        Interpolation method for the ``"grid"`` backend (``"bilinear"``,
+        ``"biquadratic"`` or ``"bicubic"``); passed to
+        :func:`compute_reframe`.  Defaults to ``"biquadratic"``.
 
     Returns
     -------
@@ -444,6 +517,8 @@ def global_to_projected(
         pla_out=pla_out,
         alt_in=AltimetricFrame.Ellipsoid,
         alt_out=alt_out,
+        height_backend=height_backend,
+        grid_interpolation=grid_interpolation,
     )
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:

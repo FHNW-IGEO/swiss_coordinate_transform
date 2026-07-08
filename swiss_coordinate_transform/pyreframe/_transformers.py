@@ -108,6 +108,27 @@ def _reject_ballpark(t: Transformer) -> bool:
     return "Ballpark" not in desc and "ballpark" not in desc
 
 
+def _first_non_ballpark(tg: TransformerGroup) -> "Transformer | None":
+    """Return the first non-ballpark transformer of *tg*, or ``None``.
+
+    Parameters
+    ----------
+    tg : pyproj.transformer.TransformerGroup
+        Candidate transformer group.
+
+    Returns
+    -------
+    pyproj.Transformer or None
+        The first grid-/operation-based transformer, or ``None`` when only
+        approximate ballpark operations are available (e.g. because the
+        required PROJ grid files are missing).
+    """
+    for t in tg.transformers:
+        if _reject_ballpark(t):
+            return t
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Public factories (all LRU-cached)
 # ---------------------------------------------------------------------------
@@ -193,8 +214,10 @@ def height_transformer(
     Raises
     ------
     ReframeError
-        If either altimetric frame is not ``LN02`` or ``LHN95``, or if no
-        PROJ pipeline is available for the requested conversion.
+        If either altimetric frame is not ``LN02`` or ``LHN95``, if no
+        PROJ pipeline is available for the requested conversion, or if only
+        approximate ballpark operations are available because the CHGeo2004
+        grid files are missing (heights would pass through unchanged).
     """
     if alt_in == alt_out:
         return None
@@ -222,16 +245,18 @@ def height_transformer(
         [CRS.from_epsg(pla_epsg), CRS.from_epsg(alt_epsg_out)],
     )
     tg = TransformerGroup(src_crs, dst_crs, always_xy=True)
-    if not tg.transformers:
+    t = _first_non_ballpark(tg)
+    if t is None:
         from .exceptions import ReframeError
 
         raise ReframeError(
-            f"No transformation available from {alt_in.name} to {alt_out.name}."
+            f"No grid-based transformation available from {alt_in.name} to "
+            f"{alt_out.name}: the CHGeo2004 geoid grids are missing and only "
+            "a ballpark operation (heights unchanged) would remain. Enable "
+            "PROJ CDN access (pyproj.network.set_network_enabled(True)) or "
+            "use height_backend='grid'."
         )
-    for t in tg.transformers:
-        if _reject_ballpark(t):
-            return t
-    return tg.transformers[0]
+    return t
 
 
 @lru_cache(maxsize=8)
