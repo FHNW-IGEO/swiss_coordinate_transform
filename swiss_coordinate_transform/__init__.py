@@ -55,6 +55,7 @@ from .pyreframe import (
     compute_reframe,
     projected_to_global,
     global_to_projected,
+    geoid_undulation,
 )
 
 __all__ = [
@@ -66,6 +67,7 @@ __all__ = [
     "compute_gpsref",
     "projected_to_global",
     "global_to_projected",
+    "geoid_undulation",
     "pyreframe",
     "kinematic_transform",
 ]

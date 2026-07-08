@@ -51,6 +51,8 @@ All examples on this page use these imports:
    from swiss_coordinate_transform.pyreframe import (
        compute_reframe,
        compute_gpsref,
+       projected_to_global,
+       global_to_projected,
        PlanimetricFrame,
        AltimetricFrame,
        ProjectionChange,
@@ -86,9 +88,11 @@ Convert heights while leaving the plane frame unchanged
 
 Supported altimetric conversions:
 
-* ``LN02`` ↔ ``LHN95`` — via the CHGeo2004 geoid (compound CRS).
-* ``LN02`` / ``LHN95`` ↔ ``Ellipsoid`` (Bessel 1841) — a two-step route through
-  CHTRF95 geographic 3D and the Helmert pipeline.
+* ``LN02`` ↔ ``LHN95`` — via the CHGeo2004 geoid **+ HTRANS** surface (the
+  LN02 side) and the pure CHGeo2004 geoid (the LHN95 side).
+* ``LN02`` / ``LHN95`` ↔ ``Ellipsoid`` (Bessel 1841) — undulation lookup in
+  the corresponding CHGeo2004 grid (plus the Helmert pipeline for the
+  ``"proj"`` backend's two-step route).
 * identity (``alt_in == alt_out``) — height returned unchanged.
 
 .. important::
@@ -97,6 +101,29 @@ Supported altimetric conversions:
    grid lookup, so they must be valid even for a pure height transformation.
    ``Ellipsoid`` means **Bessel 1841** ellipsoidal height — see
    :doc:`concepts`.
+
+Height backends and interpolation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default heights are converted with the **bundled swisstopo CHGeo2004
+grids** (``height_backend="grid"``) using **biquadratic** interpolation —
+the method swisstopo's own REFRAME service uses, reproduced to ~0.001 mm.
+Both choices can be changed per call:
+
+.. code-block:: python
+
+   pts_out, _ = compute_reframe(
+       [2601000.03, 1197500.04, 555.0],
+       PlanimetricFrame.LV95, PlanimetricFrame.LV95,
+       AltimetricFrame.LN02,  AltimetricFrame.LHN95,
+       height_backend="grid",            # or "proj" (PROJ CDN grids)
+       grid_interpolation="biquadratic", # or "bilinear" / "bicubic"
+   )
+
+The CHGeo2004 undulation itself is available through
+:func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`. Accuracy
+figures for both backends and the LN02 height-dependence caveat are
+documented in :ref:`height-accuracy`.
 
 Combined plane + height
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -146,20 +173,80 @@ GPSREF: LV95 ↔ CHTRF95 / ETRS89
 Chaining the two functions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-To go from an orthometric height all the way to ETRS89 longitude/latitude,
-chain the functions through a Bessel ellipsoidal height:
+To go from a national height (LN02/LHN95) all the way to ETRS89
+longitude/latitude, chain the functions through a Bessel ellipsoidal height:
 
 .. code-block:: python
 
    # LHN95 orthometric → Bessel ellipsoidal → CHTRF95 geographic
    pts_bessel, _ = compute_reframe(
-       [2601000.03, 1197500.04, 554.804],
+       [2601000.03, 1197500.04, 554.962],
        PlanimetricFrame.LV95, PlanimetricFrame.LV95,
        AltimetricFrame.LHN95, AltimetricFrame.Ellipsoid,
    )
    lon, lat, h = compute_gpsref(
        pts_bessel, ProjectionChange.LV95ToCHTRF95Geographic
    )
+
+One-call conversion: ``projected_to_global`` / ``global_to_projected``
+----------------------------------------------------------------------
+
+The chaining above is common enough that the package packages it into two
+factory functions.
+:func:`~swiss_coordinate_transform.pyreframe.projected_to_global` and
+:func:`~swiss_coordinate_transform.pyreframe.global_to_projected` each build a
+**reusable callable** that performs the full Swiss-national ↔ CHTRF95/ETRS89
+conversion — ``compute_reframe`` (into/from LV95 + Bessel ellipsoidal height)
+and ``compute_gpsref`` — in one call:
+
+.. code-block:: python
+
+   # LV03 Military + LN02 → CHTRF95 / ETRS89 geographic, in one call
+   lv03_ln02_to_chtrf95_geographic = projected_to_global(
+       PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+       ProjectionChange.LV95ToCHTRF95Geographic,
+   )
+   lon, lat, h = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
+
+   # ...and back
+   chtrf95_geographic_to_lv03_ln02 = global_to_projected(
+       PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
+       ProjectionChange.CHTRF95GeographicToLV95,
+   )
+   e, n, h_ln02 = chtrf95_geographic_to_lv03_ln02([lon, lat, h])
+
+The frame arguments always describe the **Swiss side** of the conversion:
+``pla_in`` / ``alt_in`` are the frames of the points a
+``projected_to_global`` callable accepts, ``pla_out`` / ``alt_out`` the frames
+a ``global_to_projected`` callable produces. The ``transformation`` argument
+selects the geographic or geocentric CHTRF95 representation
+(``LV95ToCHTRF95*`` variants for ``projected_to_global``,
+``CHTRF95*ToLV95`` for ``global_to_projected``).
+
+Points of both shapes ``(3,)`` and ``(n, 3)`` are accepted, exactly as with
+the underlying functions. Note that the returned callables yield **just the
+coordinate array** — the ``inside`` perimeter flag of ``compute_reframe`` is
+not passed through. Because the fallback cannot be reported this way, the
+callables **raise** :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
+when any point lies outside the Swiss TLM perimeter; call ``compute_reframe``
+/ ``compute_gpsref`` directly if you need the constant-shift fallback or the
+flag itself.
+
+Both factories also accept the ``height_backend`` and ``grid_interpolation``
+keyword arguments described under `Height backends and interpolation`_, and
+forward them to the internal ``compute_reframe`` step:
+
+.. code-block:: python
+
+   lv95_lhn95_to_chtrf95_geographic = projected_to_global(
+       PlanimetricFrame.LV95, AltimetricFrame.LHN95,
+       ProjectionChange.LV95ToCHTRF95Geographic,
+       height_backend="grid", grid_interpolation="bicubic",
+   )
+
+Build the callable once and reuse it — argument validation happens at build
+time, and the underlying transformers are cached, so the per-call overhead is
+minimal.
 
 Working with batches
 --------------------
@@ -190,12 +277,15 @@ construct, so the package builds and **caches** them with
 :func:`functools.lru_cache`, keyed by the frame combination:
 
 * ``horizontal_transformer(pla_in, pla_out)`` — planimetric operations.
-* ``height_transformer(pla_in, alt_in, alt_out)`` — geoid height conversions.
+* ``height_transformer(pla_in, alt_in, alt_out)`` — geoid height conversions
+  (``"proj"`` backend).
 * ``gpsref_transformer(from_lv95, geographic)`` — Helmert pipelines.
 
-The first call for a given frame combination pays the construction cost (and may
-trigger a grid download); subsequent calls reuse the cached transformer. For
-best throughput, group your work by frame combination and use large batches.
+The bundled geoid grids of the default ``"grid"`` backend are likewise parsed
+once and cached. The first call for a given frame combination pays the
+construction cost (and may trigger a grid download for the planimetric step or
+the ``"proj"`` backend); subsequent calls reuse the cache. For best
+throughput, group your work by frame combination and use large batches.
 
 Error handling
 --------------
@@ -207,9 +297,11 @@ All package-specific failures raise
 * ``CHGeo98`` is requested as an altimetric frame (no public grid).
 * an ``Ellipsoid`` height conversion targets an unsupported frame.
 * no PROJ pipeline is available for the requested frame pair.
-* a required PROJ grid file cannot be located.
+* a required grid file cannot be located (e.g. the ``"proj"`` height backend
+  offline with an empty PROJ cache, or an unknown interpolation method).
 
-Invalid input *shapes* raise :class:`ValueError` instead:
+Invalid input *shapes* (and an unknown ``height_backend``) raise
+:class:`ValueError` instead:
 
 .. code-block:: python
 
@@ -219,6 +311,10 @@ Invalid input *shapes* raise :class:`ValueError` instead:
        AltimetricFrame.LN02, AltimetricFrame.LN02,
    )
 
-Always wrap calls that depend on network grid downloads in a ``try`` /
-``except ReframeError`` block when running in environments where the PROJ CDN
-may be unreachable.
+Points outside the bundled geoid grid extent do not raise — the default
+``"grid"`` backend returns **NaN** for their heights; check your results with
+:func:`numpy.isnan` when processing data near or beyond the Swiss border.
+
+With the default backend only the planimetric LV03 ↔ LV95 step depends on a
+PROJ CDN download; wrap such calls in ``try`` / ``except ReframeError`` when
+the CDN may be unreachable.

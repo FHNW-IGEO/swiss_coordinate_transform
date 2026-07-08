@@ -19,6 +19,8 @@ Module layout
    │   ├── exceptions.py                 # ReframeError
    │   ├── _transformers.py              # cached pyproj.Transformer factories (internal)
    │   ├── _perimeter.py                 # Swiss TLM perimeter check (internal)
+   │   ├── _geoid.py                     # bundled CHGeo2004 grid reader + height transforms (internal)
+   │   ├── data/geoid/                   # official swisstopo CHGeo2004 (+ HTRANS) ESRI ASCII grids
    │   └── py.typed                      # PEP 561 marker (ships type information)
    └── kinematic_transform/              # placeholder: kinematic (time-dependent) transforms
        └── __init__.py                   # planned CHKM95 epoch handling — no public API yet
@@ -39,12 +41,15 @@ Public vs. internal
 * :class:`~swiss_coordinate_transform.pyreframe.AltimetricFrame`
 * :class:`~swiss_coordinate_transform.pyreframe.ProjectionChange`
 * :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
+* :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`
 
 **Internal modules** (prefixed with ``_``; documented in
 :doc:`api/internals` for contributors, but not part of the stable API):
 
 * ``_transformers`` — builds and caches the PROJ transformers.
 * ``_perimeter`` — the TLM bounding-box check.
+* ``_geoid`` — reads the bundled CHGeo2004 / HTRANS grids and implements the
+  default ``"grid"`` height backend with selectable interpolation.
 
 How a ``compute_reframe`` call flows
 ------------------------------------
@@ -60,11 +65,18 @@ How a ``compute_reframe`` call flows
      │     horizontal_transformer(pla_in, pla_out).transform(e, n)
      │                                       ── _transformers.py (CHENyx06 NTv2)
      │
-     └─ altimetric step  _transform_height(...)
-           ├─ identity                        → height unchanged
-           ├─ LN02 ↔ LHN95                    → height_transformer (CompoundCRS + CHGeo2004)
-           ├─ * → Ellipsoid                   → CompoundCRS to CHTRF95 3D, inverse Helmert
-           └─ Ellipsoid → *                   → forward Helmert, CompoundCRS inverse geoid
+     └─ altimetric step
+           │
+           ├─ height_backend="grid" (default) → _geoid.transform_height_grid(...)
+           │     undulation lookup in the bundled CHGeo2004 grids
+           │     (pure geoid for LHN95, geoid + HTRANS for LN02);
+           │     interpolation per grid_interpolation (default biquadratic)
+           │
+           └─ height_backend="proj"           → _transform_height(...)
+                 ├─ identity                  → height unchanged
+                 ├─ LN02 ↔ LHN95              → height_transformer (CompoundCRS + CHGeo2004)
+                 ├─ * → Ellipsoid             → CompoundCRS to CHTRF95 3D, inverse Helmert
+                 └─ Ellipsoid → *             → forward Helmert, CompoundCRS inverse geoid
 
 How a ``compute_gpsref`` call flows
 -----------------------------------

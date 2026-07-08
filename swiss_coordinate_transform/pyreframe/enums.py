@@ -29,7 +29,8 @@ class AltimetricFrame(IntEnum):
     Attributes
     ----------
     LN02 : int
-        National levelling network LN02 (levelled / orthometric heights).
+        National levelling network LN02 (Gebrauchshöhen — levelled usage
+        heights without rigorous orthometric correction).
     LHN95 : int
         National height network LHN95 (orthometric heights on geoid CHGeo2004).
     Ellipsoid : int
