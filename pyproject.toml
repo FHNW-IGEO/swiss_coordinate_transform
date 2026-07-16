@@ -48,8 +48,11 @@ Homepage = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
 Repository = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
 Issues = "https://github.com/FHNW-IGEO/swiss_coordinate_transform/issues"
 
+[tool.setuptools]
+package-dir = { "" = "src" }
+
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
 include = ["swiss_coordinate_transform*"]
 
 [tool.setuptools.package-data]

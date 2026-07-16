@@ -198,13 +198,13 @@ class TestMissingProjGrids:
         import sys
         from pathlib import Path
 
-        repo = Path(__file__).resolve().parents[1]
+        repo_src = Path(__file__).resolve().parents[1] / "src"
         code = f"""
 import os
 os.environ['PROJ_USER_WRITABLE_DIRECTORY'] = r'{tmp_path}'
 os.environ['PROJ_NETWORK'] = 'OFF'
 import sys
-sys.path.insert(0, r'{repo}')
+sys.path.insert(0, r'{repo_src}')
 import warnings
 warnings.simplefilter('ignore')
 from swiss_coordinate_transform.pyreframe import (
