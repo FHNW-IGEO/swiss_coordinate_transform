@@ -10,7 +10,7 @@ from datetime import datetime
 # Make the package importable for autodoc when building from a source checkout
 # (Read the Docs installs the package via pip, but this keeps local builds
 # working without an editable install).
-sys.path.insert(0, os.path.abspath(".."))
+sys.path.insert(0, os.path.abspath("../src"))
 
 # -- Project information -----------------------------------------------------
 project = "swiss_coordinate_transform"
