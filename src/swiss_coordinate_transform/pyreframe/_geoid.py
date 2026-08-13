@@ -39,7 +39,7 @@ _GRID_DIR = Path(__file__).parent / "data" / "geoid"
 INTERPOLATION_METHODS = ("bilinear", "biquadratic", "bicubic")
 
 #: Default interpolation.  Biquadratic reproduces the swisstopo REFRAME
-#: service to ~0.1 mm within grid cells; bilinear deviates by up to ~1.4 mm
+#: service to ~0.001 mm within grid cells; bilinear deviates by up to ~1.4 mm
 #: where the geoid curvature is strong (all methods are identical at nodes).
 DEFAULT_INTERPOLATION = "biquadratic"
 
