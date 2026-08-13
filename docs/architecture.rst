@@ -62,7 +62,7 @@ How a ``compute_reframe`` call flows
      ├─ inside_tlm(e, n, pla_in)            ── _perimeter.py
      │
      ├─ planimetric step (if pla_in != pla_out)
-     │     horizontal_transformer(pla_in, pla_out).transform(e, n)
+     │     transform_points(horizontal_transformer(pla_in, pla_out), e, n)
      │                                       ── _transformers.py (CHENyx06 NTv2)
      │
      └─ altimetric step
@@ -87,7 +87,7 @@ How a ``compute_gpsref`` call flows
      │
      ├─ validate shape
      ├─ derive (from_lv95, geographic) from the ProjectionChange enum
-     └─ gpsref_transformer(from_lv95, geographic).transform(x, y, z)
+     └─ transform_points(gpsref_transformer(from_lv95, geographic), x, y, z)
                                                ── _transformers.py (explicit Helmert pipeline)
 
 Design decisions
@@ -122,6 +122,19 @@ Vectorisation and shape handling
    ``core`` normalises input to a 2-D ``(n, 3)`` array, runs the whole batch
    through PROJ at once, then squeezes the result back to 1-D when the caller
    passed a single point.
+
+Routing single-point calls through ``transform_points``
+   For a single input point, ``core`` still holds the coordinates as
+   length-1 NumPy arrays (shape ``(1,)``), not Python floats. Calling
+   :meth:`pyproj.Transformer.transform` directly with those triggers a
+   NumPy deprecation warning: pyproj's ``transform`` first tries a fast
+   path meant for scalar float input, and a length-1 array is silently
+   coerced to a float via NumPy's ndim>0-array-to-scalar conversion —
+   deprecated since NumPy 1.25 and slated to become a hard error. Every
+   ``.transform()`` call in ``core.py`` therefore goes through
+   ``_transformers.transform_points``, which unpacks length-1 inputs to
+   real Python floats before calling PROJ (and passes multi-point arrays
+   through unchanged).
 
 Testing
 -------

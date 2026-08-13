@@ -40,6 +40,13 @@ Unreleased
   and :func:`~swiss_coordinate_transform.pyreframe.global_to_projected`
   — factories that chain ``compute_reframe`` and ``compute_gpsref`` into a
   single callable for Swiss-national ↔ CHTRF95/ETRS89 conversions.
+* Fixed a ``DeprecationWarning`` ("Conversion of an array with ndim > 0 to
+  a scalar is deprecated") raised by pyproj on every single-point call.
+  Single points were passed to :meth:`pyproj.Transformer.transform` as
+  length-1 NumPy arrays, which pyproj's scalar-optimised fast path
+  silently coerced via NumPy's deprecated array-to-scalar conversion.
+  All transform calls now go through an internal ``transform_points``
+  helper that unpacks length-1 input to plain Python floats first.
 
 0.1.0
 -----

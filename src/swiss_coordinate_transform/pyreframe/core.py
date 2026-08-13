@@ -24,6 +24,7 @@ from ._transformers import (
     gpsref_transformer,
     height_transformer,
     horizontal_transformer,
+    transform_points,
 )
 
 # ---------------------------------------------------------------------------
@@ -130,7 +131,7 @@ def compute_reframe(
     # --- planimetric ---
     if pla_in != pla_out:
         t_pla = horizontal_transformer(pla_in, pla_out)
-        e_out, n_out = t_pla.transform(e, n)
+        e_out, n_out = transform_points(t_pla, e, n)
         e_out = np.asarray(e_out, dtype=float)
         n_out = np.asarray(n_out, dtype=float)
         # REFRAME fallback: outside the TLM perimeter (or wherever the
@@ -250,18 +251,21 @@ def _transform_height(
 
         # gpsref_transformer expects LV95 coordinates; convert from LV03 if needed.
         if pla != PlanimetricFrame.LV95:
-            e_lv95, n_lv95 = horizontal_transformer(
-                pla, PlanimetricFrame.LV95
-            ).transform(e, n)
+            e_lv95, n_lv95 = transform_points(
+                horizontal_transformer(pla, PlanimetricFrame.LV95), e, n
+            )
             e_lv95 = np.asarray(e_lv95, dtype=float)
             n_lv95 = np.asarray(n_lv95, dtype=float)
         else:
             e_lv95, n_lv95 = e, n
 
         # Step 1: LV95 + Bessel h → CHTRF95 geographic 3D
-        lon, lat, h_grs80 = gpsref_transformer(
-            from_lv95=True, geographic=True
-        ).transform(e_lv95, n_lv95, h)
+        lon, lat, h_grs80 = transform_points(
+            gpsref_transformer(from_lv95=True, geographic=True),
+            e_lv95,
+            n_lv95,
+            h,
+        )
 
         # Step 2: CHTRF95 geographic 3D → CompoundCRS(LV95 + alt_out) to get geoid h
         lv95_epsg = _PLA_EPSG[PlanimetricFrame.LV95]
@@ -277,7 +281,8 @@ def _transform_height(
                 "pipeline available (CHGeo2004 geoid grids missing). Enable "
                 "PROJ CDN access or use height_backend='grid'."
             )
-        _, _, h_out = t2.transform(
+        _, _, h_out = transform_points(
+            t2,
             np.asarray(lon, dtype=float),
             np.asarray(lat, dtype=float),
             np.asarray(h_grs80, dtype=float),
@@ -320,11 +325,12 @@ def _transform_height(
                 "pipeline available (CHGeo2004 geoid grids missing). Enable "
                 "PROJ CDN access or use height_backend='grid'."
             )
-        lon, lat, h_grs80 = t1.transform(e, n, h)
+        lon, lat, h_grs80 = transform_points(t1, e, n, h)
 
         # Step 2: inverse Helmert CHTRF95 geographic → LV95 + extract Bessel h
         t2 = gpsref_transformer(from_lv95=False, geographic=True)
-        _, _, h_out = t2.transform(
+        _, _, h_out = transform_points(
+            t2,
             np.asarray(lon, dtype=float),
             np.asarray(lat, dtype=float),
             np.asarray(h_grs80, dtype=float),
@@ -335,7 +341,7 @@ def _transform_height(
     t_alt = height_transformer(pla, alt_in, alt_out)
     if t_alt is None:
         return h.copy()
-    _, _, h_out = t_alt.transform(e, n, h)
+    _, _, h_out = transform_points(t_alt, e, n, h)
     return np.asarray(h_out, dtype=float)
 
 
@@ -404,7 +410,7 @@ def compute_gpsref(
     )
 
     t = gpsref_transformer(from_lv95=from_lv95, geographic=geographic)
-    x_out, y_out, z_out = t.transform(xa, ya, za)
+    x_out, y_out, z_out = transform_points(t, xa, ya, za)
 
     result = np.column_stack(
         [
