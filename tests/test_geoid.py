@@ -109,8 +109,8 @@ class TestInterpolationMethods:
 
     def test_methods_differ_subMM_within_cell(self):
         """Within a cell the methods differ, but only at sub-mm level."""
-        e = np.array([2_600_500.0])
-        n = np.array([1_200_000.0])
+        e = 2_600_500.0
+        n = 1_200_000.0
         vals = [
             float(geoid_undulation(e, n, ALT.LHN95, method=m))
             for m in INTERPOLATION_METHODS
