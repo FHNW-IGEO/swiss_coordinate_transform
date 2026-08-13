@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+import numpy as np
 import pyproj
 from pyproj import Transformer
 from pyproj.crs import CompoundCRS, CRS
@@ -106,6 +107,39 @@ def _reject_ballpark(t: Transformer) -> bool:
     """
     desc = t.description or ""
     return "Ballpark" not in desc and "ballpark" not in desc
+
+
+def transform_points(t: Transformer, *coords: np.ndarray) -> tuple:
+    """Call ``t.transform(*coords)``, avoiding pyproj's scalar-array warning.
+
+    ``Transformer.transform`` first tries a fast path optimized for plain
+    Python-float point input. When handed length-1 numpy arrays instead
+    (as produced throughout this package for single-point calls), that
+    fast path implicitly converts them to C doubles via NumPy's
+    ndim>0-array-to-scalar coercion, which is deprecated since NumPy 1.25
+    and is slated to become a hard error. Unpacking length-1 inputs to
+    real Python floats before calling avoids the warning and keeps this
+    working once NumPy removes the implicit conversion.
+
+    Parameters
+    ----------
+    t : pyproj.Transformer
+        Transformer to invoke.
+    *coords : numpy.ndarray
+        Coordinate arrays to pass to ``t.transform``, all of equal length.
+
+    Returns
+    -------
+    tuple
+        The transformed coordinates, one array per input coordinate axis
+        (length-1 arrays when *coords* were length-1).
+    """
+    if all(np.size(c) == 1 for c in coords):
+        scalars = t.transform(
+            *(float(np.asarray(c).reshape(-1)[0]) for c in coords)
+        )
+        return tuple(np.array([s], dtype=float) for s in scalars)
+    return t.transform(*coords)
 
 
 def _first_non_ballpark(tg: TransformerGroup) -> "Transformer | None":
