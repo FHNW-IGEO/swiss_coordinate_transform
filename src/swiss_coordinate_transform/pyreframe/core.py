@@ -81,7 +81,7 @@ def compute_reframe(
         ``"biquadratic"`` or ``"bicubic"``.  Defaults to
         :data:`~swiss_coordinate_transform.pyreframe._geoid.DEFAULT_INTERPOLATION`
         (``"biquadratic"``, which reproduces the swisstopo REFRAME
-        interpolation to ~0.1 mm).  Ignored for ``height_backend="proj"``.
+        interpolation to ~0.001 mm).  Ignored for ``height_backend="proj"``.
 
     Returns
     -------

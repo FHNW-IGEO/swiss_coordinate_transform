@@ -14,7 +14,7 @@ Module layout
    ├── __init__.py                       # re-exports the public API
    ├── pyreframe/                        # the REFRAME-compatible sub-package
    │   ├── __init__.py                   # public API of the sub-package
-   │   ├── core.py                       # compute_reframe / compute_gpsref
+   │   ├── core.py                       # compute_reframe / compute_gpsref / projected_to_global / global_to_projected
    │   ├── enums.py                      # PlanimetricFrame, AltimetricFrame, ProjectionChange
    │   ├── exceptions.py                 # ReframeError
    │   ├── _transformers.py              # cached pyproj.Transformer factories (internal)
@@ -37,6 +37,8 @@ Public vs. internal
 
 * :func:`~swiss_coordinate_transform.pyreframe.compute_reframe`
 * :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref`
+* :func:`~swiss_coordinate_transform.pyreframe.projected_to_global`
+* :func:`~swiss_coordinate_transform.pyreframe.global_to_projected`
 * :class:`~swiss_coordinate_transform.pyreframe.PlanimetricFrame`
 * :class:`~swiss_coordinate_transform.pyreframe.AltimetricFrame`
 * :class:`~swiss_coordinate_transform.pyreframe.ProjectionChange`
@@ -89,6 +91,28 @@ How a ``compute_gpsref`` call flows
      ├─ derive (from_lv95, geographic) from the ProjectionChange enum
      └─ transform_points(gpsref_transformer(from_lv95, geographic), x, y, z)
                                                ── _transformers.py (explicit Helmert pipeline)
+
+``projected_to_global`` / ``global_to_projected``
+--------------------------------------------------
+
+Convenience factories that chain the two calls above into a single callable:
+
+.. code-block:: text
+
+   projected_to_global(pla_in, alt_in, transformation, ...)
+     └─ returns _call(points):
+           ├─ compute_reframe(points, pla_in→LV95, alt_in→Ellipsoid)
+           └─ compute_gpsref(..., transformation)      # LV95 → CHTRF95
+
+   global_to_projected(pla_out, alt_out, transformation, ...)
+     └─ returns _call(points):
+           ├─ compute_gpsref(points, transformation)   # CHTRF95 → LV95
+           └─ compute_reframe(..., LV95→pla_out, Ellipsoid→alt_out)
+
+Unlike ``compute_reframe``, the returned callables raise :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
+for points outside the Swiss TLM perimeter instead of returning an ``inside``
+flag, since there is no single frame left to report the constant-shift
+fallback against.
 
 Design decisions
 ----------------
