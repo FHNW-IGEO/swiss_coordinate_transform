@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal) via pyproj/PROJ"
 readme = "README.md"
 requires-python = ">=3.8"
+license = { text = "MIT" }
 authors = [{ name = "FHNW IGEO" }]
 keywords = [
     "switzerland",
@@ -29,6 +30,7 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: GIS",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.8",
