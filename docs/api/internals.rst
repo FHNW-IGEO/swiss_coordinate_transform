@@ -27,3 +27,18 @@ The Swiss TLM perimeter test that drives the ``inside`` flag returned by
 .. automodule:: swiss_coordinate_transform.pyreframe._perimeter
    :members:
    :undoc-members:
+
+Bundled geoid grids
+--------------------
+
+Reads the bundled CHGeo2004 / HTRANS ESRI ASCII grids and implements the
+default ``height_backend="grid"``, including the interpolation methods
+selectable via ``grid_interpolation``. The public
+:func:`~swiss_coordinate_transform.pyreframe.geoid_undulation` entry point
+into this module is documented in :doc:`core`.
+
+.. automodule:: swiss_coordinate_transform.pyreframe._geoid
+   :members:
+   :undoc-members:
+   :private-members:
+   :exclude-members: geoid_undulation
