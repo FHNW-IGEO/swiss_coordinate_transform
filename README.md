@@ -50,7 +50,7 @@ See [`docs/kinematic_transform.rst`](docs/kinematic_transform.rst) for the inten
 pip install swiss_coordinate_transform
 ```
 
-Requires Python ≥ 3.8, pyproj ≥ 3.4 and numpy ≥ 1.21. The CHGeo2004 geoid grids for height conversions are bundled with the package; only the CHENyx06 grid for LV03 ↔ LV95 planimetry is downloaded automatically from the PROJ CDN on first use.
+Requires Python ≥ 3.12, pyproj ≥ 3.4 and numpy ≥ 1.21. The CHGeo2004 geoid grids for height conversions are bundled with the package; only the CHENyx06 grid for LV03 ↔ LV95 planimetry is downloaded automatically from the PROJ CDN on first use.
 
 ### Install from a local repository
 
