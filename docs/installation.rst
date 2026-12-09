@@ -48,7 +48,7 @@ The Swiss transformations rely on swisstopo's official grid files:
 
 All default transformations therefore work **fully offline**. Only the
 optional backends download grids from the PROJ CDN on first use:
-``planimetry_backend="proj"`` the CHENyx06 NTv2 grid, and
+``planimetry_backend="proj"`` swisstopo's CHENyx06 NTv2 grid (as GeoTIFF), and
 ``height_backend="proj"`` the CHGeo2004 TIFF grids.
 
 Offline / air-gapped installations

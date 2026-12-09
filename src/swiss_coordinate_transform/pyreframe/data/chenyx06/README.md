@@ -24,9 +24,9 @@ reproduces swisstopo's FINELTRA / REFRAME exactly.
 - LV95 vertices: the LV03 vertices transformed with the swisstopo REFRAME
   service (December 2026); see `tools/chenyx06/`.
 
-Data © swisstopo. Free geodata under the swisstopo terms of use for open
-government data (OGD): use, redistribution and modification, including
-commercial use, are permitted provided the source is given
-("© swisstopo"). <https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices>
+Data © swisstopo. Free geodata under the swisstopo terms of use for free
+geodata and geoservices (OGD, version 1.3.2021, `license.txt` in the dataset):
+use, redistribution and modification, including commercial use, are permitted
+provided the source is given ("© swisstopo").
 
-Rebuild with `python tools/chenyx06/build_mesh.py`.
+Rebuild with `tools/chenyx06/build_mesh.py`; see `tools/chenyx06/README.md`.

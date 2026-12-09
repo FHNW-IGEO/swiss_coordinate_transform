@@ -86,15 +86,9 @@ def test_ln02_at_terrain_height(residuals, key):
 
 @pytest.mark.parametrize("key", ["lhn95_bessel", "bessel_lhn95"])
 def test_geoid_lhn95_bessel(residuals, key):
-    """Pure CHGeo2004 geoid grid, biquadratic interpolation as in REFRAME.
-
-    Residuals stem from REFRAME's grid lookup at LV03 instead of LV95
-    coordinates (see docs/validation.rst); isolated ~1 mm jumps occur where
-    the two lookups straddle a cell midline.
-    """
-    d = np.abs(residuals[key])
-    assert np.percentile(d, 99) < 0.3 * MM
-    assert d.max() < 2 * MM
+    """Pure CHGeo2004 geoid grid: same grid, biquadratic interpolation and
+    LV03 lookup position as REFRAME, hence exact (see docs/validation.rst)."""
+    assert np.abs(residuals[key]).max() < 0.001 * MM
 
 
 def test_gpsref_forward(residuals):

@@ -37,8 +37,9 @@ Overview
 public ``pyreframe`` API, so you can import either from the package root or from
 the sub-package directly. Frames and directions are chosen with enums; failures
 raise :class:`~swiss_coordinate_transform.pyreframe.ReframeError`. Internally,
-``pyreframe`` wraps cached :class:`pyproj.Transformer` objects built from
-swisstopo's official grids. See :doc:`architecture` for the full layout.
+``pyreframe`` uses swisstopo's official data bundled with the package (the
+CHENyx06 triangle mesh and the CHGeo2004 grids) and cached
+:class:`pyproj.Transformer` objects. See :doc:`architecture` for the full layout.
 
 **Intended use.** Convert coordinate between Swiss and
 global reference frames from Python — as a scriptable, batch-capable
@@ -60,7 +61,7 @@ single point or an ``(n, 3)`` array and return NumPy arrays.
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
    | :vertical:`Height`     | LN02 ↔ LHN95 / Ellipsoid (bundled CHGeo2004 **+ HTRANS** grid)     | RMS 11 mm, max 55 mm at terrain height     |
    |                        +--------------------------------------------------------------------+--------------------------------------------+
-   |                        | LHN95 ↔ Ellipsoid (Bessel 1841) (bundled CHGeo2004 geoid)          | max 1.13 mm                                |
+   |                        | LHN95 ↔ Ellipsoid (Bessel 1841) (bundled CHGeo2004 geoid)          | exact (max 0.0002 mm)                      |
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
    | :vertical:`3D`         | LV95 + Bessel 1841 height ↔ CHTRF95 / ETRS89 (3-parameter Helmert) | max 0.008 mm (exact)                       |
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
@@ -93,7 +94,7 @@ methodology: :doc:`validation`.
    )
    e, n, h = pts_out
    print(f"LV95: E={e:.3f}  N={n:.3f}  h={h:.3f}  inside={inside}")
-   # LV95: E=2601000.037  N=1197500.033  h=554.962  inside=True
+   # LV95: E=2601000.030  N=1197500.037  h=554.962  inside=True
    # (REFRAME: E=2601000.030  N=1197500.037  h=554.963)
 
 Continue with :doc:`getting_started` for a guided tour, or jump straight to the
@@ -111,6 +112,7 @@ Continue with :doc:`getting_started` for a guided tour, or jump straight to the
    :caption: User guide
 
    concepts
+   fineltra
    validation
    user_guide
    examples

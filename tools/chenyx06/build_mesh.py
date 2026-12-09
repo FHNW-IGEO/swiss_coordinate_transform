@@ -31,7 +31,14 @@ are permitted provided the source is given ("© swisstopo").
 
 Usage (from the repository root)::
 
+    # step 1: list of the mesh vertices in LV03, to be transformed with REFRAME
+    python tools/chenyx06/build_mesh.py --vertex-list
+    # step 2: transform chenyx06_vertices_lv03.csv with REFRAME (LV03 -> LV95)
+    #         and save the result as chenyx06_vertices_lv95.csv
+    # step 3: build the mesh
     python tools/chenyx06/build_mesh.py
+
+See ``tools/chenyx06/README.md`` for details.
 """
 
 from __future__ import annotations
@@ -126,15 +133,20 @@ def signed_area(p: np.ndarray, tri: np.ndarray) -> np.ndarray:
     return 0.5 * ((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]))
 
 
-def build() -> dict:
+def read_mesh() -> tuple:
+    """CHENyx06 triangles of the swisstopo dataset: (names, LV03 vertices, triangles).
+
+    Only triangles of type ``CHENyx06`` that have not been eliminated are used.
+    The attribute ``Nom`` ("A/B/C") lists the vertex names in reverse order of
+    the polygon ring, so the names are matched to the ring vertices reversed.
+    """
     folder = download()
     rows = read_dbf(folder / f"{SHAPE_STEM}.dbf")
     geoms = read_triangles(folder / f"{SHAPE_STEM}.shp")
     if len(rows) != len(geoms):
         raise ValueError("attribute and geometry counts differ")
-    lv95 = read_vertices(LV95_CSV)
 
-    index, names, c03, c95, tris = {}, [], [], [], []
+    index, names, c03, tris = {}, [], [], []
     for row, geom in zip(rows, geoms):
         if row["type"] != "CHENyx06" or row["JAHR_ELIM"] not in ("", "0"):
             continue
@@ -144,14 +156,33 @@ def build() -> dict:
                 index[name] = len(names)
                 names.append(name)
                 c03.append(p)
-                c95.append(lv95[name])
             elif c03[index[name]] != p:
                 raise ValueError(f"vertex {name} has inconsistent LV03 coordinates")
             tri.append(index[name])
         tris.append(tri)
+    return names, np.array(c03), np.array(tris, dtype=np.int32)
 
-    p03, p95 = np.array(c03), np.array(c95)
-    tri = np.array(tris, dtype=np.int32)
+
+def write_vertex_list(path: Path, height: float = 500.0) -> None:
+    """Write the CHENyx06 vertices as ``Name,E,N,H`` (LV03, no header) for REFRAME.
+
+    H is a dummy height: the REFRAME file tool requires one, and the
+    planimetric result does not depend on it.
+    """
+    names, p03, _ = read_mesh()
+    with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+        for name, (e, n) in zip(names, p03):
+            f.write(f"{name},{e:.3f},{n:.3f},{height:.3f}\n")
+    print(f"Wrote {len(names)} vertices to {path}")
+
+
+def build() -> dict:
+    names, p03, tri = read_mesh()
+    lv95 = read_vertices(LV95_CSV)
+    missing = [k for k in names if k not in lv95]
+    if missing:
+        raise ValueError(f"{len(missing)} vertices missing in {LV95_CSV.name}, e.g. {missing[:3]}")
+    p95 = np.array([lv95[k] for k in names])
     # counter-clockwise orientation in LV03
     a03 = signed_area(p03, tri)
     tri[a03 < 0] = tri[a03 < 0][:, [0, 2, 1]]
@@ -178,6 +209,9 @@ def build() -> dict:
 
 
 def main() -> None:
+    if "--vertex-list" in sys.argv[1:]:
+        write_vertex_list(LV03_CSV)
+        return
     mesh = build()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT, **mesh)
