@@ -4,8 +4,8 @@ swiss_coordinate_transform — Swiss geodetic coordinate transformations.
 Sub-packages
 ------------
 pyreframe
-    Pure-Python wrapper around PROJ/pyproj implementing swisstopo's REFRAME
-    algorithms (FINELTRA on the CHENyx06 mesh, CHGeo2004 geoid, Helmert GPSREF).
+    Pure-Python implementation of swisstopo's REFRAME transformations, built
+    on PROJ/pyproj and bundled swisstopo data (FINELTRA on the CHENyx06 mesh, CHGeo2004 geoid, Helmert GPSREF).
 kinematic_transform
     Placeholder for time-dependent (kinematic) 3D transformations based on the
     CHKM95 model.  Not yet implemented — exposes no public API.

@@ -44,7 +44,7 @@ Notes on service behaviour observed during the validation (2026-12):
   11669040, 6 cm away with ~11 cm distortion, form tiny triangles there. The
   package reproduces it with the default FINELTRA backend. Points within a few
   metres of the projection origin are excluded from the sample because the
-  PROJ grid option cannot resolve this.
+  NTv2 grid option cannot resolve this.
 * ``lv95towgs84`` / ``wgs84tolv95`` expect and return Bessel 1841 ellipsoidal
   heights on the LV95 side (not LHN95 heights).
 """
@@ -444,6 +444,57 @@ def compute_residuals(ref: Dict[str, np.ndarray], height_backend: str = "grid") 
     return r
 
 
+#: Backend combinations of :func:`backend_matrix`: (label, planimetry, height, interpolation)
+BACKEND_COMBINATIONS = [
+    ("fineltra + grid/biquadratic (default)", "fineltra", "grid", "biquadratic"),
+    ("fineltra + grid/bilinear", "fineltra", "grid", "bilinear"),
+    ("fineltra + grid/bicubic", "fineltra", "grid", "bicubic"),
+    ("fineltra + proj", "fineltra", "proj", None),
+    ("proj + grid/biquadratic", "proj", "grid", "biquadratic"),
+    ("proj + grid/bilinear", "proj", "grid", "bilinear"),
+    ("proj + grid/bicubic", "proj", "grid", "bicubic"),
+    ("proj + proj", "proj", "proj", None),
+]
+
+
+def backend_matrix(ref: Dict[str, np.ndarray]) -> Dict[str, Dict[str, np.ndarray]]:
+    """Residuals [m] of every backend combination (:data:`BACKEND_COMBINATIONS`).
+
+    Per combination: ``plan`` (LV95 -> LV03, 2D), ``ln02`` (LN02 -> LHN95),
+    ``ln02_bessel`` (LN02 -> Bessel), ``lhn95_bessel`` (LHN95 -> Bessel), all at
+    terrain height with LV95 input, and ``lv03_bessel``: LV03 + LHN95 ->
+    LV95 + Bessel in one call, where both backends act together (reference:
+    REFRAME's LV03 position of the point and ``bessel_from_lhn95``).
+    """
+    pts = np.column_stack([ref["E"], ref["N"], ref["H"]])
+    p03 = np.column_stack([ref["lv03_E"], ref["lv03_N"], ref["H"]])
+    out: Dict[str, Dict[str, np.ndarray]] = {}
+    for label, pla_b, h_b, interp in BACKEND_COMBINATIONS:
+        kw = dict(planimetry_backend=pla_b, height_backend=h_b, grid_interpolation=interp)
+        r: Dict[str, np.ndarray] = {}
+        lv03, _ = compute_reframe(pts, P.LV95, P.LV03_Military, A.LHN95, A.LHN95, **kw)
+        r["plan"] = np.hypot(lv03[:, 0] - ref["lv03_E"], lv03[:, 1] - ref["lv03_N"])
+        for key, a_in, a_out, col in (
+            ("ln02", A.LN02, A.LHN95, "lhn95_from_ln02"),
+            ("ln02_bessel", A.LN02, A.Ellipsoid, "bessel_from_ln02"),
+            ("lhn95_bessel", A.LHN95, A.Ellipsoid, "bessel_from_lhn95"),
+        ):
+            r[key] = np.abs(compute_reframe(pts, P.LV95, P.LV95, a_in, a_out, **kw)[0][:, 2] - ref[col])
+        comb, _ = compute_reframe(p03, P.LV03_Military, P.LV95, A.LHN95, A.Ellipsoid, **kw)
+        r["lv03_bessel_plan"] = np.hypot(comb[:, 0] - ref["E"], comb[:, 1] - ref["N"])
+        r["lv03_bessel"] = np.abs(comb[:, 2] - ref["bessel_from_lhn95"])
+        out[label] = r
+    return out
+
+
+def print_backend_matrix(matrix: Dict[str, Dict[str, np.ndarray]]) -> None:
+    keys = ["plan", "ln02", "ln02_bessel", "lhn95_bessel", "lv03_bessel_plan", "lv03_bessel"]
+    print(f"{'combination (RMS / max, mm)':40s}" + "".join(f"{k:>20s}" for k in keys))
+    for label, r in matrix.items():
+        cells = [f"{np.sqrt(np.mean(r[k] ** 2)) * 1e3:8.4f} /{r[k].max() * 1e3:8.4f}" for k in keys]
+        print(f"{label:40s}" + "".join(f"{c:>20s}" for c in cells))
+
+
 def htrans_gradient(ref: Dict[str, np.ndarray]) -> np.ndarray:
     """Height gradient of REFRAME's LN02 -> LHN95 correction [m/m] at each point."""
     return (ref["lhn95_from_ln02_dh"] - ref["lhn95_from_ln02"] - DH_GRADIENT) / DH_GRADIENT
@@ -553,8 +604,8 @@ def summarise(res: Dict[str, np.ndarray]) -> List[Stat]:
     labels = {
         "plan": "LV95 -> LV03 (horizontal, 2D)",
         "plan_inv": "LV03 -> LV95 (horizontal, 2D)",
-        "plan_proj": "LV95 -> LV03, PROJ grid option",
-        "plan_proj_inv": "LV03 -> LV95, PROJ grid option",
+        "plan_proj": "LV95 -> LV03, NTv2 grid option",
+        "plan_proj_inv": "LV03 -> LV95, NTv2 grid option",
         "ln02": "LN02 -> LHN95, terrain height",
         "ln02_inv": "LHN95 -> LN02, terrain height",
         "ln02_dh": "LN02 -> LHN95, terrain + 1000 m",
@@ -766,10 +817,10 @@ def make_figures(
     e, n = ref["E"], ref["N"]
     files: List[Path] = []
 
-    # Fig. 1 - horizontal residual vectors (LV95 -> LV03) of the PROJ grid option
+    # Fig. 1 - horizontal residual vectors (LV95 -> LV03) of the NTv2 grid option
     fig, ax = plt.subplots(figsize=(9, 6), constrained_layout=True)
     vector_map(ax, e, n, res["plan_proj_E"] * 1e3, res["plan_proj_N"] * 1e3, PLAN_BOUNDS,
-               f"Random sample (n = {len(e)}) — LV95 → LV03, PROJ grid option: horizontal residual vectors",
+               f"Random sample (n = {len(e)}) — LV95 → LV03, NTv2 grid option: horizontal residual vectors",
                bg)  # fmt: skip
     files.append(outdir / "planimetry_residual_vectors.png")
     fig.savefig(files[-1], dpi=dpi)
@@ -804,7 +855,7 @@ def make_figures(
     )  # fmt: skip
     big = res["plan_proj"] * 1e3 > 5
     ax.scatter(e[big], n[big], s=40, facecolors="none", edgecolors=SEQ_BLUE[4], linewidths=1.5, zorder=3,
-               label="random sample: points where the PROJ grid option deviates > 5 mm")  # fmt: skip
+               label="random sample: points where the NTv2 grid option deviates > 5 mm")  # fmt: skip
     _style(ax)
     ax.set_title("Curvature of the LV03/LV95 distortion field (CHENyx06, FINELTRA)", loc="left", fontsize=11, color=TEXT)
     cb = fig.colorbar(im, ax=ax, shrink=0.7, pad=0.01, ticks=[0, 1, 2, 3])
@@ -838,7 +889,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     help="use the 30 largest Swiss cities instead of the random sample")  # fmt: skip
     ap.add_argument("--htrans-nodes", type=int, default=0,
                     help="recover the HTRANS grid reference height at this many grid nodes (network)")  # fmt: skip
+    ap.add_argument("--backends", action="store_true",
+                    help="compare all planimetry/height backend combinations (offline)")  # fmt: skip
     args = ap.parse_args(argv)
+
+    if args.backends:
+        for path in (args.data or DEFAULT_DATA, CITY_DATA):
+            ref = load_reference(path)
+            print()
+            print(f"{path.name} ({len(ref['E'])} points)")
+            print_backend_matrix(backend_matrix(ref))
+        return
 
     if args.htrans_nodes:
         print(f"Recovering the HTRANS grid reference height at {args.htrans_nodes} nodes ...")
@@ -906,8 +967,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     print(f"\n{len(ref['E'])} points, height backend '{args.height_backend}'")
     print_summary(summarise(res))
     curv = distortion_curvature(ref["E"], ref["N"])
-    print(f"\nSpearman rho, PROJ-grid residual vs. distortion curvature: {spearman(curv, res['plan_proj']):.2f}")
-    print(f"Spearman rho, PROJ-grid residual vs. terrain height:       {spearman(ref['H'], res['plan_proj']):.2f}")
+    print(f"\nSpearman rho, NTv2-grid residual vs. distortion curvature: {spearman(curv, res['plan_proj']):.2f}")
+    print(f"Spearman rho, NTv2-grid residual vs. terrain height:       {spearman(ref['H'], res['plan_proj']):.2f}")
     print(f"Spearman rho, |LN02 residual| vs. terrain height:           {spearman(ref['H'], np.abs(res['ln02'])):.2f}")
     g = htrans_gradient(ref) * 1e3
     print(f"HTRANS height gradient (REFRAME): {g.min():.3f} ... {g.max():.3f} mm/m")

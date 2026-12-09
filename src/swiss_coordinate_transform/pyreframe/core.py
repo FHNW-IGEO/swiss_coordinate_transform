@@ -5,12 +5,13 @@ Agreement with the swisstopo REFRAME REST service (600 random points at
 terrain height; see the "Validation against REFRAME" documentation chapter):
 
 - Planimetry (LV03↔LV95): exact (FINELTRA on the bundled CHENyx06 triangle
-  mesh, ≤ 0.001 mm); the optional PROJ NTv2 grid backend deviates by
+  mesh, ≤ 0.001 mm); the optional backend with swisstopo's CHENyx06 NTv2
+  grid (via PROJ) deviates by
   median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
 - LN02 heights (↔ LHN95 / Ellipsoid): RMS 11 mm, max 55 mm at terrain height;
   grows by up to ~0.2 mm per metre away from the terrain (height-dependent
   HTRANS term frozen in the 2D grid)
-- LHN95 ↔ Ellipsoid: RMS 0.06 mm, max 1.1 mm (bundled CHGeo2004 grid)
+- LHN95 ↔ Ellipsoid: exact (bundled CHGeo2004 grid, max 0.0002 mm)
 - GPSREF (LV95↔CHTRF95): exact (Helmert pipeline, ≤ 0.01 mm)
 """
 
@@ -109,7 +110,7 @@ def compute_reframe(
         geoid through PROJ's grid files instead (downloaded from the PROJ
         CDN on first use).  Compared with the swisstopo REFRAME service at
         600 points at terrain height, the bundled grids are an order of
-        magnitude closer for LHN95 ↔ Ellipsoid (RMS 0.06 mm vs 0.8 mm),
+        reproduce LHN95 ↔ Ellipsoid exactly (max 0.0002 mm vs RMS 0.8 mm),
         while both backends agree similarly for LN02 paths (RMS 11 mm vs
         9 mm, maxima ~5.5 cm); see the "Validation against REFRAME" chapter
         of the documentation.
@@ -122,10 +123,11 @@ def compute_reframe(
     planimetry_backend : str
         ``"fineltra"`` (default) applies swisstopo's official FINELTRA
         transformation on the CHENyx06 triangle mesh bundled with this
-        package, reproducing REFRAME exactly.  ``"proj"`` uses PROJ's
-        CHENyx06 NTv2 grid instead (downloaded from the PROJ CDN on first
-        use), an approximation that deviates from REFRAME by up to ~5 cm
-        (95 % within 1 cm).  Only relevant for LV03 ↔ LV95.
+        package, reproducing REFRAME exactly.  ``"proj"`` uses swisstopo's
+        CHENyx06 NTv2 grid ``CHENyx06a.gsb`` through PROJ (as GeoTIFF from
+        the PROJ CDN, downloaded on first use) with bilinear interpolation,
+        an approximation that deviates from REFRAME by up to ~5 cm (95 %
+        within 1 cm).  Only relevant for LV03 ↔ LV95.
 
     Returns
     -------

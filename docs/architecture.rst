@@ -197,5 +197,6 @@ To measure the test coverage with ``pytest-cov``:
 
 ``--cov-report=html`` writes a browsable report to ``htmlcov/`` instead.
 
-The first run downloads the swisstopo grid files (~4 MB) from the PROJ CDN, so
-network access is required on a cold cache.
+The tests of the optional ``"proj"`` backends download swisstopo's grids from
+the PROJ CDN, so network access is required on a cold cache. All other tests,
+including the REFRAME reference test, run offline.

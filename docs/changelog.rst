@@ -13,9 +13,19 @@ Unreleased
   (``pyreframe/data/chenyx06/``, © swisstopo), and reproduces REFRAME exactly
   (< 10⁻⁶ mm at 630 reference points, previously up to 46 mm). New parameter
   ``planimetry_backend`` (``"fineltra"`` default, ``"proj"`` for the previous
-  PROJ NTv2 grid) on ``compute_reframe``, ``projected_to_global`` and
+  swisstopo CHENyx06 NTv2 grid via PROJ) on ``compute_reframe``, ``projected_to_global`` and
   ``global_to_projected``. All default transformations now work offline
   without any PROJ grid download. Build script: ``tools/chenyx06/build_mesh.py``.
+* **Exact LHN95 ↔ Ellipsoid** — the bundled geoid grids are now evaluated at
+  the point's LV03 position (LV95 input transformed with FINELTRA), as REFRAME
+  does. The residuals drop from max 1.13 mm to 0.0002 mm.
+* New documentation page :doc:`fineltra`: the FINELTRA interpolation, the
+  open data used and how the bundled mesh is rebuilt (``build_mesh.py
+  --vertex-list`` now writes the vertex list for REFRAME).
+* Documentation of all backend combinations (``planimetry_backend`` ×
+  ``height_backend`` × ``grid_interpolation``) with their agreement with
+  REFRAME (:ref:`validation-backends`); new option ``--backends`` of
+  ``validation/reframe_validation.py``.
 * The value at the projection origin, previously described as a peculiarity of
   the REFRAME service, is explained by two CHENyx06 vertices 6 cm apart and is
   reproduced by the new backend.

@@ -49,9 +49,12 @@ triangles of the **CHENyx06** dataset (program FINELTRA)
 interpolates linearly within each triangle. The package does the same: it
 bundles the CHENyx06 triangle mesh published by swisstopo
 :cite:p:`swisstopo_chenyx06_mesh` (11 882 triangles, 5944 vertices) and
-reproduces REFRAME exactly. As an option (``planimetry_backend="proj"``), the
-regular 30″ NTv2 resampling of the same model distributed with PROJ
-:cite:p:`projdata_ch_swisstopo` can be used instead; it agrees with REFRAME to
+reproduces REFRAME exactly; see :doc:`fineltra` for the method, the data and
+how the mesh is built. As an option (``planimetry_backend="proj"``),
+swisstopo's official grid version of the same model can be used instead: the
+NTv2 file ``CHENyx06a.gsb`` with a 30″ spacing, which PROJ distributes
+unchanged in content as GeoTIFF :cite:p:`projdata_ch_swisstopo` and
+interpolates bilinearly. It agrees with REFRAME to
 9.5 mm for 95 % of the territory, with isolated differences of up to 46 mm
 where the distortion field is strongly curved (see
 :ref:`validation-planimetry`).
@@ -293,33 +296,69 @@ combined geoid + HTRANS surface; a file without it is the pure geoid.
 Backends and validated accuracy
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Two height backends are available via the ``height_backend`` argument of
-:func:`~swiss_coordinate_transform.pyreframe.compute_reframe`:
+:func:`~swiss_coordinate_transform.pyreframe.compute_reframe` (and the
+combined callables
+:func:`~swiss_coordinate_transform.pyreframe.projected_to_global` /
+:func:`~swiss_coordinate_transform.pyreframe.global_to_projected`) offer two
+independent backend choices:
 
-* ``"grid"`` (default) — interpolates the bundled swisstopo ESRI ASCII grids
-  directly; works fully offline.
-* ``"proj"`` — uses PROJ's CDN-downloaded TIFF resamplings of the same data
-  via a compound CRS.
+* ``planimetry_backend`` (LV03 ↔ LV95)
 
-Both were compared with the swisstopo REFRAME REST service at 600 random
-points on Swiss territory at terrain height (:ref:`validation`):
+  * ``"fineltra"`` (default) — FINELTRA on the CHENyx06 triangle mesh bundled
+    with the package; exact, works offline.
+  * ``"proj"`` — swisstopo's official CHENyx06 NTv2 grid (``CHENyx06a.gsb``, 30″ ≈ 0.6 km × 0.9 km), read through PROJ with bilinear
+    interpolation; downloaded from the PROJ CDN on first use.
 
-.. list-table:: Absolute height residuals (package − REFRAME) in mm (RMS / maximum).
+* ``height_backend`` (LN02 / LHN95 / Ellipsoid)
+
+  * ``"grid"`` (default) — interpolates the bundled swisstopo ESRI ASCII grids
+    directly, with ``grid_interpolation`` ``"biquadratic"`` (default),
+    ``"bilinear"`` or ``"bicubic"``; works offline.
+  * ``"proj"`` — uses PROJ's CDN-downloaded TIFF resamplings of the same data
+    via a compound CRS.
+
+All combinations were compared with the swisstopo REFRAME REST service at 600
+random points on Swiss territory at terrain height
+(:ref:`validation-backends`):
+
+.. list-table:: Residuals (package − REFRAME), RMS / maximum in mm.
    :header-rows: 1
-   :widths: 40 30 30
+   :widths: 34 22 22 22
 
-   * - Height conversion
-     - ``"grid"`` backend
-     - ``"proj"`` backend
-   * - LN02 ↔ LHN95
+   * - Backend
+     - LV03 ↔ LV95
+     - LN02 ↔ LHN95 / Ellipsoid
+     - LHN95 ↔ Ellipsoid
+   * - ``planimetry_backend="fineltra"`` (default)
+     - 0.00 / 0.00
+     - —
+     - —
+   * - ``planimetry_backend="proj"``
+     - 5.2 / 46
+     - —
+     - —
+   * - ``height_backend="grid"``, biquadratic (default)
+     - —
      - 11 / 55
-     - 8.8 / 53
-   * - LN02 ↔ Ellipsoid
-     - 11 / 55
+     - 0.00 / 0.0002
+   * - ``height_backend="grid"``, bilinear
+     - —
+     - 11 / 67
+     - 0.87 / 4.3
+   * - ``height_backend="grid"``, bicubic
+     - —
+     - 9.9 / 58
+     - 0.18 / 1.1
+   * - ``height_backend="proj"``
+     - —
      - 8.9 / 53
-   * - LHN95 ↔ Ellipsoid
-     - 0.06 / 1.13
-     - 0.81 / 4.62
+     - 0.81 / 4.6
+
+Because the planimetric backend affects only the horizontal and the height
+backend only the vertical residual, any combination has the accuracy of its
+two rows. The defaults are the only combination that reproduces REFRAME
+exactly in planimetry and for LHN95 ↔ Ellipsoid; no combination is exact for
+LN02 (see :ref:`ln02-height-dependence`).
 
 Grid interpolation methods
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -386,7 +425,7 @@ Accuracy summary
      - Agreement with REFRAME
      - Accuracy of the official model
    * - LV03 ↔ LV95 planimetry
-     - exact (FINELTRA, < 10⁻⁶ mm); PROJ grid option: P95 9.5 mm, max 46 mm
+     - exact (FINELTRA, < 10⁻⁶ mm); NTv2 grid option: P95 9.5 mm, max 46 mm
      - ±3 cm on average :cite:p:`swisstopo_localframes`
    * - LN02 ↔ LHN95 / Ellipsoid
      - RMS 11 mm, max 55 mm at terrain height; see
@@ -394,13 +433,13 @@ Accuracy summary
      - a few mm to 1 cm along the levelling lines, up to 10–20 cm elsewhere
        :cite:p:`schlatter2005htrans,willi2022hoehensystem`
    * - LHN95 ↔ Ellipsoid
-     - max 1.13 mm
+     - exact (max 0.0002 mm)
      - CHGeo2004: 1–3 cm :cite:p:`swisstopo_geoid`
    * - LV95 ↔ CHTRF95 (GPSREF)
      - max 0.008 mm (exact)
      - exact translation :cite:p:`swisstopo_transformations3d`
 
 The causes of the differences — the frozen height term of HTRANS and, for the
-PROJ grid option, grid versus triangle-wise interpolation of CHENyx06 — are
+NTv2 grid option, grid versus triangle-wise interpolation of CHENyx06 — are
 analysed in
 :ref:`validation`.
