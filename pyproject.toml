@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "swiss_coordinate_transform"
 version = "0.1.0"
-description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal) via pyproj/PROJ"
+description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal), reproducing swisstopo REFRAME"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -58,7 +58,7 @@ where = ["src"]
 include = ["swiss_coordinate_transform*"]
 
 [tool.setuptools.package-data]
-"swiss_coordinate_transform.pyreframe" = ["py.typed", "data/geoid/*.agr", "data/geoid/README.md", "data/chenyx06/*.npz", "data/chenyx06/README.md"]
+"swiss_coordinate_transform.pyreframe" = ["py.typed", "data/geoid/*.agr", "data/geoid/README.md", "data/chenyx06/*.npz", "data/chenyx06/README.md", "data/htrans/*.npz", "data/htrans/README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

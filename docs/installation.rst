@@ -42,6 +42,8 @@ The Swiss transformations rely on swisstopo's official grid files:
   — **bundled with the package** as ESRI ASCII grids and used by the default
   ``height_backend="grid"``. Height conversions therefore need **no
   download** and work fully offline.
+* **HTRANS coefficient grids** for LN02 ↔ LHN95 (height-dependent, derived
+  from REFRAME results, :doc:`htrans`) — **bundled with the package**.
 * **CHENyx06 triangle mesh** (FINELTRA) for LV03 ↔ LV95 planimetry —
   **bundled with the package** and used by the default
   ``planimetry_backend="fineltra"``.

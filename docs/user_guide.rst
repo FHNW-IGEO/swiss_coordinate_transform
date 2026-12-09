@@ -80,11 +80,13 @@ Convert heights while leaving the plane frame unchanged
 
 Supported altimetric conversions:
 
-* ``LN02`` ↔ ``LHN95`` — via the CHGeo2004 geoid **+ HTRANS** surface (the
-  LN02 side) and the pure CHGeo2004 geoid (the LHN95 side).
-* ``LN02`` / ``LHN95`` ↔ ``Ellipsoid`` (Bessel 1841) — undulation lookup in
-  the corresponding CHGeo2004 grid (plus the Helmert pipeline for the
-  ``"proj"`` backend's two-step route).
+* ``LN02`` ↔ ``LHN95`` — height-dependent **HTRANS** correction
+  :math:`a + b\,H`, from the bundled coefficient grids (:doc:`htrans`).
+* ``LHN95`` ↔ ``Ellipsoid`` (Bessel 1841) — undulation lookup in the pure
+  CHGeo2004 grid.
+* ``LN02`` ↔ ``Ellipsoid`` — HTRANS and the CHGeo2004 geoid chained (with
+  ``ln02_method="combined"`` or the ``"proj"`` backend: swisstopo's combined
+  geoid + HTRANS grid).
 * identity (``alt_in == alt_out``) — height returned unchanged.
 
 .. important::
@@ -133,10 +135,37 @@ Both choices can be changed per call:
        grid_interpolation="biquadratic", # or "bilinear" / "bicubic"
    )
 
+LN02 heights
+~~~~~~~~~~~~
+
+LN02 ↔ LHN95 reproduces REFRAME exactly with the default
+``ln02_method="htrans"``. Two options change this behaviour (also on the
+combined callables):
+
+.. code-block:: python
+
+   pts_out, _ = sct.compute_reframe(
+       [2601000.03, 1197500.04, 555.0],
+       sct.PlanimetricFrame.LV95, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LHN95, sct.AltimetricFrame.LN02,
+       ln02_inverse="exact",     # default: "reframe"
+       ln02_method="htrans",     # or "combined" (2D grid, RMS 11 mm)
+   )
+
+* ``ln02_inverse="reframe"`` (default) computes LHN95 → LN02 with REFRAME's
+  formula. It is not the exact inverse: a round trip LN02 → LHN95 → LN02 is
+  off by up to ~0.1 mm. ``"exact"`` closes the round trip, but then differs
+  from REFRAME by the same amount.
+* ``ln02_method="combined"`` uses swisstopo's 2D grid of geoid + HTRANS
+  instead. It ignores the height dependence of HTRANS (RMS 11 mm at terrain
+  height, up to 24 cm 1000 m above the terrain).
+
+Details: :doc:`htrans`.
+
 The CHGeo2004 undulation itself is available through
 :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`. Accuracy
-figures for both backends and the LN02 height-dependence caveat are
-documented in :ref:`height-accuracy`.
+figures for both backends and the LN02 options are documented in
+:ref:`height-accuracy`.
 
 Combined plane + height
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -285,7 +314,7 @@ run in compiled code over the whole array at once.
 Performance and caching
 -----------------------
 
-The underlying :class:`pyproj.Transformer` objects are relatively expensive to
+The underlying :class:`pyproj.transformer.Transformer` objects are relatively expensive to
 construct, so the package builds and **caches** them with
 :func:`functools.lru_cache`, keyed by the frame combination:
 
@@ -329,7 +358,7 @@ Invalid input *shapes* (and an unknown ``height_backend`` or
 
 Points outside the bundled geoid grid extent do not raise — the default
 ``"grid"`` backend returns **NaN** for their heights; check your results with
-:func:`numpy.isnan` when processing data near or beyond the Swiss border.
+:data:`numpy.isnan` when processing data near or beyond the Swiss border.
 
 With the default backends no transformation depends on a download. Only the
 optional ``"proj"`` backends fetch grids from the PROJ CDN; wrap such calls in
