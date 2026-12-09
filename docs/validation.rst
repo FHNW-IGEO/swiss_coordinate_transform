@@ -1,0 +1,489 @@
+.. _validation:
+
+Validation against REFRAME
+==========================
+
+This chapter quantifies how closely :mod:`swiss_coordinate_transform.pyreframe`
+reproduces swisstopo's authoritative implementation of the Swiss reference-frame
+transformations, identifies the causes of the remaining differences, and places
+them in the context of the accuracy of the underlying geodetic models. All
+results can be reproduced with the material in the ``validation/`` directory of
+the repository (see :ref:`validation-reproduce`).
+
+.. note::
+
+   The residuals reported here measure the **agreement with REFRAME**, not the
+   accuracy with respect to physical reality. The official transformations
+   themselves are approximations whose model uncertainties (Section
+   :ref:`validation-context`) are, with one exception, considerably larger than
+   the residuals of this package.
+
+Reference and method
+--------------------
+
+Reference implementation
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The reference is the swisstopo REFRAME REST service
+:cite:p:`swisstopo_reframe_rest`, which implements FINELTRA with the CHENyx06
+triangulation for LV03 ↔ LV95, the HTRANS program for LN02 ↔ LHN95, the
+CHGeo2004 geoid for orthometric ↔ ellipsoidal heights and the GPSREF Helmert
+translation for LV95 ↔ CHTRS95/ETRS89. :numref:`tab-methods` contrasts the
+methods with those used by the package.
+
+.. _tab-methods:
+
+.. list-table:: Interpolation methods of REFRAME and of the package.
+   :header-rows: 1
+   :widths: 22 39 39
+
+   * - Transformation
+     - REFRAME
+     - Package
+   * - LV03 ↔ LV95
+     - FINELTRA: affine (linear) interpolation within the triangles of the
+       CHENyx06 triangulation
+     - CHENyx06 resampled to a regular 30″ NTv2 grid (≈ 0.6 km × 0.9 km),
+       bilinear interpolation (PROJ) :cite:p:`projdata_ch_swisstopo`
+   * - LN02 ↔ LHN95
+     - HTRANS: three 1 km grids, biquadratic interpolation, height term
+       evaluated with the input height :cite:p:`schlatter2005htrans`
+     - CHGeo2004 + HTRANS combined into one 2D 1 km grid
+       (``chgeo2004_htrans_LV95.agr``), biquadratic interpolation
+   * - LHN95 ↔ Bessel
+     - CHGeo2004, 1 km grid, biquadratic interpolation
+     - identical grid (``chgeo2004_LV95.agr``) and interpolation
+   * - LV95 ↔ ETRS89
+     - 3-parameter Helmert translation
+     - identical Helmert translation (explicit PROJ pipeline)
+
+Sample
+~~~~~~
+
+600 points were drawn uniformly at random (seed 42) within Swiss national
+territory as defined by swissBOUNDARIES3D, lakes included. Each point was
+assigned the terrain height of the swisstopo height service
+(223–3524 m), which serves as input height for all height
+transformations. This choice is deliberate: the HTRANS correction depends on
+height (Section :ref:`validation-ln02`), and practical applications mostly
+concern points at or near the terrain surface.
+
+For every point the service was queried for ``lv95tolv03``, ``lv03tolv95``,
+``lhn95toln02``, ``ln02tolhn95`` (at terrain height and at terrain + 1000 m),
+``lhn95tobessel``, ``besseltolhn95``, ``ln02tobessel``, ``lv95towgs84`` and
+``wgs84tolv95``. Residuals are defined as **package − REFRAME**; statistics are
+computed on their absolute values (horizontal: 2D norm).
+
+A second, smaller data set covers the inhabited areas: the 30 largest Swiss
+municipalities by permanent resident population (Swiss Federal Statistical
+Office, 31 December 2025). Each city is represented by the position of its
+settlement name in the swisstopo landscape model (gazetteer of the
+geo.admin.ch search service), at terrain height (227–992 m), and was queried
+for the same transformations (Section :ref:`validation-cities`).
+
+Service behaviour
+~~~~~~~~~~~~~~~~~
+
+Three properties of the REST service were observed and accounted for:
+
+* Under concurrent load (six parallel requests) the service occasionally
+  returned results belonging to other requests (errors of several kilometres).
+  All requests were therefore issued sequentially, and each response was
+  accepted only if a repeated request returned an identical result.
+* ``lv95tolv03`` maps the input 2 600 000 / 1 200 000 exactly onto
+  600 000 / 200 000, whereas inputs 1 m away follow the smooth CHENyx06 field,
+  which differs by ≈ 8 cm at that location. Points within 10 m of the
+  projection origin were excluded.
+* ``lv95towgs84`` and ``wgs84tolv95`` expect and return **Bessel ellipsoidal
+  heights** on the LV95 side, not LHN95 heights.
+
+Results
+-------
+
+:numref:`tab-results` summarises the residuals. The PROJ backend column refers to
+``height_backend="proj"`` (PROJ CDN TIFF grids); the planimetric and GPSREF
+transformations do not depend on the height backend.
+
+.. _tab-results:
+
+.. list-table:: Absolute residuals (package − REFRAME) in millimetres (n = 600, heights at terrain level unless stated otherwise).
+   :header-rows: 2
+   :widths: 34 11 11 11 11 11 11
+
+   * - Transformation
+     - ``grid`` backend (default)
+     -
+     -
+     -
+     - ``proj`` backend
+     -
+   * -
+     - RMS [mm]
+     - median [mm]
+     - P95 [mm]
+     - max [mm]
+     - RMS [mm]
+     - max [mm]
+   * - LV95 → LV03 (horizontal)
+     - 5.2
+     - 0.45
+     - 9.5
+     - 46
+     - =
+     - =
+   * - LV03 → LV95 (horizontal)
+     - 5.2
+     - 0.45
+     - 9.5
+     - 46
+     - =
+     - =
+   * - LN02 → LHN95
+     - 11
+     - 3.3
+     - 25
+     - 55
+     - 8.8
+     - 53
+   * - LHN95 → LN02
+     - 11
+     - 3.3
+     - 25
+     - 55
+     - 8.8
+     - 53
+   * - LN02 → Bessel ellipsoidal
+     - 11
+     - 3.3
+     - 25
+     - 55
+     - 8.9
+     - 53
+   * - LN02 → LHN95, terrain + 1000 m
+     - 133
+     - 126
+     - 192
+     - 237
+     - 134
+     - 236
+   * - LHN95 → Bessel ellipsoidal
+     - 0.06
+     - 0.01
+     - 0.06
+     - 1.1
+     - 0.81
+     - 4.6
+   * - Bessel ellipsoidal → LHN95
+     - 0.06
+     - 0.01
+     - 0.06
+     - 1.1
+     - 0.81
+     - 4.6
+   * - LV95 + Bessel → ETRS89 (height)
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
+     - =
+     - =
+   * - ETRS89 → LV95 + Bessel (3D)
+     - 0.01
+     - 0.01
+     - 0.01
+     - 0.01
+     - =
+     - =
+
+The two height backends perform differently: for the pure geoid (LHN95 ↔
+Bessel) the bundled grid agrees with REFRAME an order of magnitude more closely
+than the PROJ TIFF grids (RMS 0.06 mm versus 0.81 mm), whereas for LN02
+conversions the PROJ route agrees slightly better on average (RMS 8.8 mm versus
+11 mm) at a similar maximum. For both backends the LN02 residuals are dominated
+by the height dependence discussed in :ref:`validation-ln02`.
+
+The spatial distribution of the horizontal and the LN02 residuals is shown in
+:numref:`fig-plan-vectors` and :numref:`fig-ln02-map`. Both figures use four
+classes; grey marks agreement with REFRAME (below 2 mm horizontally, below
+5 mm in height).
+
+.. _fig-plan-vectors:
+
+.. figure:: _static/validation/planimetry_residual_vectors.png
+   :width: 100%
+   :alt: Map of Switzerland with horizontal residual vectors
+
+   Horizontal residual vectors (package − REFRAME) of LV95 → LV03 at 600
+   random points, exaggerated by a factor of 1.5 × 10⁶ (arrow at bottom left:
+   10 mm); colour: residual class, grey below 2 mm. Larger residuals are drawn
+   on top. Relief © swisstopo.
+
+The vectors show no systematic direction: the mean residual vector is
+0.1 mm, compared with an RMS of 5.2 mm, and the directions of the 166
+residuals above 2 mm are consistent with a uniform distribution (Rayleigh
+test, mean resultant length 0.06, p ≈ 0.5). The differences are therefore
+local interpolation effects, not a shift or rotation between the two
+implementations.
+
+.. _fig-ln02-map:
+
+.. figure:: _static/validation/ln02_residual_map.png
+   :width: 100%
+   :alt: Map of Switzerland with sample points coloured by LN02 height residual
+
+   Absolute height residual of LN02 → LHN95 at terrain height; grey: below
+   5 mm. Relief © swisstopo.
+
+Discussion
+----------
+
+.. _validation-planimetry:
+
+Planimetry: triangle-wise versus grid interpolation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The horizontal residuals are small for the majority of points
+(median 0.45 mm, 95th percentile 9.5 mm) but reach
+46 mm at isolated locations. They originate from the different
+interpolation of the same distortion field: REFRAME interpolates linearly
+within the triangles of the CHENyx06 triangulation, whose nodes are the
+fundamental points of the national and cadastral control networks, while the
+NTv2 grid samples the field at a fixed spacing of 30″ and interpolates
+bilinearly. Within each triangle the FINELTRA field is exactly linear; its
+gradient changes only across the triangle edges. Both methods therefore
+coincide wherever the gradient changes little from one triangle to the next,
+and diverge near edges across which it changes abruptly, because a grid with a
+spacing of 0.6–0.9 km cannot represent such a kink and smooths it out. :cite:t:`projdata_ch_swisstopo` characterise the
+difference between the grid and the finite-element transformation as "below
+several millimeters", which holds for the bulk of the sample but not for these
+isolated maxima.
+
+This interpretation is supported by the data (:numref:`fig-curvature`). The residual correlates with the curvature of
+the distortion field, quantified by the norm of its Laplacian :math:`|\nabla^2 \mathbf{d}|`
+(Spearman ρ = 0.60), but not with terrain height
+(ρ = -0.05); the 95th percentile is about 9 mm in every altitude band
+below 2500 m. Evaluated on a 1 km raster, the curvature map
+(:numref:`fig-curvature`) makes the edges of the CHENyx06 triangles visible:
+small triangles on the Central Plateau, where the control networks are dense,
+and large triangles in the Alps. The largest residuals are spatially clustered
+rather than tied to altitude—five of the eight residuals above 20 mm lie in
+central Valais between Sion and Visp, at altitudes between 480 m and 2900 m.
+
+.. _fig-curvature:
+
+.. figure:: _static/validation/distortion_curvature_map.png
+   :width: 100%
+   :alt: Map of the curvature of the LV03/LV95 distortion field
+
+   Curvature :math:`|\nabla^2 \mathbf{d}|` of the LV03/LV95 distortion field, evaluated from the
+   CHENyx06 grid on a 1 km raster (finite differences, 1 km step). Circles:
+   points with a horizontal residual above 5 mm. Relief © swisstopo.
+
+.. _validation-ln02:
+
+LN02 heights: the height-dependent HTRANS term
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+HTRANS separates the difference between LHN95 orthometric heights and LN02
+usage heights into a position-dependent part (LN02 minus normal heights) and a
+height-dependent part (normal minus orthometric heights). The latter is
+modelled by the product of the point height and the Bouguer anomaly, plus a
+residual surface :cite:p:`schlatter2005htrans,willi2022hoehensystem`:
+
+.. math::
+
+   H_\mathrm{LHN95} - H_\mathrm{LN02}
+   = f_\mathrm{LN02-Norm}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H + f_\mathrm{Rest}(y, x)
+
+The REFRAME service evaluates this expression with the actual input height:
+across the sample, the correction changes linearly with :math:`H` at a rate of
+-0.02 to 0.20 mm/m (estimated from the queries at terrain height and
+1000 m above). A 2D grid, by contrast, can only store the correction for one
+height per node. According to :cite:t:`schlatter2005htrans`, the combined
+correction surface distributed by swisstopo was computed "with a height model
+(1 km raster)", and the authors state that this simplified treatment of the
+height dependence degrades the accuracy "in the Jura, the Prealps and the high
+mountains in places to up to 10 cm", whereas it is nearly unchanged on the
+Central Plateau.
+
+The reference height of the grid can be recovered from REFRAME: at a grid node
+the grid value :math:`D_\mathrm{grid}` must equal :math:`a + b H_\mathrm{ref}`,
+where :math:`a` and :math:`b` follow from REFRAME queries at two heights. For
+45 nodes with a sufficiently large gradient,
+:math:`H_\mathrm{ref}` agrees with today's terrain height **at the node** to
+−7 ± 15 m (mean ± standard deviation), but with
+the **mean** terrain height of the surrounding 1 km cell only to
+−8 ± 51 m. REFRAME's correction is linear in
+:math:`H` to within 0.001 mm. The grid was therefore evaluated at
+point heights of an elevation model sampled at the nodes; the systematic offset
+of several metres and the scatter of ≈ 15 m are consistent with an elevation model older and
+coarser than today's swissALTI3D, plausibly DHM25, which was also used for
+CHGeo2004 :cite:p:`willi2022hoehensystem`. The data do not identify the model
+uniquely.
+
+Consequently, the LN02 residual of a point is approximately the HTRANS gradient
+times the difference between its height and the height surface implied by the
+grid nodes. This explains the growth of the residuals with terrain height and
+roughness (Spearman ρ = 0.60 with terrain height; RMS 3.3 mm
+below 800 m versus 17 mm above 2500 m) and the much larger
+residuals for points away from the ground: at terrain + 1000 m the RMS is
+133 mm and the maximum 237 mm. The measured maximum at terrain
+height (55 mm) lies within the bound of up to 10 cm stated by
+:cite:t:`schlatter2005htrans`. Reproducing REFRAME exactly at arbitrary heights
+would require the three individual HTRANS grids, which are not publicly
+distributed.
+
+Geoid and GPSREF
+~~~~~~~~~~~~~~~~
+
+LHN95 ↔ Bessel conversions use the same CHGeo2004 grid values and the same
+biquadratic interpolation as REFRAME (HTRANS also interpolates its grids
+biquadratically :cite:p:`schlatter2005htrans`). The residuals are below
+0.11 mm for 99 % of the points, with a single outlier of
+1.13 mm. A profile across that point shows the origin of both:
+REFRAME evaluates the grid at the point's **LV03** coordinates (shifted by the
+false-origin offset), whereas the package evaluates the identically valued
+``chgeo2004_LV95.agr`` at the **LV95** coordinates. The lookup positions
+therefore differ by the local CHENyx06 distortion (up to 1.6 m). Multiplied by
+the geoid gradient, this yields the small systematic residuals. In addition,
+the biquadratic method selects its 3 × 3 stencil around the nearest node and is
+discontinuous along the cell midlines (here by 1.1 mm); in the narrow strip
+between REFRAME's and the package's midline—0.69 m wide at the outlier—the two
+use different stencils. Evaluating the bundled grid at LV03 coordinates would
+remove these residuals; at their present size they are irrelevant in practice.
+The GPSREF Helmert translation is reproduced to numerical precision
+(≤ 0.008 mm).
+
+.. _validation-cities:
+
+Inhabited areas: the 30 largest cities
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:numref:`fig-cities` shows the residuals at the 30 largest cities. They confirm
+both explanations above:
+
+* **LN02 heights** agree closely in the inhabited areas: RMS 1.9 mm and a
+  maximum of 7.3 mm (Sion), compared with an RMS of 11 mm for the random
+  sample. The cities lie at moderate heights in smooth terrain, where the
+  actual height is close to the height surface through the grid nodes.
+* **Planimetry** does not improve: median 1.0 mm, 95th percentile 15 mm and a
+  maximum of 22 mm (Lancy), slightly more than in the random sample. The
+  horizontal residual depends on the CHENyx06 triangulation, not on
+  settlement. Its triangles are smallest where the control networks are
+  densest, i.e. around the cities, so the distortion field bends more often
+  over short distances (median curvature 18 mm/km² at the cities versus
+  13 mm/km² in the random sample; Spearman ρ = 0.71 between residual and
+  curvature at the cities). The largest residuals occur in the Geneva area
+  (Lancy, Vernier), in Sion and in Neuchâtel.
+
+All residuals at the cities remain well below the average accuracy of
+CHENyx06 itself (±3 cm, :numref:`tab-context`).
+
+.. _fig-cities:
+
+.. figure:: _static/validation/cities_residual_map.png
+   :width: 100%
+   :alt: Two maps of Switzerland with the 30 largest cities coloured by residual
+
+   Residuals (package − REFRAME) at the 30 largest Swiss cities: (a) horizontal
+   residual of LV95 → LV03, (b) absolute height residual of LN02 → LHN95 at
+   terrain height; grey: below 2 mm (a) and below 5 mm (b). Relief ©
+   swisstopo.
+
+.. _validation-context:
+
+Comparison with the accuracy of the official models
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:numref:`tab-context` relates the residuals to the accuracies that swisstopo
+states for the transformations themselves.
+
+.. _tab-context:
+
+.. list-table:: Package residuals versus stated accuracy of the official models.
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - Transformation
+     - Stated accuracy of the official model
+     - Package − REFRAME (this study)
+   * - LV03 ↔ LV95
+     - ±3 cm on average :cite:p:`swisstopo_localframes`; a few cm on the
+       Central Plateau, below 1 dm in the Alps
+       :cite:p:`swisstopo_transformations3d`
+     - P95 9.5 mm, max 46 mm
+   * - LN02 ↔ LHN95
+     - ±1 mm at the 1430 support points, a few mm to 1 cm along the levelling
+       lines; up to ±15 cm against existing LN02 heights in the Alps owing to
+       LN02 distortions :cite:p:`schlatter2005htrans`; deviations of up to
+       10–20 cm away from the lines :cite:p:`willi2022hoehensystem`
+     - RMS 11 mm, max 55 mm at terrain height; grid limited
+       to "up to 10 cm" by design :cite:p:`schlatter2005htrans`
+   * - LHN95 ↔ ellipsoid
+     - CHGeo2004: 1–3 cm :cite:p:`swisstopo_geoid`
+     - max 1.13 mm
+   * - LV95 ↔ ETRS89
+     - exact translation :cite:p:`swisstopo_transformations3d`
+     - max 0.008 mm
+
+For LV03 ↔ LV95, LHN95 ↔ ellipsoid and GPSREF, the package residuals are one to
+several orders of magnitude below the model uncertainty and are negligible in
+practice. For LN02 at terrain height they are of the same order as the
+uncertainty of HTRANS along the levelling lines but remain well below the
+distortions of LN02 itself; for points far above or below the terrain, users
+requiring REFRAME-identical LN02 heights should use REFRAME directly.
+
+Conclusions
+-----------
+
+* LV95 ↔ ETRS89 is reproduced to numerical precision; LHN95 ↔ Bessel to better
+  than 0.11 mm for 99 % of the points (maximum 1.13 mm).
+* LV03 ↔ LV95 agrees to better than 9.5 mm for 95 % of the points;
+  isolated differences of up to 46 mm arise from grid versus
+  triangle-wise interpolation of CHENyx06 near triangle edges with an abrupt
+  change of the distortion gradient, independent of altitude.
+* LN02 conversions agree to ≈ 1 cm (RMS) at terrain height, with maxima of a
+  few centimetres in rugged terrain, because the 2D grid freezes the
+  height-dependent HTRANS term at node heights of a 1 km elevation model.
+  Away from the terrain the discrepancy grows by up to ≈ 0.2 mm per metre.
+* At the 30 largest cities LN02 conversions agree to 7.3 mm at most
+  (RMS 1.9 mm). Planimetry agrees to 22 mm at most; it is not better than
+  elsewhere, because the CHENyx06 triangles are smallest around the cities.
+
+.. _validation-reproduce:
+
+Reproducibility
+---------------
+
+The ``validation/`` directory contains
+
+* ``reframe_validation.py`` — sampling, REFRAME client, residual computation,
+  explanatory variables and figures (command-line interface and importable
+  module);
+* ``reframe_validation.ipynb`` — an interactive notebook walking through the
+  analysis, including a cell to compare any point of your choice;
+* ``data/reframe_reference_n600_seed42.csv`` and
+  ``data/reframe_reference_cities30.csv`` — the REFRAME reference values used
+  in this chapter (random sample and the 30 largest cities).
+
+.. code-block:: bash
+
+   pip install -e ".[validation]"
+
+   # Offline: statistics and figures from the stored reference data
+   python validation/reframe_validation.py --figures docs/_static/validation
+
+   # Online: new sample from the REFRAME service (~3 s per point)
+   python validation/reframe_validation.py --collect --n 600 --seed 42
+
+   # The 30 largest cities: offline from the stored data, --collect to re-query
+   python validation/reframe_validation.py --cities --figures docs/_static/validation
+
+   # Online: recover the reference height of the HTRANS grid
+   python validation/reframe_validation.py --htrans-nodes 45
+
+The regression test ``tests/test_reframe_reference.py`` recomputes all
+transformations against the stored reference values and checks the bounds of
+:numref:`tab-results`; it runs offline as part of the normal test suite.
+
+Cited works are listed in :doc:`references`.

@@ -66,10 +66,10 @@ A possible call shape (subject to change) might look like:
 .. code-block:: python
 
    # Illustrative only — not yet implemented.
-   from swiss_coordinate_transform import kinematic_transform as kt
+   import swiss_coordinate_transform as sct
 
    # Propagate an ETRS89 coordinate from its observation epoch to 1993.0
-   pts_1993 = kt.propagate_epoch(
+   pts_1993 = sct.kinematic_transform.propagate_epoch(
        pts, epoch_in=2024.5, epoch_out=1993.0,
    )
 
@@ -100,7 +100,7 @@ callable API:
 
 .. code-block:: python
 
-   from swiss_coordinate_transform import kinematic_transform
-   print(kinematic_transform.__all__)   # []
+   import swiss_coordinate_transform as sct
+   print(sct.kinematic_transform.__all__)   # []
 
 See :doc:`api/kinematic_transform` for the (currently empty) module reference.

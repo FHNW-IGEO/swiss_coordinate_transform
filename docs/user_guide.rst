@@ -48,24 +48,16 @@ All examples on this page use these imports:
 
 .. code-block:: python
 
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe,
-       compute_gpsref,
-       projected_to_global,
-       global_to_projected,
-       PlanimetricFrame,
-       AltimetricFrame,
-       ProjectionChange,
-   )
+   import swiss_coordinate_transform as sct
 
 .. code-block:: python
 
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        [601000.0, 197500.0, 0.0],
-       pla_in=PlanimetricFrame.LV03_Military,
-       pla_out=PlanimetricFrame.LV95,
-       alt_in=AltimetricFrame.LN02,
-       alt_out=AltimetricFrame.LN02,   # height untouched
+       pla_in=sct.PlanimetricFrame.LV03_Military,
+       pla_out=sct.PlanimetricFrame.LV95,
+       alt_in=sct.AltimetricFrame.LN02,
+       alt_out=sct.AltimetricFrame.LN02,   # height untouched
    )
 
 Any pair of ``LV03_Military``, ``LV95`` and ``LV03_Civil`` is supported, in
@@ -80,10 +72,10 @@ Convert heights while leaving the plane frame unchanged
 .. code-block:: python
 
    # LN02 → LHN95 at a fixed LV95 position
-   pts_out, _ = compute_reframe(
+   pts_out, _ = sct.compute_reframe(
        [2601000.03, 1197500.04, 555.0],
-       PlanimetricFrame.LV95, PlanimetricFrame.LV95,
-       AltimetricFrame.LN02,  AltimetricFrame.LHN95,
+       sct.PlanimetricFrame.LV95, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,  sct.AltimetricFrame.LHN95,
    )
 
 Supported altimetric conversions:
@@ -112,10 +104,10 @@ Both choices can be changed per call:
 
 .. code-block:: python
 
-   pts_out, _ = compute_reframe(
+   pts_out, _ = sct.compute_reframe(
        [2601000.03, 1197500.04, 555.0],
-       PlanimetricFrame.LV95, PlanimetricFrame.LV95,
-       AltimetricFrame.LN02,  AltimetricFrame.LHN95,
+       sct.PlanimetricFrame.LV95, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,  sct.AltimetricFrame.LHN95,
        height_backend="grid",            # or "proj" (PROJ CDN grids)
        grid_interpolation="biquadratic", # or "bilinear" / "bicubic"
    )
@@ -134,10 +126,10 @@ conversion:
 
 .. code-block:: python
 
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        [601000.0, 197500.0, 555.0],
-       PlanimetricFrame.LV03_Military, PlanimetricFrame.LV95,
-       AltimetricFrame.LN02,           AltimetricFrame.LHN95,
+       sct.PlanimetricFrame.LV03_Military, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,           sct.AltimetricFrame.LHN95,
    )
 
 GPSREF: LV95 ↔ CHTRF95 / ETRS89
@@ -164,11 +156,11 @@ GPSREF: LV95 ↔ CHTRF95 / ETRS89
 .. code-block:: python
 
    # Forward and back (round-trip recovers the input to sub-mm)
-   geo = compute_gpsref(
+   geo = sct.compute_gpsref(
        [2601000.03, 1197500.037, 554.335],
-       ProjectionChange.LV95ToCHTRF95Geographic,
+       sct.ProjectionChange.LV95ToCHTRF95Geographic,
    )
-   lv95 = compute_gpsref(geo, ProjectionChange.CHTRF95GeographicToLV95)
+   lv95 = sct.compute_gpsref(geo, sct.ProjectionChange.CHTRF95GeographicToLV95)
 
 Chaining the two functions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -179,13 +171,13 @@ longitude/latitude, chain the functions through a Bessel ellipsoidal height:
 .. code-block:: python
 
    # LHN95 orthometric → Bessel ellipsoidal → CHTRF95 geographic
-   pts_bessel, _ = compute_reframe(
+   pts_bessel, _ = sct.compute_reframe(
        [2601000.03, 1197500.04, 554.962],
-       PlanimetricFrame.LV95, PlanimetricFrame.LV95,
-       AltimetricFrame.LHN95, AltimetricFrame.Ellipsoid,
+       sct.PlanimetricFrame.LV95, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LHN95, sct.AltimetricFrame.Ellipsoid,
    )
-   lon, lat, h = compute_gpsref(
-       pts_bessel, ProjectionChange.LV95ToCHTRF95Geographic
+   lon, lat, h = sct.compute_gpsref(
+       pts_bessel, sct.ProjectionChange.LV95ToCHTRF95Geographic
    )
 
 One-call conversion: ``projected_to_global`` / ``global_to_projected``
@@ -202,16 +194,16 @@ and ``compute_gpsref`` — in one call:
 .. code-block:: python
 
    # LV03 Military + LN02 → CHTRF95 / ETRS89 geographic, in one call
-   lv03_ln02_to_chtrf95_geographic = projected_to_global(
-       PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
-       ProjectionChange.LV95ToCHTRF95Geographic,
+   lv03_ln02_to_chtrf95_geographic = sct.projected_to_global(
+       sct.PlanimetricFrame.LV03_Military, sct.AltimetricFrame.LN02,
+       sct.ProjectionChange.LV95ToCHTRF95Geographic,
    )
    lon, lat, h = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
 
    # ...and back
-   chtrf95_geographic_to_lv03_ln02 = global_to_projected(
-       PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
-       ProjectionChange.CHTRF95GeographicToLV95,
+   chtrf95_geographic_to_lv03_ln02 = sct.global_to_projected(
+       sct.PlanimetricFrame.LV03_Military, sct.AltimetricFrame.LN02,
+       sct.ProjectionChange.CHTRF95GeographicToLV95,
    )
    e, n, h_ln02 = chtrf95_geographic_to_lv03_ln02([lon, lat, h])
 
@@ -238,9 +230,9 @@ forward them to the internal ``compute_reframe`` step:
 
 .. code-block:: python
 
-   lv95_lhn95_to_chtrf95_geographic = projected_to_global(
-       PlanimetricFrame.LV95, AltimetricFrame.LHN95,
-       ProjectionChange.LV95ToCHTRF95Geographic,
+   lv95_lhn95_to_chtrf95_geographic = sct.projected_to_global(
+       sct.PlanimetricFrame.LV95, sct.AltimetricFrame.LHN95,
+       sct.ProjectionChange.LV95ToCHTRF95Geographic,
        height_backend="grid", grid_interpolation="bicubic",
    )
 
@@ -259,10 +251,10 @@ call:
    import numpy as np
 
    pts_in = np.column_stack([eastings, northings, heights])  # shape (n, 3)
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        pts_in,
-       PlanimetricFrame.LV03_Military, PlanimetricFrame.LV95,
-       AltimetricFrame.LN02,           AltimetricFrame.LHN95,
+       sct.PlanimetricFrame.LV03_Military, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,           sct.AltimetricFrame.LHN95,
    )
    # pts_out.shape == (n, 3); inside.shape == (n,)
 
@@ -305,10 +297,10 @@ Invalid input *shapes* (and an unknown ``height_backend``) raise
 
 .. code-block:: python
 
-   compute_reframe(
+   sct.compute_reframe(
        [601000.0, 197500.0],   # only 2 values → ValueError
-       PlanimetricFrame.LV03_Military, PlanimetricFrame.LV95,
-       AltimetricFrame.LN02, AltimetricFrame.LN02,
+       sct.PlanimetricFrame.LV03_Military, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02, sct.AltimetricFrame.LN02,
    )
 
 Points outside the bundled geoid grid extent do not raise — the default

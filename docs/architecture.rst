@@ -27,8 +27,10 @@ Module layout
 
 The top-level :mod:`swiss_coordinate_transform` package is a thin shell: it re-exports
 the public names from :mod:`swiss_coordinate_transform.pyreframe`, so
-``from swiss_coordinate_transform.pyreframe import compute_reframe`` and
-``from swiss_coordinate_transform import compute_reframe`` both work.
+``import swiss_coordinate_transform as sct`` followed by ``sct.compute_reframe(...)``
+(the convention used throughout this documentation),
+``from swiss_coordinate_transform import compute_reframe`` and
+``from swiss_coordinate_transform.pyreframe import compute_reframe`` all work.
 
 Public vs. internal
 -------------------
@@ -178,6 +180,14 @@ Run them with:
 
    pip install -e ".[dev]"
    pytest
+
+To measure the test coverage with ``pytest-cov``:
+
+.. code-block:: bash
+
+   pytest --cov=swiss_coordinate_transform --cov-report=term-missing
+
+``--cov-report=html`` writes a browsable report to ``htmlcov/`` instead.
 
 The first run downloads the swisstopo grid files (~4 MB) from the PROJ CDN, so
 network access is required on a cold cache.

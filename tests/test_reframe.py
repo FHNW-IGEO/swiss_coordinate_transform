@@ -2,9 +2,12 @@
 Tests for compute_reframe using golden values from the developer manual §6.4
 and the swisstopo REST API.
 
-Tolerances reflect PROJ's NTv2/geoid grid vs. exact FINELTRA triangulation:
-  - planimetry: ≤ 2 cm
-  - height:     ≤ 2 cm
+The golden points lie in regions where the NTv2 grid and the FINELTRA
+triangulation agree closely, so a tolerance of 2 cm (planimetry and height) is
+ample here. The systematic, territory-wide comparison with REFRAME — including
+the locally larger differences of up to ~5 cm (planimetry) and ~5.5 cm (LN02
+heights) — is covered by ``test_reframe_reference.py`` and documented in
+``docs/validation.rst``.
 """
 
 import numpy as np
