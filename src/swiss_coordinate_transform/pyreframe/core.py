@@ -4,12 +4,14 @@ Core coordinate-transformation functions mirroring the REFRAME DLL API.
 Agreement with the swisstopo REFRAME REST service (600 random points at
 terrain height; see the "Validation against REFRAME" documentation chapter):
 
-- Planimetry (LV03↔LV95): median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
-  (PROJ NTv2 grid, bilinear, vs. FINELTRA triangle-wise interpolation)
+- Planimetry (LV03↔LV95): exact (FINELTRA on the bundled CHENyx06 triangle
+  mesh, ≤ 0.001 mm); the optional backend with swisstopo's CHENyx06 NTv2
+  grid (via PROJ) deviates by
+  median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
 - LN02 heights (↔ LHN95 / Ellipsoid): RMS 11 mm, max 55 mm at terrain height;
   grows by up to ~0.2 mm per metre away from the terrain (height-dependent
   HTRANS term frozen in the 2D grid)
-- LHN95 ↔ Ellipsoid: RMS 0.06 mm, max 1.1 mm (bundled CHGeo2004 grid)
+- LHN95 ↔ Ellipsoid: exact (bundled CHGeo2004 grid, max 0.0002 mm)
 - GPSREF (LV95↔CHTRF95): exact (Helmert pipeline, ≤ 0.01 mm)
 """
 
@@ -34,6 +36,8 @@ from ._transformers import (
 # compute_reframe
 # ---------------------------------------------------------------------------
 
+_LV03 = (PlanimetricFrame.LV03_Military, PlanimetricFrame.LV03_Civil)
+
 # False-origin offsets relative to LV03_Military, used for the REFRAME
 # constant-shift fallback outside the TLM perimeter.  The shift between any
 # two frames is the difference of their offsets.
@@ -44,6 +48,34 @@ _FALSE_ORIGIN = {
 }
 
 
+def _planimetry(
+    e: np.ndarray,
+    n: np.ndarray,
+    pla_in: PlanimetricFrame,
+    pla_out: PlanimetricFrame,
+    backend: str,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Planimetric transformation without the perimeter fallback.
+
+    Returns NaN where the selected backend cannot evaluate a point.
+    """
+    if backend == "proj":
+        e_out, n_out = transform_points(horizontal_transformer(pla_in, pla_out), e, n)
+        return np.asarray(e_out, dtype=float), np.asarray(n_out, dtype=float)
+
+    # FINELTRA.  LV03 military <-> civil differ by a constant false origin.
+    o_in, o_out = _FALSE_ORIGIN[pla_in], _FALSE_ORIGIN[pla_out]
+    if pla_in in _LV03 and pla_out in _LV03:
+        return e + (o_out[0] - o_in[0]), n + (o_out[1] - o_in[1])
+    from ._fineltra import lv03_to_lv95, lv95_to_lv03
+
+    if pla_in in _LV03:  # -> LV95
+        e_out, n_out, _ = lv03_to_lv95(e - o_in[0], n - o_in[1])
+        return e_out, n_out
+    e_out, n_out, _ = lv95_to_lv03(e, n)
+    return e_out + o_out[0], n_out + o_out[1]
+
+
 def compute_reframe(
     points: Union[np.ndarray, list],
     pla_in: PlanimetricFrame,
@@ -52,6 +84,7 @@ def compute_reframe(
     alt_out: AltimetricFrame,
     height_backend: str = "grid",
     grid_interpolation: Optional[str] = None,
+    planimetry_backend: str = "fineltra",
 ) -> Tuple[np.ndarray, Union[bool, np.ndarray]]:
     """Transform Swiss plane coordinates and/or heights between reference frames.
 
@@ -77,17 +110,24 @@ def compute_reframe(
         geoid through PROJ's grid files instead (downloaded from the PROJ
         CDN on first use).  Compared with the swisstopo REFRAME service at
         600 points at terrain height, the bundled grids are an order of
-        magnitude closer for LHN95 ↔ Ellipsoid (RMS 0.06 mm vs 0.8 mm),
+        reproduce LHN95 ↔ Ellipsoid exactly (max 0.0002 mm vs RMS 0.8 mm),
         while both backends agree similarly for LN02 paths (RMS 11 mm vs
         9 mm, maxima ~5.5 cm); see the "Validation against REFRAME" chapter
-        of the documentation.  Note that the planimetric LV03 ↔ LV95 step
-        always uses the PROJ CHENyx06 grid.
+        of the documentation.
     grid_interpolation : str, optional
         Interpolation method for the ``"grid"`` backend: ``"bilinear"``,
         ``"biquadratic"`` or ``"bicubic"``.  Defaults to
         :data:`~swiss_coordinate_transform.pyreframe._geoid.DEFAULT_INTERPOLATION`
         (``"biquadratic"``, which reproduces the swisstopo REFRAME
         interpolation to ~0.001 mm).  Ignored for ``height_backend="proj"``.
+    planimetry_backend : str
+        ``"fineltra"`` (default) applies swisstopo's official FINELTRA
+        transformation on the CHENyx06 triangle mesh bundled with this
+        package, reproducing REFRAME exactly.  ``"proj"`` uses swisstopo's
+        CHENyx06 NTv2 grid ``CHENyx06a.gsb`` through PROJ (as GeoTIFF from
+        the PROJ CDN, downloaded on first use) with bilinear interpolation,
+        an approximation that deviates from REFRAME by up to ~5 cm (95 %
+        within 1 cm).  Only relevant for LV03 ↔ LV95.
 
     Returns
     -------
@@ -95,7 +135,7 @@ def compute_reframe(
         Transformed ``[east, north, height]`` rows in metres.
         Shape matches the input: 2-D for 2-D input, 1-D for 1-D input.
     inside_perimeter : numpy.ndarray of bool, shape (n_points,), or bool
-        ``True`` where the CHENyx06 grid interpolation was applied (point is
+        ``True`` where the CHENyx06 transformation was applied (point is
         within the official Swiss TLM perimeter).  ``False`` where a constant
         false-origin shift (±2'000'000 / ±1'000'000 m between LV03 and LV95)
         was used instead.  Height *conversions* (``alt_in != alt_out``) for
@@ -107,12 +147,18 @@ def compute_reframe(
         If ``alt_in`` or ``alt_out`` is ``CHGeo98`` (no grid available), or if
         a required grid file cannot be located.
     ValueError
-        If *points* does not have shape ``(n, 3)`` or ``(3,)``, or if
-        *height_backend* is neither ``"proj"`` nor ``"grid"``.
+        If *points* does not have shape ``(n, 3)`` or ``(3,)``, if
+        *height_backend* is neither ``"proj"`` nor ``"grid"``, or if
+        *planimetry_backend* is neither ``"fineltra"`` nor ``"proj"``.
     """
     if height_backend not in ("proj", "grid"):
         raise ValueError(
             f"height_backend must be 'proj' or 'grid'; got {height_backend!r}"
+        )
+    if planimetry_backend not in ("fineltra", "proj"):
+        raise ValueError(
+            "planimetry_backend must be 'fineltra' or 'proj'; "
+            f"got {planimetry_backend!r}"
         )
     if alt_in == AltimetricFrame.CHGeo98 or alt_out == AltimetricFrame.CHGeo98:
         raise ReframeError(
@@ -136,13 +182,10 @@ def compute_reframe(
 
     # --- planimetric ---
     if pla_in != pla_out:
-        t_pla = horizontal_transformer(pla_in, pla_out)
-        e_out, n_out = transform_points(t_pla, e, n)
-        e_out = np.asarray(e_out, dtype=float)
-        n_out = np.asarray(n_out, dtype=float)
+        e_out, n_out = _planimetry(e, n, pla_in, pla_out, planimetry_backend)
         # REFRAME fallback: outside the TLM perimeter (or wherever the
-        # CHENyx06 grid could not be evaluated) apply the constant
-        # false-origin shift instead of grid interpolation.
+        # CHENyx06 transformation could not be evaluated) apply the
+        # constant false-origin shift.
         de = _FALSE_ORIGIN[pla_out][0] - _FALSE_ORIGIN[pla_in][0]
         dn = _FALSE_ORIGIN[pla_out][1] - _FALSE_ORIGIN[pla_in][1]
         fallback = (
@@ -170,7 +213,9 @@ def compute_reframe(
             method=grid_interpolation or DEFAULT_INTERPOLATION,
         )
     else:
-        h_out = _transform_height(e_out, n_out, h, pla_out, alt_in, alt_out)
+        h_out = _transform_height(
+            e_out, n_out, h, pla_out, alt_in, alt_out, planimetry_backend
+        )
 
     pts_out = np.column_stack([e_out, n_out, h_out])
     if squeeze:
@@ -185,6 +230,7 @@ def _transform_height(
     pla: PlanimetricFrame,
     alt_in: AltimetricFrame,
     alt_out: AltimetricFrame,
+    planimetry_backend: str = "fineltra",
 ) -> np.ndarray:
     """Apply the altimetric part of a :func:`compute_reframe` transformation.
 
@@ -216,6 +262,9 @@ def _transform_height(
         Source altimetric frame.
     alt_out : AltimetricFrame
         Target altimetric frame.
+    planimetry_backend : str
+        Backend for the LV03 → LV95 step needed when *pla* is an LV03 frame
+        and the input height is ellipsoidal (see :func:`compute_reframe`).
 
     Returns
     -------
@@ -257,11 +306,9 @@ def _transform_height(
 
         # gpsref_transformer expects LV95 coordinates; convert from LV03 if needed.
         if pla != PlanimetricFrame.LV95:
-            e_lv95, n_lv95 = transform_points(
-                horizontal_transformer(pla, PlanimetricFrame.LV95), e, n
+            e_lv95, n_lv95 = _planimetry(
+                e, n, pla, PlanimetricFrame.LV95, planimetry_backend
             )
-            e_lv95 = np.asarray(e_lv95, dtype=float)
-            n_lv95 = np.asarray(n_lv95, dtype=float)
         else:
             e_lv95, n_lv95 = e, n
 
@@ -450,6 +497,7 @@ def projected_to_global(
     transformation: ProjectionChange = ProjectionChange.LV95ToCHTRF95Geographic,
     height_backend: str = "grid",
     grid_interpolation: Optional[str] = None,
+    planimetry_backend: str = "fineltra",
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
     """Build a callable converting Swiss projected coordinates to CHTRF95.
 
@@ -472,6 +520,9 @@ def projected_to_global(
         Interpolation method for the ``"grid"`` backend (``"bilinear"``,
         ``"biquadratic"`` or ``"bicubic"``); passed to
         :func:`compute_reframe`.  Defaults to ``"biquadratic"``.
+    planimetry_backend : str
+        LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
+        ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
 
     Returns
     -------
@@ -503,6 +554,7 @@ def projected_to_global(
         alt_out=AltimetricFrame.Ellipsoid,
         height_backend=height_backend,
         grid_interpolation=grid_interpolation,
+        planimetry_backend=planimetry_backend,
     )
     to_global = partial(compute_gpsref, transformation=transformation)
 
@@ -526,6 +578,7 @@ def global_to_projected(
     transformation: ProjectionChange = ProjectionChange.CHTRF95GeographicToLV95,
     height_backend: str = "grid",
     grid_interpolation: Optional[str] = None,
+    planimetry_backend: str = "fineltra",
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
     """Build a callable converting CHTRF95 coordinates to Swiss projected.
 
@@ -548,6 +601,9 @@ def global_to_projected(
         Interpolation method for the ``"grid"`` backend (``"bilinear"``,
         ``"biquadratic"`` or ``"bicubic"``); passed to
         :func:`compute_reframe`.  Defaults to ``"biquadratic"``.
+    planimetry_backend : str
+        LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
+        ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
 
     Returns
     -------
@@ -580,6 +636,7 @@ def global_to_projected(
         alt_out=alt_out,
         height_backend=height_backend,
         grid_interpolation=grid_interpolation,
+        planimetry_backend=planimetry_backend,
     )
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:

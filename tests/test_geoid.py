@@ -173,7 +173,7 @@ class TestGridBackendVsProj:
         with pytest.raises(ValueError):
             compute_reframe(
                 POINTS[0], PLA.LV95, PLA.LV95, ALT.LN02, ALT.LHN95,
-                height_backend="fineltra",
+                height_backend="bogus",
             )
 
     def test_outside_grid_gives_nan_height(self):

@@ -3,7 +3,9 @@ Cached pyproj.Transformer factory.
 
 Key design decisions:
 
-- Planimetric (LV03↔LV95): TransformerGroup picking the grid-based CHENyx06 NTv2 op.
+- Planimetric (LV03↔LV95), optional ``planimetry_backend="proj"`` only:
+  TransformerGroup picking the grid-based CHENyx06 NTv2 op. The default
+  backend is the exact FINELTRA implementation in ``_fineltra.py``.
 - Height (LN02↔LHN95): CompoundCRS (projected + vertical) — required to give PROJ
   the horizontal context for the vgridshift grid lookup. Direct 1D vertical CRS
   transformations do not work because PROJ cannot propagate the grid-lookup position.

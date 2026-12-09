@@ -94,6 +94,27 @@ Supported altimetric conversions:
    ``Ellipsoid`` means **Bessel 1841** ellipsoidal height — see
    :doc:`concepts`.
 
+Planimetry backend
+~~~~~~~~~~~~~~~~~~
+
+By default LV03 ↔ LV95 uses **FINELTRA** on the CHENyx06 triangle mesh bundled
+with the package (``planimetry_backend="fineltra"``), which reproduces
+swisstopo's REFRAME exactly. swisstopo's official grid version of CHENyx06
+(NTv2 file ``CHENyx06a.gsb``, read through PROJ) can be selected instead:
+
+.. code-block:: python
+
+   pts_out, _ = sct.compute_reframe(
+       [601000.0, 197500.0, 555.0],
+       sct.PlanimetricFrame.LV03_Military, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,  sct.AltimetricFrame.LN02,
+       planimetry_backend="proj",        # default: "fineltra"
+   )
+
+The grid deviates from REFRAME by up to 46 mm (95 % within 9.5 mm) and is
+downloaded from the PROJ CDN on first use. The accuracy of all backend
+combinations is listed in :ref:`validation-backends`.
+
 Height backends and interpolation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -268,15 +289,17 @@ The underlying :class:`pyproj.Transformer` objects are relatively expensive to
 construct, so the package builds and **caches** them with
 :func:`functools.lru_cache`, keyed by the frame combination:
 
-* ``horizontal_transformer(pla_in, pla_out)`` — planimetric operations.
+* ``horizontal_transformer(pla_in, pla_out)`` — planimetric operations of
+  the optional ``planimetry_backend="proj"``.
 * ``height_transformer(pla_in, alt_in, alt_out)`` — geoid height conversions
   (``"proj"`` backend).
 * ``gpsref_transformer(from_lv95, geographic)`` — Helmert pipelines.
 
-The bundled geoid grids of the default ``"grid"`` backend are likewise parsed
-once and cached. The first call for a given frame combination pays the
-construction cost (and may trigger a grid download for the planimetric step or
-the ``"proj"`` backend); subsequent calls reuse the cache. For best
+The bundled geoid grids of the default ``"grid"`` backend and the CHENyx06
+triangle mesh (with its spatial index) of the default ``"fineltra"`` backend
+are likewise loaded once and cached. The first call for a given frame
+combination pays the construction cost (and may trigger a grid download for
+the optional ``"proj"`` backends); subsequent calls reuse the cache. For best
 throughput, group your work by frame combination and use large batches.
 
 Error handling
@@ -292,7 +315,8 @@ All package-specific failures raise
 * a required grid file cannot be located (e.g. the ``"proj"`` height backend
   offline with an empty PROJ cache, or an unknown interpolation method).
 
-Invalid input *shapes* (and an unknown ``height_backend``) raise
+Invalid input *shapes* (and an unknown ``height_backend`` or
+``planimetry_backend``) raise
 :class:`ValueError` instead:
 
 .. code-block:: python
@@ -307,6 +331,6 @@ Points outside the bundled geoid grid extent do not raise — the default
 ``"grid"`` backend returns **NaN** for their heights; check your results with
 :func:`numpy.isnan` when processing data near or beyond the Swiss border.
 
-With the default backend only the planimetric LV03 ↔ LV95 step depends on a
-PROJ CDN download; wrap such calls in ``try`` / ``except ReframeError`` when
-the CDN may be unreachable.
+With the default backends no transformation depends on a download. Only the
+optional ``"proj"`` backends fetch grids from the PROJ CDN; wrap such calls in
+``try`` / ``except ReframeError`` when the CDN may be unreachable.

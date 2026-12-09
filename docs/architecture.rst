@@ -52,6 +52,9 @@ Public vs. internal
 
 * ``_transformers`` — builds and caches the PROJ transformers.
 * ``_perimeter`` — the TLM bounding-box check.
+* ``_fineltra`` — loads the bundled CHENyx06 triangle mesh and implements the
+  default ``"fineltra"`` planimetry backend (point location and barycentric
+  interpolation).
 * ``_geoid`` — reads the bundled CHGeo2004 / HTRANS grids and implements the
   default ``"grid"`` height backend with selectable interpolation.
 
@@ -66,8 +69,13 @@ How a ``compute_reframe`` call flows
      ├─ inside_tlm(e, n, pla_in)            ── _perimeter.py
      │
      ├─ planimetric step (if pla_in != pla_out)
-     │     transform_points(horizontal_transformer(pla_in, pla_out), e, n)
-     │                                       ── _transformers.py (CHENyx06 NTv2)
+     │     planimetry_backend="fineltra" (default)
+     │        → _fineltra.lv03_to_lv95 / lv95_to_lv03: locate the CHENyx06
+     │          triangle, interpolate the vertex coordinates (exact REFRAME)
+     │     planimetry_backend="proj"
+     │        → horizontal_transformer(pla_in, pla_out) ── _transformers.py
+     │          (CHENyx06 NTv2 grid)
+     │     outside the TLM perimeter: constant false-origin shift
      │
      └─ altimetric step
            │
@@ -189,5 +197,6 @@ To measure the test coverage with ``pytest-cov``:
 
 ``--cov-report=html`` writes a browsable report to ``htmlcov/`` instead.
 
-The first run downloads the swisstopo grid files (~4 MB) from the PROJ CDN, so
-network access is required on a cold cache.
+The tests of the optional ``"proj"`` backends download swisstopo's grids from
+the PROJ CDN, so network access is required on a cold cache. All other tests,
+including the REFRAME reference test, run offline.

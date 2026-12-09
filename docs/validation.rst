@@ -43,8 +43,12 @@ methods with those used by the package.
    * - LV03 ↔ LV95
      - FINELTRA: affine (linear) interpolation within the triangles of the
        CHENyx06 triangulation
-     - CHENyx06 resampled to a regular 30″ NTv2 grid (≈ 0.6 km × 0.9 km),
-       bilinear interpolation (PROJ) :cite:p:`projdata_ch_swisstopo`
+     - identical: FINELTRA on the CHENyx06 triangle mesh, bundled with the
+       package :cite:p:`swisstopo_chenyx06_mesh` (default); optionally
+       swisstopo's CHENyx06 NTv2 grid ``CHENyx06a.gsb`` (30″ ≈
+       0.6 km × 0.9 km), bilinear interpolation (read through PROJ,
+       ``planimetry_backend="proj"``)
+       :cite:p:`projdata_ch_swisstopo`
    * - LN02 ↔ LHN95
      - HTRANS: three 1 km grids, biquadratic interpolation, height term
        evaluated with the input height :cite:p:`schlatter2005htrans`
@@ -52,7 +56,8 @@ methods with those used by the package.
        (``chgeo2004_htrans_LV95.agr``), biquadratic interpolation
    * - LHN95 ↔ Bessel
      - CHGeo2004, 1 km grid, biquadratic interpolation
-     - identical grid (``chgeo2004_LV95.agr``) and interpolation
+     - identical grid (``chgeo2004_LV95.agr``), interpolation and lookup
+       position (LV03 coordinates)
    * - LV95 ↔ ETRS89
      - 3-parameter Helmert translation
      - identical Helmert translation (explicit PROJ pipeline)
@@ -91,18 +96,23 @@ Three properties of the REST service were observed and accounted for:
   All requests were therefore issued sequentially, and each response was
   accepted only if a repeated request returned an identical result.
 * ``lv95tolv03`` maps the input 2 600 000 / 1 200 000 exactly onto
-  600 000 / 200 000, whereas inputs 1 m away follow the smooth CHENyx06 field,
-  which differs by ≈ 8 cm at that location. Points within 10 m of the
-  projection origin were excluded.
+  600 000 / 200 000, whereas inputs 1 m away are shifted by a further ≈ 11 cm.
+  This is not a quirk of the service but part of the CHENyx06 mesh: the
+  projection origin is a vertex without distortion (11667410), and a second
+  vertex only 6 cm away (11669040) carries the regional distortion of ≈ 11 cm,
+  so the two are joined by tiny triangles. The FINELTRA backend of the package
+  reproduces this exactly; the PROJ grid cannot. Points within 10 m of the
+  projection origin were excluded from the sample.
 * ``lv95towgs84`` and ``wgs84tolv95`` expect and return **Bessel ellipsoidal
   heights** on the LV95 side, not LHN95 heights.
 
 Results
 -------
 
-:numref:`tab-results` summarises the residuals. The PROJ backend column refers to
-``height_backend="proj"`` (PROJ CDN TIFF grids); the planimetric and GPSREF
-transformations do not depend on the height backend.
+:numref:`tab-results` summarises the residuals. The PROJ backend columns refer to
+``height_backend="proj"`` (PROJ CDN TIFF grids) for heights and to
+``planimetry_backend="proj"`` (swisstopo's CHENyx06 NTv2 grid via PROJ) for planimetry; GPSREF
+does not depend on either backend.
 
 .. _tab-results:
 
@@ -111,7 +121,7 @@ transformations do not depend on the height backend.
    :widths: 34 11 11 11 11 11 11
 
    * - Transformation
-     - ``grid`` backend (default)
+     - default backends (FINELTRA, ``grid``)
      -
      -
      -
@@ -125,19 +135,19 @@ transformations do not depend on the height backend.
      - RMS [mm]
      - max [mm]
    * - LV95 → LV03 (horizontal)
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
      - 5.2
-     - 0.45
-     - 9.5
      - 46
-     - =
-     - =
    * - LV03 → LV95 (horizontal)
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
      - 5.2
-     - 0.45
-     - 9.5
      - 46
-     - =
-     - =
    * - LN02 → LHN95
      - 11
      - 3.3
@@ -162,22 +172,22 @@ transformations do not depend on the height backend.
    * - LN02 → LHN95, terrain + 1000 m
      - 133
      - 126
-     - 192
-     - 237
+     - 193
+     - 236
      - 134
      - 236
    * - LHN95 → Bessel ellipsoidal
-     - 0.06
-     - 0.01
-     - 0.06
-     - 1.1
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
      - 0.81
      - 4.6
    * - Bessel ellipsoidal → LHN95
-     - 0.06
-     - 0.01
-     - 0.06
-     - 1.1
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
      - 0.81
      - 4.6
    * - LV95 + Bessel → ETRS89 (height)
@@ -195,17 +205,119 @@ transformations do not depend on the height backend.
      - =
      - =
 
+With the default FINELTRA backend the planimetric transformation reproduces
+REFRAME exactly (all residuals below 10⁻⁶ mm, i.e. rounding of the floating-point
+arithmetic), in both directions. The remaining planimetric differences in this
+chapter concern only the optional NTv2 grid backend
+(Section :ref:`validation-planimetry`).
+
 The two height backends perform differently: for the pure geoid (LHN95 ↔
-Bessel) the bundled grid agrees with REFRAME an order of magnitude more closely
-than the PROJ TIFF grids (RMS 0.06 mm versus 0.81 mm), whereas for LN02
+Bessel) the bundled grid reproduces REFRAME exactly (maximum 0.0002 mm),
+while the PROJ TIFF grids deviate by an RMS of 0.81 mm, whereas for LN02
 conversions the PROJ route agrees slightly better on average (RMS 8.8 mm versus
 11 mm) at a similar maximum. For both backends the LN02 residuals are dominated
 by the height dependence discussed in :ref:`validation-ln02`.
 
-The spatial distribution of the horizontal and the LN02 residuals is shown in
-:numref:`fig-plan-vectors` and :numref:`fig-ln02-map`. Both figures use four
-classes; grey marks agreement with REFRAME (below 2 mm horizontally, below
-5 mm in height).
+.. _validation-backends:
+
+Backend combinations
+~~~~~~~~~~~~~~~~~~~~
+
+The planimetric backend (``planimetry_backend``: ``"fineltra"`` or
+``"proj"``) and the height backend (``height_backend``: ``"grid"`` with one of
+three ``grid_interpolation`` methods, or ``"proj"``) can be combined freely.
+:numref:`tab-backends` lists all eight combinations.
+
+.. _tab-backends:
+
+.. list-table:: Residuals (package − REFRAME) of all backend combinations, RMS / maximum in mm (n = 600, terrain height). Planimetry: LV95 → LV03; heights with LV95 input.
+   :header-rows: 1
+   :widths: 14 22 16 16 16 16
+
+   * - ``planimetry_backend``
+     - ``height_backend`` (``grid_interpolation``)
+     - LV03 ↔ LV95
+     - LN02 ↔ LHN95
+     - LN02 ↔ Ellipsoid
+     - LHN95 ↔ Ellipsoid
+   * - ``"fineltra"``
+     - ``"grid"`` (``"biquadratic"``) — **default**
+     - 0.00 / 0.00
+     - 11 / 55
+     - 11 / 55
+     - 0.00 / 0.0002
+   * - ``"fineltra"``
+     - ``"grid"`` (``"bilinear"``)
+     - 0.00 / 0.00
+     - 11 / 65
+     - 11 / 67
+     - 0.87 / 4.3
+   * - ``"fineltra"``
+     - ``"grid"`` (``"bicubic"``)
+     - 0.00 / 0.00
+     - 9.9 / 57
+     - 9.9 / 58
+     - 0.18 / 1.1
+   * - ``"fineltra"``
+     - ``"proj"``
+     - 0.00 / 0.00
+     - 8.8 / 53
+     - 8.9 / 53
+     - 0.81 / 4.6
+   * - ``"proj"``
+     - ``"grid"`` (``"biquadratic"``)
+     - 5.2 / 46
+     - 11 / 55
+     - 11 / 55
+     - 0.00 / 0.0002
+   * - ``"proj"``
+     - ``"grid"`` (``"bilinear"``)
+     - 5.2 / 46
+     - 11 / 65
+     - 11 / 67
+     - 0.87 / 4.3
+   * - ``"proj"``
+     - ``"grid"`` (``"bicubic"``)
+     - 5.2 / 46
+     - 9.9 / 57
+     - 9.9 / 58
+     - 0.18 / 1.1
+   * - ``"proj"``
+     - ``"proj"``
+     - 5.2 / 46
+     - 8.8 / 53
+     - 8.9 / 53
+     - 0.81 / 4.6
+
+The two choices are practically independent: the planimetric backend
+determines only the horizontal residual, the height backend and the
+interpolation only the height residual. They interact solely when a
+transformation changes both frames, because the geoid grids are looked up at
+the transformed position. For LV03 + LHN95 → LV95 + Bessel in one call, the
+height residual of the default combination is at most 0.0002 mm; with the PROJ
+planimetry and the ``"grid"`` height backend it grows to 0.004 mm, which is
+negligible. The ``"grid"`` height backend always evaluates the geoid at the
+point's LV03 position via FINELTRA, whichever planimetric backend is chosen.
+
+Only the default combination reproduces REFRAME in both planimetry and pure
+geoid conversions. For LN02 conversions no combination is exact, because all
+of them share the frozen height term of the 2D grid
+(:ref:`validation-ln02`); the other interpolation methods and the PROJ grids
+merely redistribute this error. Their lower RMS values are coincidental: at
+the 30 largest cities, for example, bilinear interpolation gives a smaller
+LN02 maximum (2.7 mm versus 7.3 mm) but a larger geoid maximum (4.6 mm versus
+0.0001 mm). The default (biquadratic) interpolation is the one REFRAME uses
+and is therefore the only choice that agrees wherever HTRANS plays no part.
+All combinations can be reproduced with
+``python validation/reframe_validation.py --backends``.
+
+Spatial distribution
+~~~~~~~~~~~~~~~~~~~~
+
+The spatial distribution of the horizontal residuals of the NTv2 grid backend
+and of the LN02 residuals is shown in :numref:`fig-plan-vectors` and
+:numref:`fig-ln02-map`. Both figures use four classes; grey marks agreement
+with REFRAME (below 2 mm horizontally, below 5 mm in height).
 
 .. _fig-plan-vectors:
 
@@ -213,8 +325,9 @@ classes; grey marks agreement with REFRAME (below 2 mm horizontally, below
    :width: 100%
    :alt: Map of Switzerland with horizontal residual vectors
 
-   Horizontal residual vectors (package − REFRAME) of LV95 → LV03 at 600
-   random points, exaggerated by a factor of 1.5 × 10⁶ (arrow at bottom left:
+   Horizontal residual vectors (package − REFRAME) of LV95 → LV03 with the
+   optional NTv2 grid backend (``planimetry_backend="proj"``) at 600 random
+   points, exaggerated by a factor of 1.5 × 10⁶ (arrow at bottom left:
    10 mm); colour: residual class, grey below 2 mm. Larger residuals are drawn
    on top. Relief © swisstopo.
 
@@ -242,8 +355,15 @@ Discussion
 Planimetry: triangle-wise versus grid interpolation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The horizontal residuals are small for the majority of points
-(median 0.45 mm, 95th percentile 9.5 mm) but reach
+The default FINELTRA backend uses the same triangle mesh and the same
+interpolation as REFRAME and therefore has no residuals to discuss. This
+section explains the differences of the optional NTv2 grid backend, which
+remains available for users who work with swisstopo's official grid version
+of CHENyx06 (the NTv2 file ``CHENyx06a.gsb``, distributed by PROJ as GeoTIFF;
+this is the grid that GIS software typically uses).
+
+The horizontal residuals of the grid backend are small for the majority of
+points (median 0.45 mm, 95th percentile 9.5 mm) but reach
 46 mm at isolated locations. They originate from the different
 interpolation of the same distortion field: REFRAME interpolates linearly
 within the triangles of the CHENyx06 triangulation, whose nodes are the
@@ -260,7 +380,7 @@ isolated maxima.
 
 This interpretation is supported by the data (:numref:`fig-curvature`). The residual correlates with the curvature of
 the distortion field, quantified by the norm of its Laplacian :math:`|\nabla^2 \mathbf{d}|`
-(Spearman ρ = 0.60), but not with terrain height
+(Spearman ρ = 0.73), but not with terrain height
 (ρ = -0.05); the 95th percentile is about 9 mm in every altitude band
 below 2500 m. Evaluated on a 1 km raster, the curvature map
 (:numref:`fig-curvature`) makes the edges of the CHENyx06 triangles visible:
@@ -275,9 +395,10 @@ central Valais between Sion and Visp, at altitudes between 480 m and 2900 m.
    :width: 100%
    :alt: Map of the curvature of the LV03/LV95 distortion field
 
-   Curvature :math:`|\nabla^2 \mathbf{d}|` of the LV03/LV95 distortion field, evaluated from the
-   CHENyx06 grid on a 1 km raster (finite differences, 1 km step). Circles:
-   points with a horizontal residual above 5 mm. Relief © swisstopo.
+   Curvature :math:`|\nabla^2 \mathbf{d}|` of the LV03/LV95 distortion field, evaluated from
+   FINELTRA on a 1 km raster (finite differences, 1 km step). Circles:
+   points where the NTv2 grid backend deviates by more than 5 mm.
+   Relief © swisstopo.
 
 .. _validation-ln02:
 
@@ -327,7 +448,7 @@ grid nodes. This explains the growth of the residuals with terrain height and
 roughness (Spearman ρ = 0.60 with terrain height; RMS 3.3 mm
 below 800 m versus 17 mm above 2500 m) and the much larger
 residuals for points away from the ground: at terrain + 1000 m the RMS is
-133 mm and the maximum 237 mm. The measured maximum at terrain
+133 mm and the maximum 236 mm. The measured maximum at terrain
 height (55 mm) lies within the bound of up to 10 cm stated by
 :cite:t:`schlatter2005htrans`. Reproducing REFRAME exactly at arbitrary heights
 would require the three individual HTRANS grids, which are not publicly
@@ -338,19 +459,22 @@ Geoid and GPSREF
 
 LHN95 ↔ Bessel conversions use the same CHGeo2004 grid values and the same
 biquadratic interpolation as REFRAME (HTRANS also interpolates its grids
-biquadratically :cite:p:`schlatter2005htrans`). The residuals are below
-0.11 mm for 99 % of the points, with a single outlier of
-1.13 mm. A profile across that point shows the origin of both:
-REFRAME evaluates the grid at the point's **LV03** coordinates (shifted by the
-false-origin offset), whereas the package evaluates the identically valued
-``chgeo2004_LV95.agr`` at the **LV95** coordinates. The lookup positions
-therefore differ by the local CHENyx06 distortion (up to 1.6 m). Multiplied by
-the geoid gradient, this yields the small systematic residuals. In addition,
-the biquadratic method selects its 3 × 3 stencil around the nearest node and is
-discontinuous along the cell midlines (here by 1.1 mm); in the narrow strip
-between REFRAME's and the package's midline—0.69 m wide at the outlier—the two
-use different stencils. Evaluating the bundled grid at LV03 coordinates would
-remove these residuals; at their present size they are irrelevant in practice.
+biquadratically :cite:p:`schlatter2005htrans`). They also use the same
+lookup position: REFRAME evaluates the grid at the point's **LV03**
+coordinates shifted by the false-origin offset 2 000 000 / 1 000 000 m, not
+at its LV95 coordinates. The two positions differ by the local CHENyx06
+distortion (up to 1.6 m). The package therefore transforms LV95 input to LV03
+with FINELTRA before the lookup. With this, the residuals are at most
+0.0002 mm (random sample and cities).
+
+Evaluating the grid at the LV95 position instead, as earlier versions of the
+package did, gives residuals below 0.11 mm for 99 % of the points, with a
+single outlier of 1.13 mm. Besides the geoid gradient multiplied by the
+distortion, the outlier reflects a property of the biquadratic method: it
+selects its 3 × 3 stencil around the nearest node and is discontinuous along
+the cell midlines (here by 1.1 mm), so in the narrow strip between the two
+lookup positions' midlines (0.69 m wide at the outlier) different stencils
+are used.
 The GPSREF Helmert translation is reproduced to numerical precision
 (≤ 0.008 mm).
 
@@ -360,21 +484,22 @@ Inhabited areas: the 30 largest cities
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 :numref:`fig-cities` shows the residuals at the 30 largest cities. They confirm
-both explanations above:
+the explanations above:
 
 * **LN02 heights** agree closely in the inhabited areas: RMS 1.9 mm and a
   maximum of 7.3 mm (Sion), compared with an RMS of 11 mm for the random
   sample. The cities lie at moderate heights in smooth terrain, where the
   actual height is close to the height surface through the grid nodes.
-* **Planimetry** does not improve: median 1.0 mm, 95th percentile 15 mm and a
-  maximum of 22 mm (Lancy), slightly more than in the random sample. The
-  horizontal residual depends on the CHENyx06 triangulation, not on
-  settlement. Its triangles are smallest where the control networks are
-  densest, i.e. around the cities, so the distortion field bends more often
-  over short distances (median curvature 18 mm/km² at the cities versus
-  13 mm/km² in the random sample; Spearman ρ = 0.71 between residual and
-  curvature at the cities). The largest residuals occur in the Geneva area
-  (Lancy, Vernier), in Sion and in Neuchâtel.
+* **Planimetry** with the default FINELTRA backend is exact at every city
+  (below 10⁻⁶ mm). The optional NTv2 grid backend does not improve in the
+  cities: median 1.0 mm, 95th percentile 15 mm and a maximum of 22 mm (Lancy),
+  slightly more than in the random sample. Its residual depends on the
+  CHENyx06 triangulation, not on settlement. The triangles are smallest where
+  the control networks are densest, i.e. around the cities, so the distortion
+  field bends more often over short distances (median curvature 19 mm/km² at
+  the cities versus 14 mm/km² in the random sample; Spearman ρ = 0.74 between
+  the grid residual and curvature at the cities). The largest grid residuals
+  occur in the Geneva area (Lancy, Vernier), in Sion and in Neuchâtel.
 
 All residuals at the cities remain well below the average accuracy of
 CHENyx06 itself (±3 cm, :numref:`tab-context`).
@@ -386,7 +511,7 @@ CHENyx06 itself (±3 cm, :numref:`tab-context`).
    :alt: Two maps of Switzerland with the 30 largest cities coloured by residual
 
    Residuals (package − REFRAME) at the 30 largest Swiss cities: (a) horizontal
-   residual of LV95 → LV03, (b) absolute height residual of LN02 → LHN95 at
+   residual of LV95 → LV03 with the default FINELTRA backend, (b) absolute height residual of LN02 → LHN95 at
    terrain height; grey: below 2 mm (a) and below 5 mm (b). Relief ©
    swisstopo.
 
@@ -411,7 +536,7 @@ states for the transformations themselves.
      - ±3 cm on average :cite:p:`swisstopo_localframes`; a few cm on the
        Central Plateau, below 1 dm in the Alps
        :cite:p:`swisstopo_transformations3d`
-     - P95 9.5 mm, max 46 mm
+     - exact (FINELTRA); NTv2 grid option: P95 9.5 mm, max 46 mm
    * - LN02 ↔ LHN95
      - ±1 mm at the 1430 support points, a few mm to 1 cm along the levelling
        lines; up to ±15 cm against existing LN02 heights in the Alps owing to
@@ -421,13 +546,14 @@ states for the transformations themselves.
        to "up to 10 cm" by design :cite:p:`schlatter2005htrans`
    * - LHN95 ↔ ellipsoid
      - CHGeo2004: 1–3 cm :cite:p:`swisstopo_geoid`
-     - max 1.13 mm
+     - exact (max 0.0002 mm)
    * - LV95 ↔ ETRS89
      - exact translation :cite:p:`swisstopo_transformations3d`
      - max 0.008 mm
 
-For LV03 ↔ LV95, LHN95 ↔ ellipsoid and GPSREF, the package residuals are one to
-several orders of magnitude below the model uncertainty and are negligible in
+For LV03 ↔ LV95 (even with the NTv2 grid option), LHN95 ↔ ellipsoid and GPSREF,
+the package residuals are one to several orders of magnitude below the model
+uncertainty and are negligible in
 practice. For LN02 at terrain height they are of the same order as the
 uncertainty of HTRANS along the levelling lines but remain well below the
 distortions of LN02 itself; for points far above or below the terrain, users
@@ -436,19 +562,22 @@ requiring REFRAME-identical LN02 heights should use REFRAME directly.
 Conclusions
 -----------
 
-* LV95 ↔ ETRS89 is reproduced to numerical precision; LHN95 ↔ Bessel to better
-  than 0.11 mm for 99 % of the points (maximum 1.13 mm).
-* LV03 ↔ LV95 agrees to better than 9.5 mm for 95 % of the points;
-  isolated differences of up to 46 mm arise from grid versus
-  triangle-wise interpolation of CHENyx06 near triangle edges with an abrupt
-  change of the distortion gradient, independent of altitude.
+* LV95 ↔ ETRS89 and LHN95 ↔ Bessel are reproduced to numerical precision
+  (maximum 0.008 mm and 0.0002 mm).
+* LV03 ↔ LV95 is reproduced exactly with the default FINELTRA backend, which
+  uses swisstopo's CHENyx06 triangle mesh. The optional NTv2 grid backend
+  agrees to better than 9.5 mm for 95 % of the points; isolated differences
+  of up to 46 mm arise from grid versus triangle-wise interpolation near
+  triangle edges with an abrupt change of the distortion gradient,
+  independent of altitude.
 * LN02 conversions agree to ≈ 1 cm (RMS) at terrain height, with maxima of a
   few centimetres in rugged terrain, because the 2D grid freezes the
   height-dependent HTRANS term at node heights of a 1 km elevation model.
   Away from the terrain the discrepancy grows by up to ≈ 0.2 mm per metre.
-* At the 30 largest cities LN02 conversions agree to 7.3 mm at most
-  (RMS 1.9 mm). Planimetry agrees to 22 mm at most; it is not better than
-  elsewhere, because the CHENyx06 triangles are smallest around the cities.
+* At the 30 largest cities planimetry is exact and LN02 conversions agree to
+  7.3 mm at most (RMS 1.9 mm). The NTv2 grid option is not better there than
+  elsewhere (maximum 22 mm), because the CHENyx06 triangles are smallest
+  around the cities.
 
 .. _validation-reproduce:
 
@@ -479,8 +608,15 @@ The ``validation/`` directory contains
    # The 30 largest cities: offline from the stored data, --collect to re-query
    python validation/reframe_validation.py --cities --figures docs/_static/validation
 
+   # All backend combinations (offline)
+   python validation/reframe_validation.py --backends
+
    # Online: recover the reference height of the HTRANS grid
    python validation/reframe_validation.py --htrans-nodes 45
+
+The CHENyx06 mesh bundled with the package is built by
+``tools/chenyx06/build_mesh.py`` from the swisstopo triangle dataset and the
+REFRAME-transformed vertex list in the same directory.
 
 The regression test ``tests/test_reframe_reference.py`` recomputes all
 transformations against the stored reference values and checks the bounds of

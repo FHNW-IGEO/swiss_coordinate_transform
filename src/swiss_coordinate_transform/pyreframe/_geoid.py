@@ -320,14 +320,18 @@ def geoid_undulation(
     )
 
 
-def _to_lv95_lookup(
+def _lookup_coords(
     e: np.ndarray, n: np.ndarray, pla: PlanimetricFrame
 ) -> "tuple[np.ndarray, np.ndarray]":
-    """Shift LV03 coordinates to approximate LV95 for the grid lookup.
+    """Grid lookup position as used by REFRAME: LV03 shifted by the false origin.
 
-    A constant false-origin shift is sufficient here: the true LV03→LV95
-    distortion is at most ~1.6 m horizontally, and the geoid varies by far
-    less than 1 mm over that distance on the 1 km grid.
+    REFRAME evaluates the CHGeo2004 grids at the point's **LV03** coordinates
+    plus the constant false-origin offset 2 000 000 / 1 000 000 m, not at its
+    LV95 coordinates. The two positions differ by the local CHENyx06
+    distortion (up to 1.6 m), which changes the undulation by up to ~1 mm
+    where the biquadratic stencil switches. LV95 input is therefore first
+    transformed to LV03 with FINELTRA; outside the CHENyx06 mesh the constant
+    shift applies (i.e. the LV95 coordinates are used unchanged).
 
     Parameters
     ----------
@@ -339,14 +343,22 @@ def _to_lv95_lookup(
     Returns
     -------
     tuple of numpy.ndarray
-        ``(e_lv95, n_lv95)`` lookup coordinates.
+        ``(e_lookup, n_lookup)`` in the LV95 numbering of the grid files.
     """
-    if pla == PlanimetricFrame.LV95:
-        return e, n
+    e = np.asarray(e, dtype=float)
+    n = np.asarray(n, dtype=float)
     if pla == PlanimetricFrame.LV03_Military:
         return e + 2_000_000.0, n + 1_000_000.0
-    # LV03_Civil: Bern observatory at 0/0 = LV03_Military minus 600000/200000
-    return e + 2_600_000.0, n + 1_200_000.0
+    if pla == PlanimetricFrame.LV03_Civil:
+        # Bern observatory at 0/0 = LV03_Military minus 600000/200000
+        return e + 2_600_000.0, n + 1_200_000.0
+    from ._fineltra import lv95_to_lv03
+
+    e03, n03, found = lv95_to_lv03(e, n)
+    return (
+        np.where(found, e03 + 2_000_000.0, e),
+        np.where(found, n03 + 1_000_000.0, n),
+    )
 
 
 def transform_height_grid(
@@ -367,6 +379,9 @@ def transform_height_grid(
     * **LN02 ↔ LHN95**: ``H_out = H_in + N_in − N_out``
     * **LN02 / LHN95 → Ellipsoid** (Bessel 1841): ``h = H + N_in``
     * **Ellipsoid → LN02 / LHN95**: ``H = h − N_out``
+
+    As in REFRAME, the grids are evaluated at the point's LV03 position
+    (see :func:`_lookup_coords`).
 
     Parameters
     ----------
@@ -402,7 +417,7 @@ def transform_height_grid(
     if alt_in == alt_out:
         return h.copy()
 
-    e_lv95, n_lv95 = _to_lv95_lookup(e, n, pla)
+    e_lv95, n_lv95 = _lookup_coords(e, n, pla)
 
     if alt_in == AltimetricFrame.Ellipsoid:
         n_out = geoid_undulation(e_lv95, n_lv95, alt_out, method=method)

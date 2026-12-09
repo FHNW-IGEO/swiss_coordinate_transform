@@ -42,19 +42,21 @@ The Swiss transformations rely on swisstopo's official grid files:
   — **bundled with the package** as ESRI ASCII grids and used by the default
   ``height_backend="grid"``. Height conversions therefore need **no
   download** and work fully offline.
-* **CHENyx06** — NTv2 grid for LV03 ↔ LV95 planimetry. This one is
-  **downloaded automatically from the PROJ CDN** the first time an
-  LV03 ↔ LV95 transformation is run (~1 MB).
+* **CHENyx06 triangle mesh** (FINELTRA) for LV03 ↔ LV95 planimetry —
+  **bundled with the package** and used by the default
+  ``planimetry_backend="fineltra"``.
 
-Only the optional ``height_backend="proj"`` additionally downloads PROJ's
-CHGeo2004 TIFF grids from the CDN.
+All default transformations therefore work **fully offline**. Only the
+optional backends download grids from the PROJ CDN on first use:
+``planimetry_backend="proj"`` swisstopo's CHENyx06 NTv2 grid (as GeoTIFF), and
+``height_backend="proj"`` the CHGeo2004 TIFF grids.
 
 Offline / air-gapped installations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Height conversions work offline out of the box. If you also need LV03 ↔ LV95
-planimetry without internet access, populate the PROJ data directory ahead of
-time with the PROJ tooling that ships with pyproj:
+All default transformations work offline out of the box. If you want to use
+the optional PROJ backends without internet access, populate the PROJ data
+directory ahead of time with the PROJ tooling that ships with pyproj:
 
 .. code-block:: bash
 

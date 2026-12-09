@@ -18,8 +18,8 @@ LV03 military → LV95
        sct.PlanimetricFrame.LV03_Military, sct.PlanimetricFrame.LV95,
        sct.AltimetricFrame.LN02,           sct.AltimetricFrame.LN02,
    )
-   # pts_out ≈ [2601000.037, 1197500.033, 555.0], inside is True
-   # (REFRAME: 2601000.030 / 1197500.037; see the validation chapter)
+   # pts_out ≈ [2601000.030, 1197500.037, 555.0], inside is True
+   # (identical to REFRAME)
 
 LV95 → LV03 military
 --------------------
