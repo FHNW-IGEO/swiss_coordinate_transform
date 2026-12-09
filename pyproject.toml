@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swiss_coordinate_transform"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal), reproducing swisstopo REFRAME"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "FHNW IGEO" }]
+authors = [{ name = "Jonas Meyer" }]
 keywords = [
     "switzerland",
     "swiss coordinates",
@@ -28,7 +28,7 @@ keywords = [
     "swisstopo",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
     "Topic :: Scientific/Engineering :: GIS",
@@ -47,11 +47,16 @@ docs = ["sphinx>=7.2", "sphinx-book-theme>=1.1", "sphinxcontrib-bibtex>=2.6", "m
 
 [project.urls]
 Homepage = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
+Documentation = "https://swiss-coordinate-transform.readthedocs.io"
+Changelog = "https://swiss-coordinate-transform.readthedocs.io/en/latest/changelog.html"
 Repository = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
 Issues = "https://github.com/FHNW-IGEO/swiss_coordinate_transform/issues"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+
+[tool.setuptools.dynamic]
+version = { attr = "swiss_coordinate_transform.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

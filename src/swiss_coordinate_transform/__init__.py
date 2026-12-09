@@ -73,4 +73,5 @@ __all__ = [
     "kinematic_transform",
 ]
 
-__version__ = "0.1.0"
+#: Package version; single source for the distribution metadata (pyproject.toml).
+__version__ = "1.0.0"

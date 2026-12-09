@@ -820,15 +820,53 @@ def make_city_figures(ref, res, outdir: Path, dpi: int = 150) -> List[Path]:
     outdir.mkdir(parents=True, exist_ok=True)
     bg = background_map()
     fig, axs = plt.subplots(2, 1, figsize=(9, 11.5), constrained_layout=True)
-    city_map(axs[0], ref, res["plan"] * 1e3, PLAN_BOUNDS,
-             f"(a) {len(ref['E'])} largest cities — LV95 → LV03 (FINELTRA): horizontal residual", bg)  # fmt: skip
+    city_map(axs[0], ref, res["plan_proj"] * 1e3, PLAN_BOUNDS,
+             f"(a) {len(ref['E'])} largest cities — LV95 → LV03, optional NTv2 grid backend "
+             "(default FINELTRA: exact)", bg)  # fmt: skip
     city_map(axs[1], ref, np.abs(res["ln02_comb"]) * 1e3, LN02_BOUNDS,
-             f"(b) {len(ref['E'])} largest cities — LN02 → LHN95, combined grid option: height residual",
+             f"(b) {len(ref['E'])} largest cities — LN02 → LHN95, optional combined grid (default HTRANS: exact)",
              bg)  # fmt: skip
     path = outdir / "cities_residual_map.png"
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
     return [path]
+
+
+#: Rows of :func:`options_figure`: (label, keyword arguments of compute_reframe)
+OPTION_ROWS = [
+    ("Defaults (FINELTRA, HTRANS)", {}),
+    ('planimetry_backend="proj" (NTv2 grid)', {"planimetry_backend": "proj"}),
+    ('ln02_method="combined" (2D LN02 grid)', {"ln02_method": "combined"}),
+    ('height_backend="proj" (PROJ grids)', {"height_backend": "proj"}),
+]
+
+
+def options_figure(ref: Dict[str, np.ndarray], background=None):
+    """Map grid: one row per backend option, horizontal and height residual side by side.
+
+    Horizontal: LV95 -> LV03 (2D norm); height: LN02 -> LHN95 at terrain height,
+    both with LV95 input. Each option changes only one of the two components; the
+    other panel of its row therefore equals the defaults.
+    """
+    import matplotlib.pyplot as plt
+
+    pts = np.column_stack([ref["E"], ref["N"], ref["H"]])
+    e, n = ref["E"], ref["N"]
+    fig, axs = plt.subplots(len(OPTION_ROWS), 2, figsize=(15, 4.6 * len(OPTION_ROWS)), constrained_layout=True)
+    letters = iter("abcdefghijklmnopqrstuvwxyz")
+    for row, (label, kw) in zip(axs, OPTION_ROWS):
+        lv03, _ = compute_reframe(pts, P.LV95, P.LV03_Military, A.LHN95, A.LHN95, **kw)
+        plan = np.hypot(lv03[:, 0] - ref["lv03_E"], lv03[:, 1] - ref["lv03_N"]) * 1e3
+        h = compute_reframe(pts, P.LV95, P.LV95, A.LN02, A.LHN95, **kw)[0][:, 2]
+        dh = np.abs(h - ref["lhn95_from_ln02"]) * 1e3
+        for ax, err, bounds, what in ((row[0], plan, PLAN_BOUNDS, "horizontal, LV95 → LV03"),
+                                      (row[1], dh, LN02_BOUNDS, "height, LN02 → LHN95")):  # fmt: skip
+            if err.max() < 0.001:
+                stats = "exact (max < 0.001 mm)"
+            else:
+                stats = f"RMS {np.sqrt(np.mean(err ** 2)):.2g} mm, max {err.max():.2g} mm"
+            error_map(ax, e, n, err, bounds, f"({next(letters)}) {label}\n{what}: {stats}", background)
+    return fig
 
 
 def make_figures(
@@ -853,7 +891,7 @@ def make_figures(
     # Fig. 1 - horizontal residual vectors (LV95 -> LV03) of the NTv2 grid option
     fig, ax = plt.subplots(figsize=(9, 6), constrained_layout=True)
     vector_map(ax, e, n, res["plan_proj_E"] * 1e3, res["plan_proj_N"] * 1e3, PLAN_BOUNDS,
-               f"Random sample (n = {len(e)}) — LV95 → LV03, NTv2 grid option: horizontal residual vectors",
+               f"Random sample (n = {len(e)}) — LV95 → LV03, optional NTv2 grid backend (default FINELTRA: exact)",
                bg)  # fmt: skip
     files.append(outdir / "planimetry_residual_vectors.png")
     fig.savefig(files[-1], dpi=dpi)
@@ -862,7 +900,7 @@ def make_figures(
     # Fig. 2 - LN02 residuals at terrain height
     fig, ax = plt.subplots(figsize=(9, 6), constrained_layout=True)
     error_map(ax, e, n, np.abs(res["ln02_comb"]) * 1e3, LN02_BOUNDS,
-              f"Random sample (n = {len(e)}) — LN02 → LHN95, combined grid option: height residual",
+              f"Random sample (n = {len(e)}) — LN02 → LHN95, optional combined grid (default HTRANS: exact)",
               bg)  # fmt: skip
     files.append(outdir / "ln02_residual_map.png")
     fig.savefig(files[-1], dpi=dpi)

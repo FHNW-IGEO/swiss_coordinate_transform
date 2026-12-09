@@ -4,7 +4,8 @@ HTRANS: LN02 ↔ LHN95
 ====================
 
 This page explains how the package converts between LN02 and LHN95 heights
-(``ln02_method="htrans"``, the default), how accurate the conversion is, how
+(``ln02_method="htrans"``, the default; the alternative is described in
+:ref:`htrans-method`), how accurate the conversion is, how
 the exact transformation was derived from REFRAME, and how the bundled
 coefficient grids are rebuilt.
 
@@ -112,6 +113,47 @@ LN02 → LHN95 and LN02 → ellipsoid do not depend on this option.
    ln02, _ = compute_reframe(lhn95, P.LV95, P.LV95, A.LHN95, A.LN02,
                              ln02_inverse="exact")
    # ln02[0, 2] == 1200.0 (to floating-point precision)
+
+.. _htrans-method:
+
+``ln02_method``: HTRANS or the combined grid
+--------------------------------------------
+
+``ln02_method`` selects the model for every conversion involving LN02
+(LN02 ↔ LHN95 and LN02 ↔ ellipsoid) with the default ``height_backend="grid"``.
+It is a parameter of
+:func:`~swiss_coordinate_transform.pyreframe.compute_reframe`,
+:func:`~swiss_coordinate_transform.pyreframe.projected_to_global` and
+:func:`~swiss_coordinate_transform.pyreframe.global_to_projected`.
+
+``"htrans"`` (default)
+   The method described on this page: the correction :math:`a + b\,H` is
+   evaluated with the actual height of the point, as in REFRAME. Exact at any
+   height. ``ln02_inverse`` selects the formula for LHN95 → LN02.
+
+``"combined"``
+   swisstopo's published grid ``chgeo2004_htrans_LV95.agr``, which holds the
+   sum of geoid undulation and HTRANS correction, computed once per node for
+   the height of an elevation model. The actual height of the point is
+   ignored, so the result is correct only near that height: RMS 11 mm and max
+   55 mm at terrain height, up to 24 cm 1000 m above it
+   (:ref:`validation-ln02`). ``ln02_inverse`` has no effect.
+
+Use ``"combined"`` only to reproduce results of software that uses this grid,
+e.g. PROJ and GIS software (``ch_swisstopo_chgeo2004_ETRS89_LN02.tif``).
+``height_backend="proj"`` always uses the combined grid and ignores
+``ln02_method``.
+
+.. code-block:: python
+
+   import swiss_coordinate_transform as sct
+
+   pts_out, _ = sct.compute_reframe(
+       [2_601_000.0, 1_197_500.0, 555.0],
+       sct.PlanimetricFrame.LV95, sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02, sct.AltimetricFrame.LHN95,
+       ln02_method="combined",   # default: "htrans"
+   )
 
 .. _htrans-accuracy:
 
@@ -317,11 +359,3 @@ reference points to better than 0.001 mm in every LN02 direction, also
 linearity in height, both inverses and the round trips, LV03 versus LV95
 input, the domain and its edge, and the combined grid option;
 ``tests/test_reframe_reference.py`` checks all reference points.
-
-The combined grid option
-------------------------
-
-``ln02_method="combined"`` uses swisstopo's 2D grid ``chgeo2004_htrans_LV95.agr``
-instead (as does ``height_backend="proj"``). It ignores the height dependence
-and is kept for comparison with earlier results; its accuracy is listed in
-:ref:`htrans-accuracy` and analysed in :ref:`validation-ln02`.

@@ -144,10 +144,8 @@ Compound CRS for heights
    (projected + vertical) so PROJ can locate the point on the geoid grid.
 
 Explicit Helmert pipeline for GPSREF
-   PROJ's built-in CH1903+ → CHTRF95 operation is 2D-only and leaves heights
-   untouched. To reproduce swisstopo's GPSREF — including the Bessel 1841 →
-   GRS80 height offset of ~49.5 m — the package uses an explicit 3-parameter
-   Helmert pipeline string (dx = 674.374, dy = 15.056, dz = 405.346 m).
+   PROJ's built-in CH1903+ → CHTRF95 operation is 2D-only, so the package
+   uses an explicit 3-parameter pipeline (see :doc:`concepts`).
 
 Non-ballpark operation selection
    When pyproj offers several candidate operations, the factory skips any whose
@@ -165,32 +163,15 @@ Vectorisation and shape handling
    through PROJ at once, then squeezes the result back to 1-D when the caller
    passed a single point.
 
-Routing single-point calls through ``transform_points``
-   For a single input point, ``core`` still holds the coordinates as
-   length-1 NumPy arrays (shape ``(1,)``), not Python floats. Calling
-   :meth:`pyproj.transformer.Transformer.transform` directly with those triggers a
-   NumPy deprecation warning: pyproj's ``transform`` first tries a fast
-   path meant for scalar float input, and a length-1 array is silently
-   coerced to a float via NumPy's ndim>0-array-to-scalar conversion —
-   deprecated since NumPy 1.25 and slated to become a hard error. Every
-   ``.transform()`` call in ``core.py`` therefore goes through
-   ``_transformers.transform_points``, which unpacks length-1 inputs to
-   real Python floats before calling PROJ (and passes multi-point arrays
-   through unchanged).
-
 Testing
 -------
 
-The test suite under ``tests/`` validates the transformations against golden
-values from the swisstopo REFRAME developer manual (§6.4) and the swisstopo REST
-API:
-
-* ``tests/test_reframe.py`` — planimetry, heights, the ``Ellipsoid`` routes,
-  the perimeter flag, and vectorised input.
-* ``tests/test_gpsref.py`` — GPSREF golden values and round-trips for all four
-  ``ProjectionChange`` directions.
-
-Run them with:
+The test suite under ``tests/`` checks the transformations against golden
+values from the REFRAME developer manual (§6.4) and the REFRAME REST service,
+one module per area (``test_reframe``, ``test_gpsref``, ``test_fineltra``,
+``test_geoid``, ``test_htrans``, ``test_combined``), plus the regression test
+``test_reframe_reference`` against the 600-point validation sample
+(:ref:`validation-reproduce`). Run them with:
 
 .. code-block:: bash
 

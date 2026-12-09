@@ -61,37 +61,6 @@ Once implemented, ``kinematic_transform`` is expected to provide:
   :func:`~swiss_coordinate_transform.pyreframe.compute_reframe` so a full workflow can
   go from a time-tagged global observation to a Swiss national coordinate.
 
-A possible call shape (subject to change) might look like:
-
-.. code-block:: python
-
-   # Illustrative only — not yet implemented.
-   import swiss_coordinate_transform as sct
-
-   # Propagate an ETRS89 coordinate from its observation epoch to 1993.0
-   pts_1993 = sct.kinematic_transform.propagate_epoch(
-       pts, epoch_in=2024.5, epoch_out=1993.0,
-   )
-
-Inputs and outputs (planned)
-----------------------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 70
-
-   * - Quantity
-     - Description
-   * - Coordinates
-     - 3D positions in a global/Swiss frame, following the same
-       ``(3,)`` / ``(n, 3)`` array convention as ``pyreframe``.
-   * - Source epoch
-     - Decimal year of the input coordinates (e.g. ``2024.5``).
-   * - Target epoch
-     - Decimal year the coordinates should be expressed at (e.g. ``1993.0``).
-   * - Velocity field
-     - CHKM95 model values used to apply the epoch shift.
-
 Status
 ------
 

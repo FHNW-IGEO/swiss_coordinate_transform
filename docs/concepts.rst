@@ -329,71 +329,11 @@ independent backend choices:
   * ``"exact"`` — exact inverse; round trip closes exactly, but deviates from
     REFRAME by up to ~0.1 mm (:doc:`htrans`).
 
-All combinations were compared with the swisstopo REFRAME REST service at 600
-random points on Swiss territory at terrain height
-(:ref:`validation-backends`):
-
-.. list-table:: Residuals (package − REFRAME), RMS / maximum in mm. Height rows: ``height_backend``, ``grid_interpolation``, ``ln02_method``.
-   :header-rows: 1
-   :widths: 32 17 17 17 17
-
-   * - Option
-     - LV03 ↔ LV95
-     - LN02 ↔ LHN95
-     - LN02 ↔ Ellipsoid
-     - LHN95 ↔ Ellipsoid
-   * - ``planimetry_backend="fineltra"`` (default)
-     - 0.00 / 0.00
-     - —
-     - —
-     - —
-   * - ``planimetry_backend="proj"``
-     - 5.2 / 46
-     - —
-     - —
-     - —
-   * - ``"grid"``, biquadratic, ``"htrans"`` (default)
-     - —
-     - 0.00 / 0.00
-     - 0.00 / 0.0002
-     - 0.00 / 0.0002
-   * - ``"grid"``, bilinear, ``"htrans"``
-     - —
-     - 0.55 / 6.4
-     - 1.0 / 7.4
-     - 0.87 / 4.3
-   * - ``"grid"``, bicubic, ``"htrans"``
-     - —
-     - 0.33 / 4.9
-     - 0.37 / 5.0
-     - 0.18 / 1.1
-   * - ``"grid"``, biquadratic, ``"combined"``
-     - —
-     - 11 / 55
-     - 11 / 55
-     - 0.00 / 0.0002
-   * - ``"grid"``, bilinear, ``"combined"``
-     - —
-     - 11 / 65
-     - 11 / 67
-     - 0.87 / 4.3
-   * - ``"grid"``, bicubic, ``"combined"``
-     - —
-     - 9.9 / 57
-     - 9.9 / 58
-     - 0.18 / 1.1
-   * - ``height_backend="proj"``
-     - —
-     - 8.8 / 53
-     - 8.9 / 53
-     - 0.81 / 4.6
-
-Because the planimetric backend affects only the horizontal and the height
-options only the vertical residual, any combination has the accuracy of its
-two rows. Only the defaults reproduce REFRAME exactly throughout. With the
-default HTRANS method this also holds 1000 m above the terrain; the combined
-grid and the PROJ backend deviate there by up to 24 cm
-(see :ref:`ln02-height-dependence`).
+Only the defaults reproduce REFRAME exactly, also 1000 m above the terrain.
+The other options deviate by a few millimetres (other interpolation methods,
+PROJ geoid grids) to a few centimetres (NTv2 grid, combined LN02 grid; up to
+24 cm 1000 m above the terrain, :ref:`ln02-height-dependence`). The residuals
+of every option are listed in :ref:`validation-backends`.
 
 Grid interpolation methods
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -402,42 +342,28 @@ The ``"grid"`` backend supports three interpolation methods, selectable with
 the ``grid_interpolation`` argument (or ``method`` on
 :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`):
 ``"biquadratic"`` (default), ``"bilinear"`` and ``"bicubic"``. All reproduce
-the grid node values exactly and differ only within cells. Probing the
-REFRAME service along a transect inside a single cell of the 1 km grid
-:cite:p:`ray2016reframedll` showed that
-**swisstopo itself interpolates biquadratically**: the biquadratic method
-matches REFRAME to ~0.001 mm, while bilinear deviates by up to ~1.4 mm where
-the geoid curvature is strong (Alps) and bicubic by up to ~0.2 mm. This is
-consistent with the description of HTRANS, which interpolates its 1 km grids
-biquadratically :cite:p:`schlatter2005htrans`.
+the grid node values exactly and differ only within cells. REFRAME
+interpolates biquadratically, as described for HTRANS
+:cite:p:`schlatter2005htrans`; only the default therefore matches REFRAME
+exactly.
 
 .. _ln02-height-dependence:
 
 The height dependence of LN02 conversions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-HTRANS models the difference between LHN95 orthometric heights and LN02 usage
-heights as a position-dependent part plus a height-dependent part, the latter
-being proportional to the point height :math:`H` and the Bouguer anomaly
-:cite:p:`schlatter2005htrans,willi2022hoehensystem`:
-
-.. math::
-
-   H_\mathrm{LHN95} - H_\mathrm{LN02}
-   = f_\mathrm{LN02-Norm}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H + f_\mathrm{Rest}(y, x)
-
-REFRAME evaluates this term with the actual input height; across Switzerland
-the correction changes by −0.02–0.20 mm per metre of height. The default
-``ln02_method="htrans"`` does the same, with the correction written as
-:math:`a + b\,H`: :math:`a` collects the position-dependent parts and
-:math:`b` the Bouguer term. Both are derived from REFRAME (:doc:`htrans`), so
-the result is exact at any height.
+HTRANS models the difference between LHN95 and LN02 heights as a
+position-dependent part plus a part proportional to the point height
+:math:`H` (the Bouguer term)
+:cite:p:`schlatter2005htrans,willi2022hoehensystem`. REFRAME evaluates it
+with the actual input height; across Switzerland the correction changes by
+−0.02–0.20 mm per metre of height. The default ``ln02_method="htrans"`` does
+the same (:math:`a + b\,H`, :doc:`htrans`) and is exact at any height.
 
 The combined CHGeo2004 + HTRANS grid (``ln02_method="combined"`` and the PROJ
 backend) was instead computed once per 1 km node with the heights of an
-elevation model :cite:p:`schlatter2005htrans`; the validation recovers these
-node heights from REFRAME and finds them to agree with today's terrain height
-at the node to −7 ± 15 m. Consequently:
+elevation model :cite:p:`schlatter2005htrans` (:ref:`validation-ln02`).
+Consequently:
 
 * **At terrain height** the combined grid agrees with REFRAME to 11 mm RMS;
   the maximum of 55 mm occurs in rugged terrain, where the actual height
