@@ -268,15 +268,17 @@ The underlying :class:`pyproj.Transformer` objects are relatively expensive to
 construct, so the package builds and **caches** them with
 :func:`functools.lru_cache`, keyed by the frame combination:
 
-* ``horizontal_transformer(pla_in, pla_out)`` — planimetric operations.
+* ``horizontal_transformer(pla_in, pla_out)`` — planimetric operations of
+  the optional ``planimetry_backend="proj"``.
 * ``height_transformer(pla_in, alt_in, alt_out)`` — geoid height conversions
   (``"proj"`` backend).
 * ``gpsref_transformer(from_lv95, geographic)`` — Helmert pipelines.
 
-The bundled geoid grids of the default ``"grid"`` backend are likewise parsed
-once and cached. The first call for a given frame combination pays the
-construction cost (and may trigger a grid download for the planimetric step or
-the ``"proj"`` backend); subsequent calls reuse the cache. For best
+The bundled geoid grids of the default ``"grid"`` backend and the CHENyx06
+triangle mesh (with its spatial index) of the default ``"fineltra"`` backend
+are likewise loaded once and cached. The first call for a given frame
+combination pays the construction cost (and may trigger a grid download for
+the optional ``"proj"`` backends); subsequent calls reuse the cache. For best
 throughput, group your work by frame combination and use large batches.
 
 Error handling

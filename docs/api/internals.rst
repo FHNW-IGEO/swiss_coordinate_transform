@@ -42,3 +42,14 @@ into this module is documented in :doc:`core`.
    :undoc-members:
    :private-members:
    :exclude-members: geoid_undulation
+
+FINELTRA (CHENyx06 triangle mesh)
+---------------------------------
+
+Loads the bundled CHENyx06 triangle mesh (© swisstopo) and implements the
+default ``planimetry_backend="fineltra"``: point location with a uniform-grid
+spatial index and barycentric interpolation of the vertex coordinates.
+
+.. automodule:: swiss_coordinate_transform.pyreframe._fineltra
+   :members:
+   :undoc-members:

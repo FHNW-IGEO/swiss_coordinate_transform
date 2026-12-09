@@ -8,6 +8,18 @@ follows `Semantic Versioning <https://semver.org/>`_.
 Unreleased
 ----------
 
+* **Exact LV03 ↔ LV95 (FINELTRA)** — the planimetric transformation now uses
+  swisstopo's CHENyx06 triangle mesh, bundled with the package
+  (``pyreframe/data/chenyx06/``, © swisstopo), and reproduces REFRAME exactly
+  (< 10⁻⁶ mm at 630 reference points, previously up to 46 mm). New parameter
+  ``planimetry_backend`` (``"fineltra"`` default, ``"proj"`` for the previous
+  PROJ NTv2 grid) on ``compute_reframe``, ``projected_to_global`` and
+  ``global_to_projected``. All default transformations now work offline
+  without any PROJ grid download. Build script: ``tools/chenyx06/build_mesh.py``.
+* The value at the projection origin, previously described as a peculiarity of
+  the REFRAME service, is explained by two CHENyx06 vertices 6 cm apart and is
+  reproduced by the new backend.
+
 * **Validation against REFRAME** — new documentation chapter
   (:doc:`validation`) comparing all transformations with the swisstopo REFRAME
   REST service at 600 random points on Swiss territory, with an analysis of the

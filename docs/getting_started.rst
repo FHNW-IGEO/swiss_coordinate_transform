@@ -85,7 +85,7 @@ Example 1 — LV03 → LV95, LN02 → LHN95
 
 ``compute_reframe`` returns a *second* value, ``inside`` — a boolean (or boolean
 array for batch input) that is ``True`` when the point lies inside the official
-Swiss TLM perimeter where the CHENyx06 grid applies. See :doc:`concepts` for
+Swiss TLM perimeter where the CHENyx06 transformation applies. See :doc:`concepts` for
 what happens outside the perimeter.
 
 Example 2 — LV95 → CHTRF95 / ETRS89 geographic

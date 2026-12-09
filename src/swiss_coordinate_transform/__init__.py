@@ -5,7 +5,7 @@ Sub-packages
 ------------
 pyreframe
     Pure-Python wrapper around PROJ/pyproj implementing swisstopo's REFRAME
-    algorithms (CHENyx06 NTv2, CHGeo2004 geoid, Helmert GPSREF).
+    algorithms (FINELTRA on the CHENyx06 mesh, CHGeo2004 geoid, Helmert GPSREF).
 kinematic_transform
     Placeholder for time-dependent (kinematic) 3D transformations based on the
     CHKM95 model.  Not yet implemented — exposes no public API.

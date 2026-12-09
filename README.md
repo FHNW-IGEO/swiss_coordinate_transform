@@ -1,6 +1,6 @@
 # swiss_coordinate_transform
 
-Swiss geodetic coordinate and height transformations for Python — a cross-platform, pyproj/PROJ-based wrapper around swisstopo's official grids that mirrors the REFRAME DLL API.
+Swiss geodetic coordinate and height transformations for Python — a cross-platform, pyproj/PROJ-based implementation built on swisstopo's official data that mirrors the REFRAME DLL API.
 
 ## Supported transformations
 
@@ -8,7 +8,7 @@ The working core lives in the `swiss_coordinate_transform.pyreframe` sub-package
 
 | Operation | Method | Agreement with REFRAME¹ |
 | --- | --- | --- |
-| LV03 ↔ LV95 planimetry (incl. `LV03_Military`/`LV03_Civil`) | CHENyx06 as 30″ NTv2 grid (PROJ), bilinear | median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm |
+| LV03 ↔ LV95 planimetry (incl. `LV03_Military`/`LV03_Civil`) | FINELTRA on the bundled CHENyx06 triangle mesh | exact (< 10⁻⁶ mm) |
 | LN02 ↔ LHN95 heights | bundled CHGeo2004 + HTRANS grid (1 km), biquadratic | RMS 11 mm, max 55 mm² |
 | LN02 / LHN95 ↔ Ellipsoid (Bessel 1841) heights | bundled CHGeo2004 grid (+ HTRANS for LN02) | LN02 as above; LHN95 RMS 0.06 mm, max 1.1 mm |
 | LV95 + Bessel 1841 ellipsoidal height ↔ CHTRF95 / ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert translation | ≤ 0.01 mm (exact) |
@@ -31,22 +31,29 @@ The grid backend interpolates with a selectable method via `grid_interpolation` 
 
 Compared with REFRAME, the bundled grids are an order of magnitude closer for LHN95 ↔ Ellipsoid (RMS 0.06 mm vs 0.81 mm for the PROJ route); for LN02 paths both backends agree similarly (RMS 11 mm vs 8.8 mm, maxima ≈ 5.5 cm).
 
-Only the planimetric LV03 ↔ LV95 step still requires the PROJ CHENyx06 grid. The bundled grids are also exposed directly through `geoid_undulation(x, y, alt, horizontal)`, returning the CHGeo2004 undulation *N* (`h_ellipsoidal = H + N`, with *H* the LN02 Gebrauchshöhe or LHN95 orthometric height) relative to Bessel 1841 (`horizontal="LV95"`) or GRS80 (`horizontal="ETRS89"`).
+### Planimetry backends
+
+LV03 ↔ LV95 supports two backends via the `planimetry_backend` argument (also on the combined callables):
+
+- `"fineltra"` (default) — swisstopo's FINELTRA transformation: the affine transformation of the CHENyx06 triangle that contains the point, using the triangle mesh published by swisstopo [7] and bundled with the package (`pyreframe/data/chenyx06/`, © swisstopo). It reproduces REFRAME exactly and needs no download.
+- `"proj"` — PROJ's 30″ NTv2 resampling of CHENyx06 [3] with bilinear interpolation, downloaded from the PROJ CDN on first use. It deviates from REFRAME by up to 46 mm (median 0.5 mm, 95 % ≤ 9.5 mm).
+
+All default transformations therefore work fully offline. The bundled geoid grids are also exposed directly through `geoid_undulation(x, y, alt, horizontal)`, returning the CHGeo2004 undulation *N* (`h_ellipsoidal = H + N`, with *H* the LN02 Gebrauchshöhe or LHN95 orthometric height) relative to Bessel 1841 (`horizontal="LV95"`) or GRS80 (`horizontal="ETRS89"`).
 
 ## Accuracy and validation
 
-All transformations were compared with swisstopo's authoritative implementation, the REFRAME web service [2], at 600 random points on Swiss territory at terrain height (223–3524 m). The residuals *package − REFRAME* have two distinct causes:
+All transformations were compared with swisstopo's authoritative implementation, the REFRAME web service [2], at 600 random points on Swiss territory at terrain height (223–3524 m). LV03 ↔ LV95 (default FINELTRA backend) and LV95 ↔ ETRS89 are reproduced exactly. The remaining residuals *package − REFRAME* have two distinct causes:
 
-- **LV03 ↔ LV95 — interpolation method.** REFRAME interpolates the CHENyx06 distortion model linearly within the triangles of the CHENyx06 triangulation (FINELTRA); PROJ uses a regular 30″ (≈ 0.6 km × 0.9 km) NTv2 resampling of the same model with bilinear interpolation [3]. The FINELTRA field bends only along triangle edges; where its gradient changes abruptly, the grid smooths the kink. The residual correlates with the curvature of the distortion field (Spearman ρ = 0.60) but not with altitude (ρ = −0.05).
+- **LV03 ↔ LV95 with the optional PROJ grid backend — interpolation method.** REFRAME interpolates the CHENyx06 distortion model linearly within the triangles of the CHENyx06 triangulation (FINELTRA); PROJ uses a regular 30″ (≈ 0.6 km × 0.9 km) NTv2 resampling of the same model with bilinear interpolation [3]. The FINELTRA field bends only along triangle edges; where its gradient changes abruptly, the grid smooths the kink. The residual correlates with the curvature of the distortion field (Spearman ρ = 0.73) but not with altitude (ρ = −0.05).
 - **LN02 heights — height-dependent HTRANS term.** HTRANS models LHN95 − LN02 as a position-dependent part plus a term −Δg<sub>Boug</sub>(x, y)·H proportional to the point height [1, 4]. REFRAME evaluates it with the actual height (gradient −0.02 to 0.20 mm/m), whereas the distributed 2D grid was computed once per 1 km node with the heights of an elevation model [1]. The residual therefore grows with terrain roughness (RMS 3.3 mm below 800 m, 17 mm above 2500 m) and with the distance from the terrain (RMS 133 mm at terrain + 1000 m). Schlatter & Marti [1] state that this simplification costs up to 10 cm in the Jura, the Prealps and the high mountains.
 
 For context, the official models themselves are approximations: CHENyx06 reproduces LV03 to ±3 cm on average [5], CHGeo2004 is accurate to 1–3 cm [6], and HTRANS deviates by up to 10–20 cm from existing LN02 heights away from the levelling lines [4]. Except for LN02 conversions far from the terrain surface, the package residuals are well below these model uncertainties.
 
-At the 30 largest Swiss cities, LN02 conversions agree with REFRAME to 7.3 mm at most (RMS 1.9 mm). Planimetry agrees to 22 mm at most and is not better than elsewhere, because the CHENyx06 triangles are smallest, and the distortion field bends most, around the cities.
+At the 30 largest Swiss cities, planimetry is exact and LN02 conversions agree with REFRAME to 7.3 mm at most (RMS 1.9 mm). The PROJ grid option agrees there to 22 mm at most and is not better than elsewhere, because the CHENyx06 triangles are smallest, and the distortion field bends most, around the cities.
 
-![Horizontal residual vectors LV95 → LV03 at 600 random points](docs/_static/validation/planimetry_residual_vectors.png)
+![Horizontal residual vectors LV95 → LV03 of the PROJ grid option at 600 random points](docs/_static/validation/planimetry_residual_vectors.png)
 
-*Horizontal residual vectors of LV95 → LV03 (package − REFRAME) at 600 random points, exaggerated 1.5 × 10⁶; grey: below 2 mm. Relief © swisstopo.*
+*Horizontal residual vectors of LV95 → LV03 (package − REFRAME) with the optional PROJ grid backend at 600 random points, exaggerated 1.5 × 10⁶; grey: below 2 mm. The default FINELTRA backend has no residuals. Relief © swisstopo.*
 
 The full analysis — method, results for every transformation and both height backends, figures and discussion — is in the documentation chapter *Validation against REFRAME* (`docs/validation.rst`). It is reproducible with the material in [`validation/`](validation/):
 
@@ -77,7 +84,7 @@ See [`docs/kinematic_transform.rst`](docs/kinematic_transform.rst) for the inten
 pip install swiss_coordinate_transform
 ```
 
-Requires Python ≥ 3.12, pyproj ≥ 3.4 and numpy ≥ 1.21. The CHGeo2004 geoid grids for height conversions are bundled with the package; only the CHENyx06 grid for LV03 ↔ LV95 planimetry is downloaded automatically from the PROJ CDN on first use.
+Requires Python ≥ 3.12, pyproj ≥ 3.4 and numpy ≥ 1.21. The CHGeo2004 geoid grids and the CHENyx06 triangle mesh are bundled with the package, so the default transformations need no download; only the optional `"proj"` backends fetch grids from the PROJ CDN on first use.
 
 ### Install from a local repository
 
@@ -124,7 +131,7 @@ lon, lat, h = sct.compute_gpsref(
 )
 ```
 
-The second return value `inside` reports whether each point lies inside the official Swiss TLM perimeter. Outside points still get a valid LV03 ↔ LV95 conversion — the REFRAME constant false-origin shift (±2 000 000 / ±1 000 000 m) instead of CHENyx06 grid interpolation — but their *height conversions* fall outside the geoid grids and yield `NaN`.
+The second return value `inside` reports whether each point lies inside the official Swiss TLM perimeter. Outside points still get a valid LV03 ↔ LV95 conversion — the REFRAME constant false-origin shift (±2 000 000 / ±1 000 000 m) instead of the CHENyx06 transformation — but their *height conversions* fall outside the geoid grids and yield `NaN`.
 
 ### Combining both steps
 
@@ -156,7 +163,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The first run downloads the swisstopo CHENyx06 grid (~4 MB) from the PROJ CDN, so network access is required on a cold cache. The REFRAME reference test (`tests/test_reframe_reference.py`) runs offline against the stored reference data in `validation/data/`.
+The tests of the optional `"proj"` backends download PROJ grids from the PROJ CDN, so network access is required on a cold cache. The REFRAME reference test (`tests/test_reframe_reference.py`) runs offline against the stored reference data in `validation/data/`.
 
 To measure the test coverage (via [pytest-cov](https://pytest-cov.readthedocs.io/), part of the `dev` extra):
 
@@ -164,6 +171,10 @@ To measure the test coverage (via [pytest-cov](https://pytest-cov.readthedocs.io
 pytest --cov=swiss_coordinate_transform --cov-report=term-missing   # summary + uncovered lines
 pytest --cov=swiss_coordinate_transform --cov-report=html           # browsable report in htmlcov/
 ```
+
+## Bundled data
+
+The package ships swisstopo data: the CHGeo2004 geoid and HTRANS grids (`pyreframe/data/geoid/`) and the CHENyx06 triangle mesh (`pyreframe/data/chenyx06/`, rebuilt with `tools/chenyx06/build_mesh.py`). Source: © swisstopo, free geodata under the swisstopo terms of use for open government data; see the README files in those directories.
 
 ## References
 
@@ -173,5 +184,6 @@ pytest --cov=swiss_coordinate_transform --cov-report=html           # browsable 
 4. Willi, D., Schlatter, A., Marti, U., Guillaume, S. (2022). *Neues Schweizer Höhensystem, Teil I – Grundlagen, Stand der Technik und internationaler Vergleich*. swisstopo Report 22-07, Wabern.
 5. swisstopo. Local Swiss reference frames. https://www.swisstopo.admin.ch/en/local-swiss-reference-frames
 6. swisstopo. Geoid. https://www.swisstopo.admin.ch/en/geoid-en
+7. swisstopo (2006). Transition of reference frames LV03 – LV95: triangular network (CHENyx06 and FINELTRA LV), map layer `ch.swisstopo.dreiecksvermaschung`. https://data.geo.admin.ch/ch.swisstopo.dreiecksvermaschung/data.zip
 
 Further sources (EUREF'05 poster on LHN95, swisstopo formula document, PoC report 25-03) are listed in the documentation's *References* page.

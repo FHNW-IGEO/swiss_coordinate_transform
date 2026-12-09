@@ -50,3 +50,6 @@ validation/.cache/
 # OS files
 .DS_Store
 Thumbs.db
+
+# swisstopo download used by tools/chenyx06/build_mesh.py
+tools/chenyx06/download/

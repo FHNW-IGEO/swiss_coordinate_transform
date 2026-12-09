@@ -14,7 +14,8 @@ Bern observatory at origin 0 / 0, i.e. ``LV03_Military`` minus 600000 / 200000.
 
 REFRAME returns False from ComputeReframe when a point is outside this perimeter
 and applies a constant ±2'000'000 / ±1'000'000 m translation instead of the
-CHENyx06 grid interpolation.
+CHENyx06 (FINELTRA) transformation. The CHENyx06 triangle mesh covers exactly
+this box.
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ def inside_tlm(
     """Check whether coordinates lie inside the official Swiss TLM perimeter.
 
     The TLM (Topographic Landscape Model) bounding box is the area within
-    which swisstopo's CHENyx06 grid interpolation is valid.  Points outside
+    which swisstopo's CHENyx06 transformation is defined.  Points outside
     this box are transformed with a constant ±2'000'000 / ±1'000'000 m shift
     in :func:`~pyreframe.core.compute_reframe`, matching REFRAME DLL behaviour.
 

@@ -46,11 +46,15 @@ historical LV03 network, the two frames differ by up to 1.6 m. swisstopo
 models these distortions with local affine transformations within the
 triangles of the **CHENyx06** dataset (program FINELTRA)
 :cite:p:`swisstopo2016formeln,swisstopo_transformations3d`, i.e. REFRAME
-interpolates linearly within each triangle. The package uses the regular
-30″ NTv2 resampling of the same model distributed with PROJ
-:cite:p:`projdata_ch_swisstopo` and interpolates it bilinearly. The two agree to 9.5 mm for 95 % of the
-territory, with isolated differences of up to 46 mm where the
-distortion field is strongly curved (see :ref:`validation-planimetry`).
+interpolates linearly within each triangle. The package does the same: it
+bundles the CHENyx06 triangle mesh published by swisstopo
+:cite:p:`swisstopo_chenyx06_mesh` (11 882 triangles, 5944 vertices) and
+reproduces REFRAME exactly. As an option (``planimetry_backend="proj"``), the
+regular 30″ NTv2 resampling of the same model distributed with PROJ
+:cite:p:`projdata_ch_swisstopo` can be used instead; it agrees with REFRAME to
+9.5 mm for 95 % of the territory, with isolated differences of up to 46 mm
+where the distortion field is strongly curved (see
+:ref:`validation-planimetry`).
 
 Altimetric (vertical) frames
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -180,12 +184,12 @@ with the extent of the CHENyx06 triangular network
 input point against this perimeter and returns the result as the ``inside``
 value:
 
-* **inside == True** — the point lies within the TLM box and the CHENyx06 grid
-  interpolation was applied (agreement with REFRAME as quantified in
+* **inside == True** — the point lies within the TLM box and the CHENyx06
+  transformation was applied (agreement with REFRAME as quantified in
   :ref:`validation`).
 * **inside == False** — the point lies outside; REFRAME (and this package, to
   match it) falls back to a constant 2 000 000 / 1 000 000 m planimetric shift
-  between LV03 and LV95 instead of grid interpolation. Outside the perimeter
+  between LV03 and LV95 instead of the CHENyx06 transformation. Outside the perimeter
   the transformation is officially defined as this translation
   :cite:p:`ray2016reframedll`, so the result is still a valid LV03↔LV95
   conversion, but without the local distortion correction.
@@ -382,7 +386,7 @@ Accuracy summary
      - Agreement with REFRAME
      - Accuracy of the official model
    * - LV03 ↔ LV95 planimetry
-     - median 0.45 mm, P95 9.5 mm, max 46 mm
+     - exact (FINELTRA, < 10⁻⁶ mm); PROJ grid option: P95 9.5 mm, max 46 mm
      - ±3 cm on average :cite:p:`swisstopo_localframes`
    * - LN02 ↔ LHN95 / Ellipsoid
      - RMS 11 mm, max 55 mm at terrain height; see
@@ -396,6 +400,7 @@ Accuracy summary
      - max 0.008 mm (exact)
      - exact translation :cite:p:`swisstopo_transformations3d`
 
-The causes of the differences — grid versus triangle-wise interpolation of
-CHENyx06, and the frozen height term of HTRANS — are analysed in
+The causes of the differences — the frozen height term of HTRANS and, for the
+PROJ grid option, grid versus triangle-wise interpolation of CHENyx06 — are
+analysed in
 :ref:`validation`.
