@@ -1,11 +1,12 @@
 """
 pyreframe — swisstopo REFRAME coordinate transformations for Python.
 
-Cross-platform pure-Python wrapper around PROJ/pyproj using swisstopo's
-official grids.  Agreement with swisstopo's REFRAME service is quantified in
-the "Validation against REFRAME" chapter of the documentation (planimetry:
-95 % within ~1 cm, up to ~5 cm locally; LN02 heights: ~1 cm RMS at terrain
-height; LHN95/ellipsoidal heights: ~0.1 mm, max ~1 mm; GPSREF: exact).
+Cross-platform pure-Python implementation built on PROJ/pyproj and
+swisstopo's official data.  Agreement with swisstopo's REFRAME service is
+quantified in the "Validation against REFRAME" chapter of the documentation
+(planimetry: exact, FINELTRA on the bundled CHENyx06 mesh; LN02 heights:
+~1 cm RMS at terrain height; LHN95/ellipsoidal heights: ~0.1 mm, max ~1 mm;
+GPSREF: exact).
 
 Quick start::
 

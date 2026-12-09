@@ -58,7 +58,7 @@ where = ["src"]
 include = ["swiss_coordinate_transform*"]
 
 [tool.setuptools.package-data]
-"swiss_coordinate_transform.pyreframe" = ["py.typed", "data/geoid/*.agr"]
+"swiss_coordinate_transform.pyreframe" = ["py.typed", "data/geoid/*.agr", "data/geoid/README.md", "data/chenyx06/*.npz", "data/chenyx06/README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

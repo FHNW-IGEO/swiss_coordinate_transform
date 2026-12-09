@@ -52,6 +52,9 @@ Public vs. internal
 
 * ``_transformers`` — builds and caches the PROJ transformers.
 * ``_perimeter`` — the TLM bounding-box check.
+* ``_fineltra`` — loads the bundled CHENyx06 triangle mesh and implements the
+  default ``"fineltra"`` planimetry backend (point location and barycentric
+  interpolation).
 * ``_geoid`` — reads the bundled CHGeo2004 / HTRANS grids and implements the
   default ``"grid"`` height backend with selectable interpolation.
 
@@ -66,8 +69,13 @@ How a ``compute_reframe`` call flows
      ├─ inside_tlm(e, n, pla_in)            ── _perimeter.py
      │
      ├─ planimetric step (if pla_in != pla_out)
-     │     transform_points(horizontal_transformer(pla_in, pla_out), e, n)
-     │                                       ── _transformers.py (CHENyx06 NTv2)
+     │     planimetry_backend="fineltra" (default)
+     │        → _fineltra.lv03_to_lv95 / lv95_to_lv03: locate the CHENyx06
+     │          triangle, interpolate the vertex coordinates (exact REFRAME)
+     │     planimetry_backend="proj"
+     │        → horizontal_transformer(pla_in, pla_out) ── _transformers.py
+     │          (CHENyx06 NTv2 grid)
+     │     outside the TLM perimeter: constant false-origin shift
      │
      └─ altimetric step
            │
