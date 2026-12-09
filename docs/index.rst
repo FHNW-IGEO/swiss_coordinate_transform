@@ -38,8 +38,9 @@ public ``pyreframe`` API, so you can import either from the package root or from
 the sub-package directly. Frames and directions are chosen with enums; failures
 raise :class:`~swiss_coordinate_transform.pyreframe.ReframeError`. Internally,
 ``pyreframe`` uses swisstopo's official data bundled with the package (the
-CHENyx06 triangle mesh and the CHGeo2004 grids) and cached
-:class:`pyproj.Transformer` objects. See :doc:`architecture` for the full layout.
+CHENyx06 triangle mesh, the CHGeo2004 grids and the HTRANS coefficient grids)
+and cached
+:class:`pyproj.transformer.Transformer` objects. See :doc:`architecture` for the full layout.
 
 **Intended use.** Convert coordinate between Swiss and
 global reference frames from Python — as a scriptable, batch-capable
@@ -59,7 +60,7 @@ single point or an ``(n, 3)`` array and return NumPy arrays.
    +========================+====================================================================+============================================+
    | :vertical:`Planimetry` | LV03 ↔ LV95 (FINELTRA, bundled CHENyx06 triangle mesh)             | exact (< 10⁻⁶ mm)                          |
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
-   | :vertical:`Height`     | LN02 ↔ LHN95 / Ellipsoid (bundled CHGeo2004 **+ HTRANS** grid)     | RMS 11 mm, max 55 mm at terrain height     |
+   | :vertical:`Height`     | LN02 ↔ LHN95 / Ellipsoid (height-dependent HTRANS, bundled grids)  | exact (< 0.001 mm) at any height           |
    |                        +--------------------------------------------------------------------+--------------------------------------------+
    |                        | LHN95 ↔ Ellipsoid (Bessel 1841) (bundled CHGeo2004 geoid)          | exact (max 0.0002 mm)                      |
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
@@ -67,9 +68,10 @@ single point or an ``(n, 3)`` array and return NumPy arrays.
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
 
 Residuals with respect to the swisstopo REFRAME web service at 600 random
-points on Swiss territory at terrain height. LN02 residuals grow for points
-far above or below the terrain (by up to ≈ 0.2 mm per metre). Causes and
-methodology: :doc:`validation`.
+points on Swiss territory at terrain height; LN02 heights also 1000 m above
+the terrain. Optional grid-based variants (NTv2 planimetry, the combined 2D
+LN02 grid) deviate by a few centimetres; methodology and causes:
+:doc:`validation`.
 
 .. note::
 
@@ -113,6 +115,7 @@ Continue with :doc:`getting_started` for a guided tour, or jump straight to the
 
    concepts
    fineltra
+   htrans
    validation
    user_guide
    examples

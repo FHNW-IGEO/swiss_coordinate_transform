@@ -9,8 +9,28 @@ chain both into a single callable
 direct CHGeo2004 geoid-undulation lookup
 (:func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`).
 
-.. automodule:: swiss_coordinate_transform.pyreframe.core
-   :members: compute_reframe, compute_gpsref, projected_to_global, global_to_projected
-   :undoc-members:
+.. currentmodule:: swiss_coordinate_transform.pyreframe
 
-.. autofunction:: swiss_coordinate_transform.pyreframe.geoid_undulation
+.. autofunction:: compute_reframe
+
+.. autofunction:: compute_gpsref
+
+.. autofunction:: projected_to_global
+
+.. autofunction:: global_to_projected
+
+.. autofunction:: geoid_undulation
+
+Constants
+---------
+
+.. autodata:: INTERPOLATION_METHODS
+   :no-value:
+
+   Interpolation methods of the ``"grid"`` height backend:
+   ``("bilinear", "biquadratic", "bicubic")``.
+
+.. autodata:: DEFAULT_INTERPOLATION
+   :no-value:
+
+   Default interpolation, ``"biquadratic"``, the method REFRAME uses.

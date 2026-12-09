@@ -3,7 +3,11 @@ API reference
 
 The complete public API of ``swiss_coordinate_transform``. Everything below is
 re-exported from the top-level :mod:`swiss_coordinate_transform` package and from
-:mod:`swiss_coordinate_transform.pyreframe`.
+:mod:`swiss_coordinate_transform.pyreframe`, and documented under the latter.
+
+.. py:module:: swiss_coordinate_transform
+
+.. py:module:: swiss_coordinate_transform.pyreframe
 
 .. currentmodule:: swiss_coordinate_transform.pyreframe
 

@@ -19,8 +19,11 @@ Module layout
    │   ├── exceptions.py                 # ReframeError
    │   ├── _transformers.py              # cached pyproj.Transformer factories (internal)
    │   ├── _perimeter.py                 # Swiss TLM perimeter check (internal)
-   │   ├── _geoid.py                     # bundled CHGeo2004 grid reader + height transforms (internal)
+   │   ├── _fineltra.py                  # FINELTRA on the bundled CHENyx06 mesh (internal)
+   │   ├── _geoid.py                     # bundled CHGeo2004 / HTRANS grids + height transforms (internal)
+   │   ├── data/chenyx06/                # CHENyx06 triangle mesh (FINELTRA)
    │   ├── data/geoid/                   # official swisstopo CHGeo2004 (+ HTRANS) ESRI ASCII grids
+   │   ├── data/htrans/                  # HTRANS coefficient grids a, b (derived from REFRAME)
    │   └── py.typed                      # PEP 561 marker (ships type information)
    └── kinematic_transform/              # placeholder: kinematic (time-dependent) transforms
        └── __init__.py                   # planned CHKM95 epoch handling — no public API yet
@@ -55,8 +58,9 @@ Public vs. internal
 * ``_fineltra`` — loads the bundled CHENyx06 triangle mesh and implements the
   default ``"fineltra"`` planimetry backend (point location and barycentric
   interpolation).
-* ``_geoid`` — reads the bundled CHGeo2004 / HTRANS grids and implements the
-  default ``"grid"`` height backend with selectable interpolation.
+* ``_geoid`` — reads the bundled CHGeo2004 grids and HTRANS coefficient grids
+  and implements the default ``"grid"`` height backend with selectable
+  interpolation (height-dependent HTRANS for LN02, :doc:`htrans`).
 
 How a ``compute_reframe`` call flows
 ------------------------------------
@@ -80,9 +84,13 @@ How a ``compute_reframe`` call flows
      └─ altimetric step
            │
            ├─ height_backend="grid" (default) → _geoid.transform_height_grid(...)
-           │     undulation lookup in the bundled CHGeo2004 grids
-           │     (pure geoid for LHN95, geoid + HTRANS for LN02);
-           │     interpolation per grid_interpolation (default biquadratic)
+           │     lookup at the LV03 position in the bundled grids,
+           │     interpolation per grid_interpolation (default biquadratic):
+           │     LHN95 ↔ Ellipsoid: CHGeo2004 geoid
+           │     LN02 ↔ LHN95: HTRANS a + b·H (ln02_method="htrans", default;
+           │        inverse per ln02_inverse) or the combined 2D grid
+           │        (ln02_method="combined")
+           │     LN02 ↔ Ellipsoid: both chained
            │
            └─ height_backend="proj"           → _transform_height(...)
                  ├─ identity                  → height unchanged
@@ -160,7 +168,7 @@ Vectorisation and shape handling
 Routing single-point calls through ``transform_points``
    For a single input point, ``core`` still holds the coordinates as
    length-1 NumPy arrays (shape ``(1,)``), not Python floats. Calling
-   :meth:`pyproj.Transformer.transform` directly with those triggers a
+   :meth:`pyproj.transformer.Transformer.transform` directly with those triggers a
    NumPy deprecation warning: pyproj's ``transform`` first tries a fast
    path meant for scalar float input, and a length-1 array is silently
    coerced to a float via NumPy's ndim>0-array-to-scalar conversion —

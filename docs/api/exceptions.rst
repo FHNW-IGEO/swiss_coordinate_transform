@@ -1,7 +1,7 @@
 Exceptions
 ==========
 
-.. automodule:: swiss_coordinate_transform.pyreframe.exceptions
-   :members:
-   :undoc-members:
+.. currentmodule:: swiss_coordinate_transform.pyreframe
+
+.. autoexception:: ReframeError
    :show-inheritance:

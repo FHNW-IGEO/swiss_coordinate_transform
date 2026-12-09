@@ -5,7 +5,8 @@ Sub-packages
 ------------
 pyreframe
     Pure-Python implementation of swisstopo's REFRAME transformations, built
-    on PROJ/pyproj and bundled swisstopo data (FINELTRA on the CHENyx06 mesh, CHGeo2004 geoid, Helmert GPSREF).
+    on PROJ/pyproj and bundled swisstopo data (FINELTRA on the CHENyx06 mesh, CHGeo2004 geoid,
+    height-dependent HTRANS, Helmert GPSREF).
 kinematic_transform
     Placeholder for time-dependent (kinematic) 3D transformations based on the
     CHKM95 model.  Not yet implemented — exposes no public API.

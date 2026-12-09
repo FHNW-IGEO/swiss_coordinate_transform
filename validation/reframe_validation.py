@@ -402,9 +402,13 @@ def compute_residuals(ref: Dict[str, np.ndarray], height_backend: str = "grid") 
     both with the default FINELTRA backend; ``plan_proj_E, plan_proj_N, plan_proj,
     plan_proj_inv``: the same with ``planimetry_backend="proj"`` (NTv2 grid),
     ``ln02`` (LN02 -> LHN95 at terrain height), ``ln02_inv`` (LHN95 -> LN02),
-    ``ln02_dh`` (LN02 -> LHN95 at terrain + 1000 m), ``lhn95_bessel``,
-    ``bessel_lhn95``, ``ln02_bessel``, ``gpsref_E/N/h`` (LV95 + Bessel -> ETRS89)
-    and ``gpsref_inv`` (ETRS89 -> LV95, 3D norm).
+    ``ln02_dh`` (LN02 -> LHN95 at terrain + 1000 m), ``ln02_bessel``, all with the
+    default ``ln02_method="htrans"``; ``ln02_comb``, ``ln02_comb_inv``,
+    ``ln02_comb_dh``, ``ln02_comb_bessel``: the same with the combined 2D grid
+    (``ln02_method="combined"``); ``ln02_rt`` / ``ln02_rt_exact``: round trip
+    LN02 -> LHN95 -> LN02 minus the input with ``ln02_inverse="reframe"`` /
+    ``"exact"``; ``lhn95_bessel``, ``bessel_lhn95``, ``gpsref_E/N/h``
+    (LV95 + Bessel -> ETRS89) and ``gpsref_inv`` (ETRS89 -> LV95, 3D norm).
     """
     pts = np.column_stack([ref["E"], ref["N"], ref["H"]])
     kw = dict(height_backend=height_backend)
@@ -419,16 +423,21 @@ def compute_residuals(ref: Dict[str, np.ndarray], height_backend: str = "grid") 
         lv95, _ = compute_reframe(lv03_ref, P.LV03_Military, P.LV95, A.LHN95, A.LHN95, planimetry_backend=backend)
         r[f"{prefix}_inv"] = np.hypot(lv95[:, 0] - ref["lv95_from_lv03_E"], lv95[:, 1] - ref["lv95_from_lv03_N"])
 
-    def height(alt_in, alt_out, p=pts):
-        return compute_reframe(p, P.LV95, P.LV95, alt_in, alt_out, **kw)[0][:, 2]
+    def height(alt_in, alt_out, p=pts, **extra):
+        return compute_reframe(p, P.LV95, P.LV95, alt_in, alt_out, **kw, **extra)[0][:, 2]
 
-    r["ln02"] = height(A.LN02, A.LHN95) - ref["lhn95_from_ln02"]
-    r["ln02_inv"] = height(A.LHN95, A.LN02) - ref["ln02_from_lhn95"]
     pts_dh = pts + [0.0, 0.0, DH_GRADIENT]
-    r["ln02_dh"] = height(A.LN02, A.LHN95, pts_dh) - ref["lhn95_from_ln02_dh"]
+    for prefix, method in (("ln02", "htrans"), ("ln02_comb", "combined")):
+        m = dict(ln02_method=method)
+        r[prefix] = height(A.LN02, A.LHN95, **m) - ref["lhn95_from_ln02"]
+        r[f"{prefix}_inv"] = height(A.LHN95, A.LN02, **m) - ref["ln02_from_lhn95"]
+        r[f"{prefix}_dh"] = height(A.LN02, A.LHN95, pts_dh, **m) - ref["lhn95_from_ln02_dh"]
+        r[f"{prefix}_bessel"] = height(A.LN02, A.Ellipsoid, **m) - ref["bessel_from_ln02"]
+    lhn95 = np.column_stack([pts[:, :2], height(A.LN02, A.LHN95)])
+    r["ln02_rt"] = height(A.LHN95, A.LN02, lhn95) - pts[:, 2]
+    r["ln02_rt_exact"] = height(A.LHN95, A.LN02, lhn95, ln02_inverse="exact") - pts[:, 2]
     r["lhn95_bessel"] = height(A.LHN95, A.Ellipsoid) - ref["bessel_from_lhn95"]
     r["bessel_lhn95"] = height(A.Ellipsoid, A.LHN95) - ref["lhn95_from_bessel"]
-    r["ln02_bessel"] = height(A.LN02, A.Ellipsoid) - ref["bessel_from_ln02"]
 
     geo = compute_gpsref(pts, PC.LV95ToCHTRF95Geographic)
     m_lon, m_lat = _metres_per_degree(ref["etrs_lat"])
@@ -444,55 +453,72 @@ def compute_residuals(ref: Dict[str, np.ndarray], height_backend: str = "grid") 
     return r
 
 
-#: Backend combinations of :func:`backend_matrix`: (label, planimetry, height, interpolation)
-BACKEND_COMBINATIONS = [
-    ("fineltra + grid/biquadratic (default)", "fineltra", "grid", "biquadratic"),
-    ("fineltra + grid/bilinear", "fineltra", "grid", "bilinear"),
-    ("fineltra + grid/bicubic", "fineltra", "grid", "bicubic"),
-    ("fineltra + proj", "fineltra", "proj", None),
-    ("proj + grid/biquadratic", "proj", "grid", "biquadratic"),
-    ("proj + grid/bilinear", "proj", "grid", "bilinear"),
-    ("proj + grid/bicubic", "proj", "grid", "bicubic"),
-    ("proj + proj", "proj", "proj", None),
+#: Planimetry options of :func:`backend_matrix`: (label, planimetry_backend)
+PLANIMETRY_OPTIONS = [("fineltra (default)", "fineltra"), ("proj (NTv2 grid)", "proj")]
+#: Height options of :func:`backend_matrix`: (label, height_backend, grid_interpolation, ln02_method)
+HEIGHT_OPTIONS = [
+    ("grid, biquadratic, htrans (default)", "grid", "biquadratic", "htrans"),
+    ("grid, bilinear, htrans", "grid", "bilinear", "htrans"),
+    ("grid, bicubic, htrans", "grid", "bicubic", "htrans"),
+    ("grid, biquadratic, combined", "grid", "biquadratic", "combined"),
+    ("grid, bilinear, combined", "grid", "bilinear", "combined"),
+    ("grid, bicubic, combined", "grid", "bicubic", "combined"),
+    ("proj", "proj", None, "htrans"),
 ]
 
 
 def backend_matrix(ref: Dict[str, np.ndarray]) -> Dict[str, Dict[str, np.ndarray]]:
-    """Residuals [m] of every backend combination (:data:`BACKEND_COMBINATIONS`).
+    """Residuals [m] of every planimetry and height option.
 
-    Per combination: ``plan`` (LV95 -> LV03, 2D), ``ln02`` (LN02 -> LHN95),
-    ``ln02_bessel`` (LN02 -> Bessel), ``lhn95_bessel`` (LHN95 -> Bessel), all at
-    terrain height with LV95 input, and ``lv03_bessel``: LV03 + LHN95 ->
-    LV95 + Bessel in one call, where both backends act together (reference:
-    REFRAME's LV03 position of the point and ``bessel_from_lhn95``).
+    The options act independently (the planimetric backend changes only the
+    horizontal result, the height options only the height). Keys per option:
+    planimetry ``plan`` (LV95 -> LV03, 2D) and ``plan_inv``; heights ``ln02``
+    (LN02 -> LHN95), ``ln02_inv`` (LHN95 -> LN02), ``ln02_dh`` (LN02 -> LHN95
+    at terrain + 1000 m), ``ln02_bessel`` (LN02 -> Bessel) and ``lhn95_bessel``
+    (LHN95 -> Bessel), LV95 input at terrain height. In addition
+    ``combined/<planimetry>/<height>``: LV03 + LN02 -> LV95 + Bessel in one call
+    (both options act together), height residual against ``bessel_from_ln02``.
     """
     pts = np.column_stack([ref["E"], ref["N"], ref["H"]])
     p03 = np.column_stack([ref["lv03_E"], ref["lv03_N"], ref["H"]])
     out: Dict[str, Dict[str, np.ndarray]] = {}
-    for label, pla_b, h_b, interp in BACKEND_COMBINATIONS:
-        kw = dict(planimetry_backend=pla_b, height_backend=h_b, grid_interpolation=interp)
+    for label, pla_b in PLANIMETRY_OPTIONS:
+        lv03, _ = compute_reframe(pts, P.LV95, P.LV03_Military, A.LHN95, A.LHN95, planimetry_backend=pla_b)
+        lv95, _ = compute_reframe(p03, P.LV03_Military, P.LV95, A.LHN95, A.LHN95, planimetry_backend=pla_b)
+        out[label] = {
+            "plan": np.hypot(lv03[:, 0] - ref["lv03_E"], lv03[:, 1] - ref["lv03_N"]),
+            "plan_inv": np.hypot(lv95[:, 0] - ref["lv95_from_lv03_E"], lv95[:, 1] - ref["lv95_from_lv03_N"]),
+        }
+    pts_dh = pts + [0.0, 0.0, DH_GRADIENT]
+    for label, h_b, interp, ln02 in HEIGHT_OPTIONS:
+        kw = dict(height_backend=h_b, grid_interpolation=interp, ln02_method=ln02)
         r: Dict[str, np.ndarray] = {}
-        lv03, _ = compute_reframe(pts, P.LV95, P.LV03_Military, A.LHN95, A.LHN95, **kw)
-        r["plan"] = np.hypot(lv03[:, 0] - ref["lv03_E"], lv03[:, 1] - ref["lv03_N"])
-        for key, a_in, a_out, col in (
-            ("ln02", A.LN02, A.LHN95, "lhn95_from_ln02"),
-            ("ln02_bessel", A.LN02, A.Ellipsoid, "bessel_from_ln02"),
-            ("lhn95_bessel", A.LHN95, A.Ellipsoid, "bessel_from_lhn95"),
+        for key, p, a_in, a_out, col in (
+            ("ln02", pts, A.LN02, A.LHN95, "lhn95_from_ln02"),
+            ("ln02_inv", pts, A.LHN95, A.LN02, "ln02_from_lhn95"),
+            ("ln02_dh", pts_dh, A.LN02, A.LHN95, "lhn95_from_ln02_dh"),
+            ("ln02_bessel", pts, A.LN02, A.Ellipsoid, "bessel_from_ln02"),
+            ("lhn95_bessel", pts, A.LHN95, A.Ellipsoid, "bessel_from_lhn95"),
         ):
-            r[key] = np.abs(compute_reframe(pts, P.LV95, P.LV95, a_in, a_out, **kw)[0][:, 2] - ref[col])
-        comb, _ = compute_reframe(p03, P.LV03_Military, P.LV95, A.LHN95, A.Ellipsoid, **kw)
-        r["lv03_bessel_plan"] = np.hypot(comb[:, 0] - ref["E"], comb[:, 1] - ref["N"])
-        r["lv03_bessel"] = np.abs(comb[:, 2] - ref["bessel_from_lhn95"])
+            r[key] = np.abs(compute_reframe(p, P.LV95, P.LV95, a_in, a_out, **kw)[0][:, 2] - ref[col])
         out[label] = r
+    for pla_label, pla_b in PLANIMETRY_OPTIONS:
+        for h_label, h_b, interp, ln02 in HEIGHT_OPTIONS[:1] + HEIGHT_OPTIONS[-1:]:
+            comb, _ = compute_reframe(p03, P.LV03_Military, P.LV95, A.LN02, A.Ellipsoid, planimetry_backend=pla_b,
+                                      height_backend=h_b, grid_interpolation=interp, ln02_method=ln02)  # fmt: skip
+            out[f"combined/{pla_label}/{h_label}"] = {
+                "plan": np.hypot(comb[:, 0] - ref["E"], comb[:, 1] - ref["N"]),
+                "ln02_bessel": np.abs(comb[:, 2] - ref["bessel_from_ln02"]),
+            }
     return out
 
 
 def print_backend_matrix(matrix: Dict[str, Dict[str, np.ndarray]]) -> None:
-    keys = ["plan", "ln02", "ln02_bessel", "lhn95_bessel", "lv03_bessel_plan", "lv03_bessel"]
-    print(f"{'combination (RMS / max, mm)':40s}" + "".join(f"{k:>20s}" for k in keys))
+    keys = ["plan", "plan_inv", "ln02", "ln02_inv", "ln02_dh", "ln02_bessel", "lhn95_bessel"]
+    print(f"{'option (RMS / max, mm)':64s}" + "".join(f"{k:>20s}" for k in keys))
     for label, r in matrix.items():
-        cells = [f"{np.sqrt(np.mean(r[k] ** 2)) * 1e3:8.4f} /{r[k].max() * 1e3:8.4f}" for k in keys]
-        print(f"{label:40s}" + "".join(f"{c:>20s}" for c in cells))
+        cells = [f"{np.sqrt(np.mean(r[k] ** 2)) * 1e3:8.4f} /{r[k].max() * 1e3:8.4f}" if k in r else "" for k in keys]
+        print(f"{label:64s}" + "".join(f"{c:>20s}" for c in cells))
 
 
 def htrans_gradient(ref: Dict[str, np.ndarray]) -> np.ndarray:
@@ -610,6 +636,12 @@ def summarise(res: Dict[str, np.ndarray]) -> List[Stat]:
         "ln02_inv": "LHN95 -> LN02, terrain height",
         "ln02_dh": "LN02 -> LHN95, terrain + 1000 m",
         "ln02_bessel": "LN02 -> Bessel ellipsoidal",
+        "ln02_comb": "LN02 -> LHN95, combined grid option",
+        "ln02_comb_inv": "LHN95 -> LN02, combined grid option",
+        "ln02_comb_dh": "LN02 -> LHN95 +1000 m, combined",
+        "ln02_comb_bessel": "LN02 -> Bessel, combined grid option",
+        "ln02_rt": "round trip LN02, ln02_inverse=reframe",
+        "ln02_rt_exact": "round trip LN02, ln02_inverse=exact",
         "lhn95_bessel": "LHN95 -> Bessel ellipsoidal",
         "bessel_lhn95": "Bessel ellipsoidal -> LHN95",
         "gpsref_h": "LV95+Bessel -> ETRS89 (height)",
@@ -790,8 +822,9 @@ def make_city_figures(ref, res, outdir: Path, dpi: int = 150) -> List[Path]:
     fig, axs = plt.subplots(2, 1, figsize=(9, 11.5), constrained_layout=True)
     city_map(axs[0], ref, res["plan"] * 1e3, PLAN_BOUNDS,
              f"(a) {len(ref['E'])} largest cities — LV95 → LV03 (FINELTRA): horizontal residual", bg)  # fmt: skip
-    city_map(axs[1], ref, np.abs(res["ln02"]) * 1e3, LN02_BOUNDS,
-             f"(b) {len(ref['E'])} largest cities — LN02 → LHN95 at terrain height: height residual", bg)  # fmt: skip
+    city_map(axs[1], ref, np.abs(res["ln02_comb"]) * 1e3, LN02_BOUNDS,
+             f"(b) {len(ref['E'])} largest cities — LN02 → LHN95, combined grid option: height residual",
+             bg)  # fmt: skip
     path = outdir / "cities_residual_map.png"
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
@@ -828,8 +861,9 @@ def make_figures(
 
     # Fig. 2 - LN02 residuals at terrain height
     fig, ax = plt.subplots(figsize=(9, 6), constrained_layout=True)
-    error_map(ax, e, n, np.abs(res["ln02"]) * 1e3, LN02_BOUNDS,
-              f"Random sample (n = {len(e)}) — LN02 → LHN95 at terrain height: height residual", bg)  # fmt: skip
+    error_map(ax, e, n, np.abs(res["ln02_comb"]) * 1e3, LN02_BOUNDS,
+              f"Random sample (n = {len(e)}) — LN02 → LHN95, combined grid option: height residual",
+              bg)  # fmt: skip
     files.append(outdir / "ln02_residual_map.png")
     fig.savefig(files[-1], dpi=dpi)
     plt.close(fig)
@@ -930,9 +964,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         res = compute_residuals(ref, height_backend=args.height_backend)
         print(f"\n{len(ref['E'])} cities, height backend '{args.height_backend}'")
         print_summary(summarise(res))
-        print(f"\n{'city':20s} {'H [m]':>7s} {'horiz. [mm]':>12s} {'LN02 [mm]':>10s}")
+        print(f"\n{'city':20s} {'H [m]':>7s} {'horiz. [mm]':>12s} {'LN02 [mm]':>10s} {'comb. [mm]':>11s}")
         for i in range(len(ref["E"])):
-            print(f"{ref['name'][i]:20s} {ref['H'][i]:7.1f} {res['plan'][i] * 1e3:12.6f} {res['ln02'][i] * 1e3:10.2f}")
+            print(f"{ref['name'][i]:20s} {ref['H'][i]:7.1f} {res['plan'][i] * 1e3:12.6f} {res['ln02'][i] * 1e3:10.4f} {res['ln02_comb'][i] * 1e3:11.2f}")
         if args.figures:
             for f in make_city_figures(ref, res, args.figures):
                 print(f"Wrote {f}")
@@ -969,7 +1003,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     curv = distortion_curvature(ref["E"], ref["N"])
     print(f"\nSpearman rho, NTv2-grid residual vs. distortion curvature: {spearman(curv, res['plan_proj']):.2f}")
     print(f"Spearman rho, NTv2-grid residual vs. terrain height:       {spearman(ref['H'], res['plan_proj']):.2f}")
-    print(f"Spearman rho, |LN02 residual| vs. terrain height:           {spearman(ref['H'], np.abs(res['ln02'])):.2f}")
+    print(f"Spearman rho, |LN02 comb. residual| vs. terrain height:           {spearman(ref['H'], np.abs(res['ln02_comb'])):.2f}")
     g = htrans_gradient(ref) * 1e3
     print(f"HTRANS height gradient (REFRAME): {g.min():.3f} ... {g.max():.3f} mm/m")
     if args.figures:

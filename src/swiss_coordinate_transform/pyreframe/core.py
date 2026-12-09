@@ -8,9 +8,10 @@ terrain height; see the "Validation against REFRAME" documentation chapter):
   mesh, ≤ 0.001 mm); the optional backend with swisstopo's CHENyx06 NTv2
   grid (via PROJ) deviates by
   median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
-- LN02 heights (↔ LHN95 / Ellipsoid): RMS 11 mm, max 55 mm at terrain height;
-  grows by up to ~0.2 mm per metre away from the terrain (height-dependent
-  HTRANS term frozen in the 2D grid)
+- LN02 heights (↔ LHN95 / Ellipsoid): exact at any height (height-dependent
+  HTRANS correction from the bundled grids derived from REFRAME); the
+  optional combined CHGeo2004 + HTRANS grid deviates by RMS 11 mm, max 55 mm
+  at terrain height
 - LHN95 ↔ Ellipsoid: exact (bundled CHGeo2004 grid, max 0.0002 mm)
 - GPSREF (LV95↔CHTRF95): exact (Helmert pipeline, ≤ 0.01 mm)
 """
@@ -85,6 +86,8 @@ def compute_reframe(
     height_backend: str = "grid",
     grid_interpolation: Optional[str] = None,
     planimetry_backend: str = "fineltra",
+    ln02_method: str = "htrans",
+    ln02_inverse: str = "reframe",
 ) -> Tuple[np.ndarray, Union[bool, np.ndarray]]:
     """Transform Swiss plane coordinates and/or heights between reference frames.
 
@@ -104,16 +107,14 @@ def compute_reframe(
     alt_out : AltimetricFrame
         Target altimetric reference frame.
     height_backend : str
-        ``"grid"`` (default) reads the official swisstopo CHGeo2004 ESRI
-        ASCII grids bundled with this package, so height conversions work
-        without any PROJ data download.  ``"proj"`` resolves the CHGeo2004
-        geoid through PROJ's grid files instead (downloaded from the PROJ
-        CDN on first use).  Compared with the swisstopo REFRAME service at
-        600 points at terrain height, the bundled grids are an order of
-        reproduce LHN95 ↔ Ellipsoid exactly (max 0.0002 mm vs RMS 0.8 mm),
-        while both backends agree similarly for LN02 paths (RMS 11 mm vs
-        9 mm, maxima ~5.5 cm); see the "Validation against REFRAME" chapter
-        of the documentation.
+        ``"grid"`` (default) uses the grids bundled with this package (the
+        swisstopo CHGeo2004 geoid and the HTRANS grids), so height
+        conversions work without any PROJ data download and reproduce
+        REFRAME exactly.  ``"proj"`` resolves the CHGeo2004 geoid through
+        PROJ's grid files instead (downloaded from the PROJ CDN on first
+        use); compared with REFRAME it deviates by RMS 0.8 mm for LHN95 ↔
+        Ellipsoid and RMS 9 mm (max ~5.5 cm) for LN02 at terrain height.
+        See the "Validation against REFRAME" chapter of the documentation.
     grid_interpolation : str, optional
         Interpolation method for the ``"grid"`` backend: ``"bilinear"``,
         ``"biquadratic"`` or ``"bicubic"``.  Defaults to
@@ -128,6 +129,23 @@ def compute_reframe(
         the PROJ CDN, downloaded on first use) with bilinear interpolation,
         an approximation that deviates from REFRAME by up to ~5 cm (95 %
         within 1 cm).  Only relevant for LV03 ↔ LV95.
+    ln02_method : str
+        LN02 model of the ``"grid"`` height backend.  ``"htrans"`` (default)
+        evaluates the height-dependent HTRANS correction
+        ``D = a + b * H`` as REFRAME does (bundled grids ``a`` and ``b``
+        derived from REFRAME), reproducing REFRAME exactly at any height.
+        ``"combined"`` uses the CHGeo2004 + HTRANS surface distributed by
+        swisstopo, whose height term is frozen at the heights of an
+        elevation model (RMS 11 mm, max 55 mm at terrain height).  Ignored
+        for ``height_backend="proj"``.
+    ln02_inverse : str
+        Formula for conversions *into* LN02 with ``ln02_method="htrans"``.
+        ``"reframe"`` (default) evaluates the correction at the LHN95
+        height, ``H_LN02 = H_LHN95 − D(H_LHN95)``, exactly as REFRAME does;
+        the round trip LN02 → LHN95 → LN02 then deviates by ``b · D``
+        (≤ ~0.1 mm in Switzerland), as in REFRAME.  ``"exact"`` uses the
+        exact inverse ``(H_LHN95 − a) / (1 + b)``, which closes the round
+        trip but deviates from REFRAME by the same amount.
 
     Returns
     -------
@@ -148,9 +166,18 @@ def compute_reframe(
         a required grid file cannot be located.
     ValueError
         If *points* does not have shape ``(n, 3)`` or ``(3,)``, if
-        *height_backend* is neither ``"proj"`` nor ``"grid"``, or if
-        *planimetry_backend* is neither ``"fineltra"`` nor ``"proj"``.
+        *height_backend* is neither ``"proj"`` nor ``"grid"``, if
+        *planimetry_backend* is neither ``"fineltra"`` nor ``"proj"``, or if
+        *ln02_method* / *ln02_inverse* is not one of the values above.
     """
+    if ln02_method not in ("htrans", "combined"):
+        raise ValueError(
+            f"ln02_method must be 'htrans' or 'combined'; got {ln02_method!r}"
+        )
+    if ln02_inverse not in ("reframe", "exact"):
+        raise ValueError(
+            f"ln02_inverse must be 'reframe' or 'exact'; got {ln02_inverse!r}"
+        )
     if height_backend not in ("proj", "grid"):
         raise ValueError(
             f"height_backend must be 'proj' or 'grid'; got {height_backend!r}"
@@ -211,6 +238,8 @@ def compute_reframe(
             alt_in,
             alt_out,
             method=grid_interpolation or DEFAULT_INTERPOLATION,
+            ln02_method=ln02_method,
+            ln02_inverse=ln02_inverse,
         )
     else:
         h_out = _transform_height(
@@ -498,6 +527,8 @@ def projected_to_global(
     height_backend: str = "grid",
     grid_interpolation: Optional[str] = None,
     planimetry_backend: str = "fineltra",
+    ln02_method: str = "htrans",
+    ln02_inverse: str = "reframe",
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
     """Build a callable converting Swiss projected coordinates to CHTRF95.
 
@@ -523,6 +554,9 @@ def projected_to_global(
     planimetry_backend : str
         LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
+    ln02_method, ln02_inverse : str
+        LN02 options passed to :func:`compute_reframe`: ``"htrans"``
+        (default) or ``"combined"``; ``"reframe"`` (default) or ``"exact"``.
 
     Returns
     -------
@@ -555,6 +589,8 @@ def projected_to_global(
         height_backend=height_backend,
         grid_interpolation=grid_interpolation,
         planimetry_backend=planimetry_backend,
+        ln02_method=ln02_method,
+        ln02_inverse=ln02_inverse,
     )
     to_global = partial(compute_gpsref, transformation=transformation)
 
@@ -579,6 +615,8 @@ def global_to_projected(
     height_backend: str = "grid",
     grid_interpolation: Optional[str] = None,
     planimetry_backend: str = "fineltra",
+    ln02_method: str = "htrans",
+    ln02_inverse: str = "reframe",
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
     """Build a callable converting CHTRF95 coordinates to Swiss projected.
 
@@ -604,6 +642,9 @@ def global_to_projected(
     planimetry_backend : str
         LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
+    ln02_method, ln02_inverse : str
+        LN02 options passed to :func:`compute_reframe`: ``"htrans"``
+        (default) or ``"combined"``; ``"reframe"`` (default) or ``"exact"``.
 
     Returns
     -------
@@ -637,6 +678,8 @@ def global_to_projected(
         height_backend=height_backend,
         grid_interpolation=grid_interpolation,
         planimetry_backend=planimetry_backend,
+        ln02_method=ln02_method,
+        ln02_inverse=ln02_inverse,
     )
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:

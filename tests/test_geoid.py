@@ -134,19 +134,25 @@ class TestInterpolationMethods:
 class TestGridBackendVsProj:
     @pytest.mark.parametrize("alt_in,alt_out", HEIGHT_CASES)
     def test_matches_proj_backend(self, alt_in, alt_out):
-        """Grid backend agrees with the PROJ route for all height paths."""
+        """The combined LN02 grid agrees with the PROJ route for all height paths.
+
+        Both use 2D grids of the same swisstopo data (PROJ's TIFF grids are
+        resampled from them). The default ``ln02_method="htrans"`` is height
+        dependent and is checked against REFRAME in test_htrans.py instead.
+        """
         pts_proj, _ = compute_reframe(
             POINTS, PLA.LV95, PLA.LV95, alt_in, alt_out, height_backend="proj"
         )
         pts_grid, _ = compute_reframe(
-            POINTS, PLA.LV95, PLA.LV95, alt_in, alt_out, height_backend="grid"
+            POINTS, PLA.LV95, PLA.LV95, alt_in, alt_out, height_backend="grid",
+            ln02_method="combined",
         )
         np.testing.assert_allclose(pts_grid[:, :2], pts_proj[:, :2],
                                    rtol=0, atol=1e-9)
         assert np.max(np.abs(pts_grid[:, 2] - pts_proj[:, 2])) < BACKEND_TOL
 
     def test_roundtrip_ln02_lhn95(self):
-        """LN02 → LHN95 → LN02 with the grid backend is lossless (< 0.1 mm)."""
+        """LN02 → LHN95 → LN02 with the grid backend closes to < 0.1 mm."""
         e, n, h = POINTS[:, 0], POINTS[:, 1], POINTS[:, 2]
         h_fwd = transform_height_grid(e, n, h, PLA.LV95, ALT.LN02, ALT.LHN95)
         h_back = transform_height_grid(e, n, h_fwd, PLA.LV95, ALT.LHN95, ALT.LN02)
@@ -239,7 +245,9 @@ class TestEtrsGridConsistency:
 
         e, n, h = POINTS[:, 0], POINTS[:, 1], POINTS[:, 2]
         for alt in (ALT.LHN95, ALT.LN02):
-            h_bessel = transform_height_grid(e, n, h, PLA.LV95, alt, ALT.Ellipsoid)
+            # the ETRS89 grids are the 2D (combined) surfaces
+            h_bessel = transform_height_grid(e, n, h, PLA.LV95, alt, ALT.Ellipsoid,
+                                             ln02_method="combined")
             lon, lat, h_grs80 = gpsref_transformer(
                 from_lv95=True, geographic=True
             ).transform(e, n, h_bessel)

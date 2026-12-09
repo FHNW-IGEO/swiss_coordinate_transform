@@ -8,6 +8,16 @@ follows `Semantic Versioning <https://semver.org/>`_.
 Unreleased
 ----------
 
+* **Exact LN02 ↔ LHN95 (HTRANS)** — LN02 heights now use the height-dependent
+  HTRANS correction :math:`a + b\,H` with coefficient grids bundled with the
+  package (``pyreframe/data/htrans/``, derived from REFRAME results, © swisstopo)
+  and reproduce REFRAME to < 0.001 mm at any height (previously RMS 11 mm,
+  max 55 mm at terrain height and up to 24 cm 1000 m above it). New parameters
+  on ``compute_reframe``, ``projected_to_global`` and ``global_to_projected``:
+  ``ln02_method`` (``"htrans"`` default, ``"combined"`` for the previous 2D
+  geoid + HTRANS grid) and ``ln02_inverse`` (``"reframe"`` default, REFRAME's
+  LHN95 → LN02 formula; ``"exact"`` for an exactly closing round trip). New
+  documentation page :doc:`htrans`; build scripts in ``tools/htrans/``.
 * **Exact LV03 ↔ LV95 (FINELTRA)** — the planimetric transformation now uses
   swisstopo's CHENyx06 triangle mesh, bundled with the package
   (``pyreframe/data/chenyx06/``, © swisstopo), and reproduces REFRAME exactly
@@ -84,7 +94,7 @@ Unreleased
   single callable for Swiss-national ↔ CHTRF95/ETRS89 conversions.
 * Fixed a ``DeprecationWarning`` ("Conversion of an array with ndim > 0 to
   a scalar is deprecated") raised by pyproj on every single-point call.
-  Single points were passed to :meth:`pyproj.Transformer.transform` as
+  Single points were passed to :meth:`pyproj.transformer.Transformer.transform` as
   length-1 NumPy arrays, which pyproj's scalar-optimised fast path
   silently coerced via NumPy's deprecated array-to-scalar conversion.
   All transform calls now go through an internal ``transform_points``

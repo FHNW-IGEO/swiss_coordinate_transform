@@ -53,7 +53,7 @@ def inside_tlm(
     The TLM (Topographic Landscape Model) bounding box is the area within
     which swisstopo's CHENyx06 transformation is defined.  Points outside
     this box are transformed with a constant ±2'000'000 / ±1'000'000 m shift
-    in :func:`~pyreframe.core.compute_reframe`, matching REFRAME DLL behaviour.
+    in :func:`~swiss_coordinate_transform.pyreframe.compute_reframe`, matching REFRAME DLL behaviour.
 
     Parameters
     ----------
