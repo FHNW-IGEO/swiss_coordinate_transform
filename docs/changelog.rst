@@ -8,6 +8,26 @@ follows `Semantic Versioning <https://semver.org/>`_.
 Unreleased
 ----------
 
+* **Validation against REFRAME** — new documentation chapter
+  (:doc:`validation`) comparing all transformations with the swisstopo REFRAME
+  REST service at 600 random points on Swiss territory, with an analysis of the
+  causes of the differences (grid versus triangle-wise interpolation of
+  CHENyx06; height-dependent HTRANS term frozen in the 2D LN02 grid).
+* ``validation/`` directory: reproducible validation module and command-line
+  tool (``reframe_validation.py``), an interactive notebook, and the stored
+  REFRAME reference values; new optional dependency group ``validation``.
+* ``tests/test_reframe_reference.py`` — offline regression test against the
+  stored REFRAME reference values.
+* Revised accuracy statements throughout README and documentation. The previous
+  figures (planimetry "~1 cm", LN02 "≤ 7 mm", based on 35 towns) understated the
+  maxima: planimetry differs by up to ≈ 5 cm at isolated locations and LN02
+  heights by up to ≈ 5.5 cm in rugged terrain.
+* Documentation: switched to ``sphinx-book-theme``; bibliography with
+  ``sphinxcontrib-bibtex`` (:doc:`references`).
+* Documentation examples use the import convention
+  ``import swiss_coordinate_transform as sct``.
+* ``pytest-cov`` added to the ``dev`` extra; README and documentation describe
+  how to measure the test coverage.
 * ``height_backend`` option for
   :func:`~swiss_coordinate_transform.pyreframe.compute_reframe` (and the
   combined callables).  The new default ``"grid"`` reads the official

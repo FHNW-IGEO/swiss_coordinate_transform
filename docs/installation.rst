@@ -26,8 +26,8 @@ Install from source
    cd swiss_coordinate_transform
    pip install -e .
 
-To also pull in the development/test dependencies (``pytest`` and
-``requests``):
+To also pull in the development/test dependencies (``pytest``,
+``pytest-cov`` and ``requests``):
 
 .. code-block:: bash
 
@@ -71,18 +71,15 @@ Verifying the installation
 
 .. code-block:: python
 
-   import swiss_coordinate_transform
-   print(swiss_coordinate_transform.__version__)
+   import swiss_coordinate_transform as sct
+   print(sct.__version__)
 
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe, PlanimetricFrame, AltimetricFrame,
-   )
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        [601000.0, 197500.0, 555.0],
-       PlanimetricFrame.LV03_Military,
-       PlanimetricFrame.LV95,
-       AltimetricFrame.LN02,
-       AltimetricFrame.LN02,
+       sct.PlanimetricFrame.LV03_Military,
+       sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,
+       sct.AltimetricFrame.LN02,
    )
    print(pts_out, inside)
 

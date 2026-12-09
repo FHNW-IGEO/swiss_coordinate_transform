@@ -34,25 +34,21 @@ All errors raised by the package are
 Importing
 ---------
 
-Import the functions and enums directly from the ``pyreframe`` sub-package:
+By convention, the package is imported as ``sct`` (as ``numpy`` is imported
+as ``np``):
 
 .. code-block:: python
 
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe,
-       compute_gpsref,
-       projected_to_global,
-       global_to_projected,
-       PlanimetricFrame,
-       AltimetricFrame,
-       ProjectionChange,
-       ReframeError,
-   )
+   import swiss_coordinate_transform as sct
 
-The same names are also re-exported from the top-level package, so
-``from swiss_coordinate_transform import compute_reframe`` works as well.
-
-The examples below import only the names each one needs.
+The top-level package re-exports the complete public API of the ``pyreframe``
+sub-package — the functions (``sct.compute_reframe``, ``sct.compute_gpsref``,
+``sct.projected_to_global``, ``sct.global_to_projected``,
+``sct.geoid_undulation``), the enums (``sct.PlanimetricFrame``,
+``sct.AltimetricFrame``, ``sct.ProjectionChange``) and ``sct.ReframeError``.
+All examples in this documentation use this convention. Importing names
+directly also works, e.g.
+``from swiss_coordinate_transform.pyreframe import compute_reframe``.
 
 The point convention
 ---------------------
@@ -73,16 +69,14 @@ Example 1 — LV03 → LV95, LN02 → LHN95
 
 .. code-block:: python
 
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe, PlanimetricFrame, AltimetricFrame,
-   )
+   import swiss_coordinate_transform as sct
 
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        [601000.0, 197500.0, 555.0],          # LV03 military E, N + LN02 height
-       pla_in=PlanimetricFrame.LV03_Military,
-       pla_out=PlanimetricFrame.LV95,
-       alt_in=AltimetricFrame.LN02,
-       alt_out=AltimetricFrame.LHN95,
+       pla_in=sct.PlanimetricFrame.LV03_Military,
+       pla_out=sct.PlanimetricFrame.LV95,
+       alt_in=sct.AltimetricFrame.LN02,
+       alt_out=sct.AltimetricFrame.LHN95,
    )
 
    e, n, h = pts_out
@@ -104,23 +98,20 @@ orthometric height), first convert it to an ellipsoidal height with
 
 .. code-block:: python
 
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe, compute_gpsref,
-       PlanimetricFrame, AltimetricFrame, ProjectionChange,
-   )
+   import swiss_coordinate_transform as sct
 
    # Step 1: LHN95 orthometric height → Bessel ellipsoidal height (LV95 stays LV95)
-   pts_bessel, _ = compute_reframe(
+   pts_bessel, _ = sct.compute_reframe(
        [2601000.03, 1197500.04, 554.962],
-       pla_in=PlanimetricFrame.LV95,
-       pla_out=PlanimetricFrame.LV95,
-       alt_in=AltimetricFrame.LHN95,
-       alt_out=AltimetricFrame.Ellipsoid,
+       pla_in=sct.PlanimetricFrame.LV95,
+       pla_out=sct.PlanimetricFrame.LV95,
+       alt_in=sct.AltimetricFrame.LHN95,
+       alt_out=sct.AltimetricFrame.Ellipsoid,
    )
 
    # Step 2: LV95 + Bessel height → CHTRF95 geographic (lon°, lat°, GRS80 height)
-   lon, lat, h_grs80 = compute_gpsref(
-       pts_bessel, ProjectionChange.LV95ToCHTRF95Geographic
+   lon, lat, h_grs80 = sct.compute_gpsref(
+       pts_bessel, sct.ProjectionChange.LV95ToCHTRF95Geographic
    )
    print(f"lon={lon:.6f}°  lat={lat:.6f}°  h={h_grs80:.3f} m")
    # lon≈7.451764°  lat≈46.928595°  h≈604.004 m
@@ -136,9 +127,9 @@ the returned callable:
 
 .. code-block:: python
 
-   lv95_lhn95_to_chtrf95_geographic = projected_to_global(
-       PlanimetricFrame.LV95, AltimetricFrame.LHN95,
-       ProjectionChange.LV95ToCHTRF95Geographic,
+   lv95_lhn95_to_chtrf95_geographic = sct.projected_to_global(
+       sct.PlanimetricFrame.LV95, sct.AltimetricFrame.LHN95,
+       sct.ProjectionChange.LV95ToCHTRF95Geographic,
    )
    lon, lat, h_grs80 = lv95_lhn95_to_chtrf95_geographic(
        [2601000.03, 1197500.04, 554.962]
@@ -154,9 +145,7 @@ Pass an ``(n, 3)`` array to transform a whole batch in one call:
 .. code-block:: python
 
    import numpy as np
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe, PlanimetricFrame, AltimetricFrame,
-   )
+   import swiss_coordinate_transform as sct
 
    pts_in = np.array([
        [601000.0, 197500.0, 555.0],
@@ -164,12 +153,12 @@ Pass an ``(n, 3)`` array to transform a whole batch in one call:
        [700000.0, 100000.0, 800.0],
    ])
 
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        pts_in,
-       PlanimetricFrame.LV03_Military,
-       PlanimetricFrame.LV95,
-       AltimetricFrame.LN02,
-       AltimetricFrame.LHN95,
+       sct.PlanimetricFrame.LV03_Military,
+       sct.PlanimetricFrame.LV95,
+       sct.AltimetricFrame.LN02,
+       sct.AltimetricFrame.LHN95,
    )
 
    print(pts_out.shape)   # (3, 3)
@@ -186,17 +175,17 @@ Unsupported frame combinations raise
 
 .. code-block:: python
 
-   from swiss_coordinate_transform.pyreframe import ReframeError
+   import swiss_coordinate_transform as sct
 
    try:
-       compute_reframe(
+       sct.compute_reframe(
            [601000.0, 197500.0, 555.0],
-           PlanimetricFrame.LV03_Military,
-           PlanimetricFrame.LV95,
-           AltimetricFrame.LN02,
-           AltimetricFrame.CHGeo98,   # no public grid → unsupported
+           sct.PlanimetricFrame.LV03_Military,
+           sct.PlanimetricFrame.LV95,
+           sct.AltimetricFrame.LN02,
+           sct.AltimetricFrame.CHGeo98,   # no public grid → unsupported
        )
-   except ReframeError as exc:
+   except sct.ReframeError as exc:
        print("transformation not available:", exc)
 
 Where to next

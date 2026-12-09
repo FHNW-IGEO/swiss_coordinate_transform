@@ -35,8 +35,19 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
     "sphinx.ext.todo",
+    "sphinx.ext.mathjax",
     "myst_parser",
+    "sphinxcontrib.bibtex",
 ]
+
+# -- Bibliography (sphinxcontrib-bibtex) -------------------------------------
+bibtex_bibfiles = ["references.bib"]
+bibtex_default_style = "plain"
+bibtex_reference_style = "author_year"
+
+# -- Figures -----------------------------------------------------------------
+numfig = True
+numfig_format = {"figure": "Fig. %s", "table": "Table %s"}
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
@@ -81,13 +92,18 @@ intersphinx_mapping = {
 todo_include_todos = False
 
 # -- HTML output -------------------------------------------------------------
-html_theme = "sphinx_rtd_theme"
+html_theme = "sphinx_book_theme"
 html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 html_title = f"{project} {release}"
 html_theme_options = {
-    "navigation_depth": 3,
-    "collapse_navigation": False,
-    "titles_only": False,
+    "repository_url": "https://github.com/FHNW-IGEO/swiss_coordinate_transform",
+    "use_repository_button": True,
+    "use_issues_button": True,
+    "use_download_button": True,
+    "show_toc_level": 2,
+    "navigation_with_keys": False,
+    "home_page_in_toc": True,
 }
 
 # -- MyST --------------------------------------------------------------------

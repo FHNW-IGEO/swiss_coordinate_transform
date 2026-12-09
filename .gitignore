@@ -38,6 +38,9 @@ htmlcov/
 # Jupyter
 .ipynb_checkpoints/
 
+# Validation: cached background map tiles (swisstopo WMS)
+validation/.cache/
+
 # IDE / editor
 .idea/
 

@@ -41,7 +41,9 @@ classifiers = [
 dependencies = ["pyproj>=3.4", "numpy>=1.21"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "requests"]
+dev = ["pytest>=7", "pytest-cov>=4", "requests"]
+validation = ["matplotlib>=3.7", "jupyter"]
+docs = ["sphinx>=7.2", "sphinx-book-theme>=1.1", "sphinxcontrib-bibtex>=2.6", "myst-parser>=2.0"]
 
 [project.urls]
 Homepage = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
