@@ -1,13 +1,16 @@
 """
 Core coordinate-transformation functions mirroring the REFRAME DLL API.
 
-Accuracy vs. the official REFRAME DLL / REST service:
+Agreement with the swisstopo REFRAME REST service (600 random points at
+terrain height; see the "Validation against REFRAME" documentation chapter):
 
-- Planimetry (LV03↔LV95):  ~1 cm  (PROJ NTv2 vs exact FINELTRA triangulation)
-- Heights (LN02↔LHN95↔Ellipsoid): ≤ 7 mm at terrain height with the default
-  ``height_backend="grid"`` (bundled swisstopo CHGeo2004 ESRI ASCII grids);
-  ~1-2 cm with ``height_backend="proj"`` (PROJ CDN grids via CompoundCRS)
-- GPSREF (LV95↔CHTRF95):    exact  (Helmert pipeline matches DLL golden values)
+- Planimetry (LV03↔LV95): median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
+  (PROJ NTv2 grid, bilinear, vs. FINELTRA triangle-wise interpolation)
+- LN02 heights (↔ LHN95 / Ellipsoid): RMS 11 mm, max 55 mm at terrain height;
+  grows by up to ~0.2 mm per metre away from the terrain (height-dependent
+  HTRANS term frozen in the 2D grid)
+- LHN95 ↔ Ellipsoid: RMS 0.06 mm, max 1.1 mm (bundled CHGeo2004 grid)
+- GPSREF (LV95↔CHTRF95): exact (Helmert pipeline, ≤ 0.01 mm)
 """
 
 from __future__ import annotations
@@ -72,10 +75,13 @@ def compute_reframe(
         ASCII grids bundled with this package, so height conversions work
         without any PROJ data download.  ``"proj"`` resolves the CHGeo2004
         geoid through PROJ's grid files instead (downloaded from the PROJ
-        CDN on first use).  Validated against the swisstopo REFRAME service,
-        the bundled grids are the more accurate route (≤ 7 mm vs ≤ 20 mm for
-        LN02 paths at terrain height).  Note that the planimetric
-        LV03 ↔ LV95 step always uses the PROJ CHENyx06 grid.
+        CDN on first use).  Compared with the swisstopo REFRAME service at
+        600 points at terrain height, the bundled grids are an order of
+        magnitude closer for LHN95 ↔ Ellipsoid (RMS 0.06 mm vs 0.8 mm),
+        while both backends agree similarly for LN02 paths (RMS 11 mm vs
+        9 mm, maxima ~5.5 cm); see the "Validation against REFRAME" chapter
+        of the documentation.  Note that the planimetric LV03 ↔ LV95 step
+        always uses the PROJ CHENyx06 grid.
     grid_interpolation : str, optional
         Interpolation method for the ``"grid"`` backend: ``"bilinear"``,
         ``"biquadratic"`` or ``"bicubic"``.  Defaults to

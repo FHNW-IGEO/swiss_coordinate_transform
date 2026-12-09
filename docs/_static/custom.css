@@ -1,0 +1,19 @@
+/* Main-page "Supported transformations" table: rotated group labels. */
+table.transform-table span.vertical {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+table.transform-table td:has(span.vertical) {
+  text-align: center;
+  vertical-align: middle;
+  width: 2.5em;
+  padding-left: 0.3em;
+  padding-right: 0.3em;
+}
+table.transform-table td:has(span.vertical) p { margin: 0; }

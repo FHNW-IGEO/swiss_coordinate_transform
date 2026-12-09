@@ -1,16 +1,19 @@
 swiss_coordinate_transform
 ==========================
 
-**Swiss geodetic coordinate and height transformations for Python.**
+**Transformations between the Swiss reference frames in Python —
+LV03/LV95, LN02/LHN95 and CHTRS95/ETRS89 — validated against swisstopo's REFRAME.**
 
-``swiss_coordinate_transform`` is a cross-platform Python package that builds on
-pyproj/PROJ to transform coordinates between the Swiss national reference frames. Its
-:mod:`swiss_coordinate_transform.pyreframe` sub-package mirrors the API of swisstopo's
-official `REFRAME <https://www.swisstopo.admin.ch/en/rec-tool-reframe-dll>`_
-DLL, but is built on top of `pyproj <https://pyproj4.github.io/pyproj/>`_ and
-the `PROJ <https://proj.org/>`_ library together with swisstopo's official
-transformation grids — so it runs anywhere Python and PROJ run (Windows, Linux,
-macOS), with no Windows-only DLL dependency.
+``swiss_coordinate_transform`` implements the official transformations between
+the Swiss national reference frames and the global CHTRS95/ETRS89 frame on top
+of `pyproj <https://pyproj4.github.io/pyproj/>`_ / `PROJ <https://proj.org/>`_
+and swisstopo's published transformation grids. Its
+:mod:`swiss_coordinate_transform.pyreframe` sub-package mirrors the API of
+swisstopo's `REFRAME library
+<https://www.swisstopo.admin.ch/en/geodetic-software-resources-dll-jar>`_
+(DLL/JAR), so existing REFRAME workflows translate directly, but it requires
+neither a .NET/Mono nor a Java runtime: it runs wherever Python and PROJ run
+(Windows, Linux, macOS).
 
 Overview
 --------
@@ -37,54 +40,61 @@ raise :class:`~swiss_coordinate_transform.pyreframe.ReframeError`. Internally,
 ``pyreframe`` wraps cached :class:`pyproj.Transformer` objects built from
 swisstopo's official grids. See :doc:`architecture` for the full layout.
 
-**Intended use.** Convert survey, GIS, GNSS and AR/3D data between Swiss and
-global reference frames from Python — as a cross-platform, scriptable,
-batch-capable alternative to the Windows-only REFRAME DLL. All functions accept a
+**Intended use.** Convert coordinate between Swiss and
+global reference frames from Python — as a scriptable, batch-capable
+alternative to the REFRAME library and web service. All functions accept a
 single point or an ``(n, 3)`` array and return NumPy arrays.
+
+.. role:: vertical
 
 .. rubric:: Supported transformations
 
-.. list-table::
-   :header-rows: 1
-   :widths: 55 45
+.. table::
+   :class: transform-table
+   :widths: 6 52 42
 
-   * - Operation
-     - Accuracy vs. REFRAME DLL
-   * - LV03 ↔ LV95 planimetry (CHENyx06 NTv2 grid)
-     - ~1 cm
-   * - LN02 ↔ LHN95 / Ellipsoid heights (bundled CHGeo2004 **+ HTRANS** grids)
-     - ≤ 7 mm at terrain height
-   * - LHN95 ↔ Ellipsoid (Bessel 1841) heights (bundled pure CHGeo2004 geoid)
-     - ≤ 0.4 mm
-   * - LV95 ↔ CHTRF95 / ETRS89 (3-parameter Helmert)
-     - exact (sub-mm)
+   +------------------------+--------------------------------------------------------------------+--------------------------------------------+
+   |                        | Operation                                                          | Agreement with REFRAME (package − REFRAME) |
+   +========================+====================================================================+============================================+
+   | :vertical:`Planimetry` | LV03 ↔ LV95 (CHENyx06, NTv2 grid)                                  | median 0.45 mm, 95 % ≤ 9.5 mm, max 46 mm   |
+   +------------------------+--------------------------------------------------------------------+--------------------------------------------+
+   | :vertical:`Height`     | LN02 ↔ LHN95 / Ellipsoid (bundled CHGeo2004 **+ HTRANS** grid)     | RMS 11 mm, max 55 mm at terrain height     |
+   |                        +--------------------------------------------------------------------+--------------------------------------------+
+   |                        | LHN95 ↔ Ellipsoid (Bessel 1841) (bundled CHGeo2004 geoid)          | max 1.13 mm                                |
+   +------------------------+--------------------------------------------------------------------+--------------------------------------------+
+   | :vertical:`3D`         | LV95 + Bessel 1841 height ↔ CHTRF95 / ETRS89 (3-parameter Helmert) | max 0.008 mm (exact)                       |
+   +------------------------+--------------------------------------------------------------------+--------------------------------------------+
+
+Residuals with respect to the swisstopo REFRAME web service at 600 random
+points on Swiss territory at terrain height. LN02 residuals grow for points
+far above or below the terrain (by up to ≈ 0.2 mm per metre). Causes and
+methodology: :doc:`validation`.
 
 .. note::
 
-   **Deviation from the REFRAME DLL:** ``CHGeo98`` orthometric heights are
+   **Deviation from REFRAME:** ``CHGeo98`` orthometric heights are
    **not supported** — no public CHGeo98 grid ships with PROJ, so requesting
    :class:`~swiss_coordinate_transform.pyreframe.AltimetricFrame.CHGeo98` raises
    :class:`~swiss_coordinate_transform.pyreframe.ReframeError`. See :doc:`concepts`.
 
-.. rubric:: A 30-second example
+.. rubric:: Example
 
 .. code-block:: python
 
-   from swiss_coordinate_transform.pyreframe import (
-       compute_reframe, PlanimetricFrame, AltimetricFrame,
-   )
+   import swiss_coordinate_transform as sct
 
    # LV03 Military → LV95, LN02 Gebrauchshöhe → LHN95 orthometric height
-   pts_out, inside = compute_reframe(
+   pts_out, inside = sct.compute_reframe(
        [601000.0, 197500.0, 555.0],
-       pla_in=PlanimetricFrame.LV03_Military,
-       pla_out=PlanimetricFrame.LV95,
-       alt_in=AltimetricFrame.LN02,
-       alt_out=AltimetricFrame.LHN95,
+       pla_in=sct.PlanimetricFrame.LV03_Military,
+       pla_out=sct.PlanimetricFrame.LV95,
+       alt_in=sct.AltimetricFrame.LN02,
+       alt_out=sct.AltimetricFrame.LHN95,
    )
    e, n, h = pts_out
    print(f"LV95: E={e:.3f}  N={n:.3f}  h={h:.3f}  inside={inside}")
-   # LV95: E=2601000.030  N=1197500.037  h=554.962  inside=True
+   # LV95: E=2601000.037  N=1197500.033  h=554.962  inside=True
+   # (REFRAME: E=2601000.030  N=1197500.037  h=554.963)
 
 Continue with :doc:`getting_started` for a guided tour, or jump straight to the
 :doc:`api/index`.
@@ -101,6 +111,7 @@ Continue with :doc:`getting_started` for a guided tour, or jump straight to the
    :caption: User guide
 
    concepts
+   validation
    user_guide
    examples
    kinematic_transform
@@ -111,6 +122,7 @@ Continue with :doc:`getting_started` for a guided tour, or jump straight to the
    :caption: Reference
 
    api/index
+   references
    building_docs
    changelog
 
