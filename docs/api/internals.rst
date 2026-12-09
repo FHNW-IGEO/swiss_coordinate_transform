@@ -10,7 +10,7 @@ Internals
 Transformer factories
 ---------------------
 
-Cached :class:`pyproj.Transformer` factories. Each is wrapped in
+Cached :class:`pyproj.transformer.Transformer` factories. Each is wrapped in
 :func:`functools.lru_cache`, keyed by its frame arguments.
 
 .. automodule:: swiss_coordinate_transform.pyreframe._transformers
@@ -31,9 +31,10 @@ The Swiss TLM perimeter test that drives the ``inside`` flag returned by
 Bundled geoid grids
 --------------------
 
-Reads the bundled CHGeo2004 / HTRANS ESRI ASCII grids and implements the
-default ``height_backend="grid"``, including the interpolation methods
-selectable via ``grid_interpolation``. The public
+Reads the bundled CHGeo2004 ESRI ASCII grids and HTRANS coefficient grids and
+implements the default ``height_backend="grid"``, including the interpolation
+methods selectable via ``grid_interpolation`` and the LN02 options
+``ln02_method`` / ``ln02_inverse`` (:doc:`../htrans`). The public
 :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation` entry point
 into this module is documented in :doc:`core`.
 

@@ -15,8 +15,8 @@ the repository (see :ref:`validation-reproduce`).
    The residuals reported here measure the **agreement with REFRAME**, not the
    accuracy with respect to physical reality. The official transformations
    themselves are approximations whose model uncertainties (Section
-   :ref:`validation-context`) are, with one exception, considerably larger than
-   the residuals of this package.
+   :ref:`validation-context`) are considerably larger than the residuals of
+   this package.
 
 Reference and method
 --------------------
@@ -52,8 +52,11 @@ methods with those used by the package.
    * - LN02 ↔ LHN95
      - HTRANS: three 1 km grids, biquadratic interpolation, height term
        evaluated with the input height :cite:p:`schlatter2005htrans`
-     - CHGeo2004 + HTRANS combined into one 2D 1 km grid
-       (``chgeo2004_htrans_LV95.agr``), biquadratic interpolation
+     - identical: HTRANS coefficient grids :math:`a`, :math:`b` derived from
+       REFRAME, biquadratic interpolation, height term evaluated with the
+       input height (default, :doc:`htrans`); optionally CHGeo2004 + HTRANS
+       combined into one 2D 1 km grid (``chgeo2004_htrans_LV95.agr``,
+       ``ln02_method="combined"``)
    * - LHN95 ↔ Bessel
      - CHGeo2004, 1 km grid, biquadratic interpolation
      - identical grid (``chgeo2004_LV95.agr``), interpolation and lookup
@@ -149,33 +152,75 @@ does not depend on either backend.
      - 5.2
      - 46
    * - LN02 → LHN95
-     - 11
-     - 3.3
-     - 25
-     - 55
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
      - 8.8
      - 53
    * - LHN95 → LN02
-     - 11
-     - 3.3
-     - 25
-     - 55
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
      - 8.8
      - 53
    * - LN02 → Bessel ellipsoidal
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
+     - 8.9
+     - 53
+   * - LN02 → LHN95, terrain + 1000 m
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
+     - 134
+     - 236
+   * - LN02 → LHN95, ``ln02_method="combined"``
      - 11
      - 3.3
      - 25
      - 55
-     - 8.9
-     - 53
-   * - LN02 → LHN95, terrain + 1000 m
+     - —
+     - —
+   * - LHN95 → LN02, ``ln02_method="combined"``
+     - 11
+     - 3.3
+     - 25
+     - 55
+     - —
+     - —
+   * - LN02 → Bessel, ``ln02_method="combined"``
+     - 11
+     - 3.3
+     - 25
+     - 55
+     - —
+     - —
+   * - LN02 → LHN95, terrain + 1000 m, ``"combined"``
      - 133
      - 126
      - 193
      - 236
-     - 134
-     - 236
+     - —
+     - —
+   * - round trip LN02 → LHN95 → LN02
+     - 0.04
+     - 0.01
+     - 0.08
+     - 0.10
+     - —
+     - —
+   * - round trip, ``ln02_inverse="exact"``
+     - 0.00
+     - 0.00
+     - 0.00
+     - 0.00
+     - —
+     - —
    * - LHN95 → Bessel ellipsoidal
      - 0.00
      - 0.00
@@ -211,111 +256,123 @@ arithmetic), in both directions. The remaining planimetric differences in this
 chapter concern only the optional NTv2 grid backend
 (Section :ref:`validation-planimetry`).
 
-The two height backends perform differently: for the pure geoid (LHN95 ↔
-Bessel) the bundled grid reproduces REFRAME exactly (maximum 0.0002 mm),
-while the PROJ TIFF grids deviate by an RMS of 0.81 mm, whereas for LN02
-conversions the PROJ route agrees slightly better on average (RMS 8.8 mm versus
-11 mm) at a similar maximum. For both backends the LN02 residuals are dominated
-by the height dependence discussed in :ref:`validation-ln02`.
+The default height backend reproduces REFRAME exactly as well: LHN95 ↔ Bessel
+to at most 0.0002 mm, and LN02 conversions to below 0.001 mm, also 1000 m above
+the terrain, because the height-dependent HTRANS correction is evaluated as
+REFRAME does (:ref:`validation-ln02`). The round trip LN02 → LHN95 → LN02 does
+not close exactly (up to 0.10 mm), because REFRAME's inverse is not the exact
+inverse; the package reproduces this by default and closes the round trip with
+``ln02_inverse="exact"`` (:doc:`htrans`).
+
+The optional variants deviate: the PROJ TIFF grids by an RMS of 0.81 mm for the
+pure geoid, and every variant based on the combined 2D LN02 grid
+(``ln02_method="combined"`` and the PROJ backend) by about 1 cm RMS at terrain
+height and up to 24 cm 1000 m above it.
 
 .. _validation-backends:
 
 Backend combinations
 ~~~~~~~~~~~~~~~~~~~~
 
-The planimetric backend (``planimetry_backend``: ``"fineltra"`` or
-``"proj"``) and the height backend (``height_backend``: ``"grid"`` with one of
-three ``grid_interpolation`` methods, or ``"proj"``) can be combined freely.
-:numref:`tab-backends` lists all eight combinations.
+Three choices can be combined freely: the planimetric backend
+(``planimetry_backend``: ``"fineltra"`` or ``"proj"``), the height backend
+(``height_backend``: ``"grid"`` with one of three ``grid_interpolation``
+methods, or ``"proj"``), and for LN02 the method of the grid backend
+(``ln02_method``: ``"htrans"`` or ``"combined"``). The planimetric backend
+determines only the horizontal residual, the height options only the height
+residual, so :numref:`tab-backends` lists the options separately; any
+combination has the accuracy of its two rows.
 
 .. _tab-backends:
 
-.. list-table:: Residuals (package − REFRAME) of all backend combinations, RMS / maximum in mm (n = 600, terrain height). Planimetry: LV95 → LV03; heights with LV95 input.
+.. list-table:: Residuals (package − REFRAME) of all backend options, RMS / maximum in mm (n = 600, terrain height unless stated otherwise). Planimetry: LV95 → LV03; heights with LV95 input. Height rows: ``height_backend``, ``grid_interpolation``, ``ln02_method``.
    :header-rows: 1
-   :widths: 14 22 16 16 16 16
+   :widths: 30 14 14 14 14 14
 
-   * - ``planimetry_backend``
-     - ``height_backend`` (``grid_interpolation``)
+   * - Option
      - LV03 ↔ LV95
      - LN02 ↔ LHN95
+     - LN02 ↔ LHN95, terrain + 1000 m
      - LN02 ↔ Ellipsoid
      - LHN95 ↔ Ellipsoid
-   * - ``"fineltra"``
-     - ``"grid"`` (``"biquadratic"``) — **default**
+   * - ``planimetry_backend="fineltra"`` (default)
      - 0.00 / 0.00
+     - —
+     - —
+     - —
+     - —
+   * - ``planimetry_backend="proj"``
+     - 5.2 / 46
+     - —
+     - —
+     - —
+     - —
+   * - ``"grid"``, biquadratic, ``"htrans"`` (default)
+     - —
+     - 0.00 / 0.00
+     - 0.00 / 0.00
+     - 0.00 / 0.0002
+     - 0.00 / 0.0002
+   * - ``"grid"``, bilinear, ``"htrans"``
+     - —
+     - 0.55 / 6.4
+     - 0.77 / 8.7
+     - 1.0 / 7.4
+     - 0.87 / 4.3
+   * - ``"grid"``, bicubic, ``"htrans"``
+     - —
+     - 0.33 / 4.9
+     - 0.46 / 6.5
+     - 0.37 / 5.0
+     - 0.18 / 1.1
+   * - ``"grid"``, biquadratic, ``"combined"``
+     - —
      - 11 / 55
+     - 133 / 236
      - 11 / 55
      - 0.00 / 0.0002
-   * - ``"fineltra"``
-     - ``"grid"`` (``"bilinear"``)
-     - 0.00 / 0.00
+   * - ``"grid"``, bilinear, ``"combined"``
+     - —
      - 11 / 65
+     - 133 / 245
      - 11 / 67
      - 0.87 / 4.3
-   * - ``"fineltra"``
-     - ``"grid"`` (``"bicubic"``)
-     - 0.00 / 0.00
+   * - ``"grid"``, bicubic, ``"combined"``
+     - —
      - 9.9 / 57
+     - 133 / 239
      - 9.9 / 58
      - 0.18 / 1.1
-   * - ``"fineltra"``
-     - ``"proj"``
-     - 0.00 / 0.00
+   * - ``height_backend="proj"``
+     - —
      - 8.8 / 53
-     - 8.9 / 53
-     - 0.81 / 4.6
-   * - ``"proj"``
-     - ``"grid"`` (``"biquadratic"``)
-     - 5.2 / 46
-     - 11 / 55
-     - 11 / 55
-     - 0.00 / 0.0002
-   * - ``"proj"``
-     - ``"grid"`` (``"bilinear"``)
-     - 5.2 / 46
-     - 11 / 65
-     - 11 / 67
-     - 0.87 / 4.3
-   * - ``"proj"``
-     - ``"grid"`` (``"bicubic"``)
-     - 5.2 / 46
-     - 9.9 / 57
-     - 9.9 / 58
-     - 0.18 / 1.1
-   * - ``"proj"``
-     - ``"proj"``
-     - 5.2 / 46
-     - 8.8 / 53
+     - 134 / 236
      - 8.9 / 53
      - 0.81 / 4.6
 
-The two choices are practically independent: the planimetric backend
-determines only the horizontal residual, the height backend and the
-interpolation only the height residual. They interact solely when a
-transformation changes both frames, because the geoid grids are looked up at
-the transformed position. For LV03 + LHN95 → LV95 + Bessel in one call, the
-height residual of the default combination is at most 0.0002 mm; with the PROJ
-planimetry and the ``"grid"`` height backend it grows to 0.004 mm, which is
-negligible. The ``"grid"`` height backend always evaluates the geoid at the
-point's LV03 position via FINELTRA, whichever planimetric backend is chosen.
+The options interact solely when a transformation changes both frames, because
+the height grids are looked up at the transformed position. For LV03 + LN02 →
+LV95 + Bessel in one call, the height residual of the default combination is at
+most 0.0002 mm; with the PROJ planimetry and the default height options it
+grows to 0.004 mm, which is negligible. The ``"grid"`` height backend always
+evaluates its grids at the point's LV03 position via FINELTRA, whichever
+planimetric backend is chosen.
 
-Only the default combination reproduces REFRAME in both planimetry and pure
-geoid conversions. For LN02 conversions no combination is exact, because all
-of them share the frozen height term of the 2D grid
-(:ref:`validation-ln02`); the other interpolation methods and the PROJ grids
-merely redistribute this error. Their lower RMS values are coincidental: at
-the 30 largest cities, for example, bilinear interpolation gives a smaller
-LN02 maximum (2.7 mm versus 7.3 mm) but a larger geoid maximum (4.6 mm versus
-0.0001 mm). The default (biquadratic) interpolation is the one REFRAME uses
-and is therefore the only choice that agrees wherever HTRANS plays no part.
-All combinations can be reproduced with
+Only the defaults reproduce REFRAME throughout. The other interpolation methods
+deviate from REFRAME's biquadratic method by a few millimetres. All variants
+based on the combined 2D grid share its frozen height term
+(:ref:`validation-ln02`); the interpolation method merely redistributes that
+error. Their lower RMS values are coincidental: at the 30 largest cities, for
+example, bilinear interpolation of the combined grid gives a smaller LN02
+maximum (2.7 mm versus 7.3 mm) but a larger geoid maximum (4.6 mm versus
+0.0001 mm). All options can be reproduced with
 ``python validation/reframe_validation.py --backends``.
 
 Spatial distribution
 ~~~~~~~~~~~~~~~~~~~~
 
 The spatial distribution of the horizontal residuals of the NTv2 grid backend
-and of the LN02 residuals is shown in :numref:`fig-plan-vectors` and
+and of the LN02 residuals of the combined grid option is shown in :numref:`fig-plan-vectors` and
 :numref:`fig-ln02-map`. Both figures use four classes; grey marks agreement
 with REFRAME (below 2 mm horizontally, below 5 mm in height).
 
@@ -344,8 +401,9 @@ implementations.
    :width: 100%
    :alt: Map of Switzerland with sample points coloured by LN02 height residual
 
-   Absolute height residual of LN02 → LHN95 at terrain height; grey: below
-   5 mm. Relief © swisstopo.
+   Absolute height residual of LN02 → LHN95 at terrain height with the
+   combined 2D grid (``ln02_method="combined"``); grey: below 5 mm. The default
+   HTRANS method has no residuals. Relief © swisstopo.
 
 Discussion
 ----------
@@ -405,6 +463,11 @@ central Valais between Sion and Visp, at altitudes between 480 m and 2900 m.
 LN02 heights: the height-dependent HTRANS term
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+The default HTRANS method reproduces REFRAME exactly and has no residuals to
+discuss; how it was derived is described in :doc:`htrans`. This section
+explains the differences of the combined 2D grid
+(``ln02_method="combined"``, and the PROJ height backend).
+
 HTRANS separates the difference between LHN95 orthometric heights and LN02
 usage heights into a position-dependent part (LN02 minus normal heights) and a
 height-dependent part (normal minus orthometric heights). The latter is
@@ -419,8 +482,8 @@ residual surface :cite:p:`schlatter2005htrans,willi2022hoehensystem`:
 The REFRAME service evaluates this expression with the actual input height:
 across the sample, the correction changes linearly with :math:`H` at a rate of
 -0.02 to 0.20 mm/m (estimated from the queries at terrain height and
-1000 m above). A 2D grid, by contrast, can only store the correction for one
-height per node. According to :cite:t:`schlatter2005htrans`, the combined
+1000 m above), and the package's default method does the same. A 2D grid, by
+contrast, can only store the correction for one height per node. According to :cite:t:`schlatter2005htrans`, the combined
 correction surface distributed by swisstopo was computed "with a height model
 (1 km raster)", and the authors state that this simplified treatment of the
 height dependence degrades the accuracy "in the Jura, the Prealps and the high
@@ -451,8 +514,8 @@ residuals for points away from the ground: at terrain + 1000 m the RMS is
 133 mm and the maximum 236 mm. The measured maximum at terrain
 height (55 mm) lies within the bound of up to 10 cm stated by
 :cite:t:`schlatter2005htrans`. Reproducing REFRAME exactly at arbitrary heights
-would require the three individual HTRANS grids, which are not publicly
-distributed.
+requires the height-dependent term; swisstopo does not distribute the HTRANS
+grids, so the package derives them from REFRAME (:doc:`htrans`).
 
 Geoid and GPSREF
 ~~~~~~~~~~~~~~~~
@@ -486,7 +549,8 @@ Inhabited areas: the 30 largest cities
 :numref:`fig-cities` shows the residuals at the 30 largest cities. They confirm
 the explanations above:
 
-* **LN02 heights** agree closely in the inhabited areas: RMS 1.9 mm and a
+* **LN02 heights** are exact with the default HTRANS method. The combined
+  grid option agrees closely in the inhabited areas: RMS 1.9 mm and a
   maximum of 7.3 mm (Sion), compared with an RMS of 11 mm for the random
   sample. The cities lie at moderate heights in smooth terrain, where the
   actual height is close to the height surface through the grid nodes.
@@ -512,7 +576,8 @@ CHENyx06 itself (±3 cm, :numref:`tab-context`).
 
    Residuals (package − REFRAME) at the 30 largest Swiss cities: (a) horizontal
    residual of LV95 → LV03 with the default FINELTRA backend, (b) absolute height residual of LN02 → LHN95 at
-   terrain height; grey: below 2 mm (a) and below 5 mm (b). Relief ©
+   terrain height with the combined grid option (the default HTRANS method
+   has no residuals); grey: below 2 mm (a) and below 5 mm (b). Relief ©
    swisstopo.
 
 .. _validation-context:
@@ -542,8 +607,9 @@ states for the transformations themselves.
        lines; up to ±15 cm against existing LN02 heights in the Alps owing to
        LN02 distortions :cite:p:`schlatter2005htrans`; deviations of up to
        10–20 cm away from the lines :cite:p:`willi2022hoehensystem`
-     - RMS 11 mm, max 55 mm at terrain height; grid limited
-       to "up to 10 cm" by design :cite:p:`schlatter2005htrans`
+     - exact (< 0.001 mm, HTRANS); combined grid option: RMS 11 mm, max
+       55 mm at terrain height, limited to "up to 10 cm" by design
+       :cite:p:`schlatter2005htrans`
    * - LHN95 ↔ ellipsoid
      - CHGeo2004: 1–3 cm :cite:p:`swisstopo_geoid`
      - exact (max 0.0002 mm)
@@ -551,31 +617,34 @@ states for the transformations themselves.
      - exact translation :cite:p:`swisstopo_transformations3d`
      - max 0.008 mm
 
-For LV03 ↔ LV95 (even with the NTv2 grid option), LHN95 ↔ ellipsoid and GPSREF,
-the package residuals are one to several orders of magnitude below the model
-uncertainty and are negligible in
-practice. For LN02 at terrain height they are of the same order as the
-uncertainty of HTRANS along the levelling lines but remain well below the
-distortions of LN02 itself; for points far above or below the terrain, users
-requiring REFRAME-identical LN02 heights should use REFRAME directly.
+With the defaults, the package residuals are negligible for every
+transformation. The NTv2 grid option for LV03 ↔ LV95 also stays one to several
+orders of magnitude below the model uncertainty. The combined LN02 grid option
+is, at terrain height, of the same order as the uncertainty of HTRANS along the
+levelling lines but remains well below the distortions of LN02 itself; for
+points far above or below the terrain it should not be used.
 
 Conclusions
 -----------
 
 * LV95 ↔ ETRS89 and LHN95 ↔ Bessel are reproduced to numerical precision
   (maximum 0.008 mm and 0.0002 mm).
+* LN02 ↔ LHN95 and LN02 ↔ Bessel are reproduced exactly (< 0.001 mm), at
+  terrain height and 1000 m above it, with the height-dependent HTRANS
+  coefficients derived from REFRAME. REFRAME's inverse leaves a round-trip
+  error of up to 0.1 mm, which ``ln02_inverse="exact"`` removes.
 * LV03 ↔ LV95 is reproduced exactly with the default FINELTRA backend, which
   uses swisstopo's CHENyx06 triangle mesh. The optional NTv2 grid backend
   agrees to better than 9.5 mm for 95 % of the points; isolated differences
   of up to 46 mm arise from grid versus triangle-wise interpolation near
   triangle edges with an abrupt change of the distortion gradient,
   independent of altitude.
-* LN02 conversions agree to ≈ 1 cm (RMS) at terrain height, with maxima of a
-  few centimetres in rugged terrain, because the 2D grid freezes the
-  height-dependent HTRANS term at node heights of a 1 km elevation model.
+* The combined 2D LN02 grid option agrees to ≈ 1 cm (RMS) at terrain height,
+  with maxima of a few centimetres in rugged terrain, because the grid freezes
+  the height-dependent HTRANS term at node heights of a 1 km elevation model.
   Away from the terrain the discrepancy grows by up to ≈ 0.2 mm per metre.
-* At the 30 largest cities planimetry is exact and LN02 conversions agree to
-  7.3 mm at most (RMS 1.9 mm). The NTv2 grid option is not better there than
+* At the 30 largest cities planimetry and LN02 heights are exact; the combined
+  LN02 grid option agrees there to 7.3 mm at most (RMS 1.9 mm). The NTv2 grid option is not better there than
   elsewhere (maximum 22 mm), because the CHENyx06 triangles are smallest
   around the cities.
 
@@ -611,12 +680,14 @@ The ``validation/`` directory contains
    # All backend combinations (offline)
    python validation/reframe_validation.py --backends
 
-   # Online: recover the reference height of the HTRANS grid
+   # Online: recover the reference height of the combined HTRANS grid
    python validation/reframe_validation.py --htrans-nodes 45
 
 The CHENyx06 mesh bundled with the package is built by
 ``tools/chenyx06/build_mesh.py`` from the swisstopo triangle dataset and the
-REFRAME-transformed vertex list in the same directory.
+REFRAME-transformed vertex list in the same directory (:doc:`fineltra`). The
+HTRANS coefficient grids are built by ``tools/htrans/build_htrans.py`` from the
+REFRAME results archived in the same directory (:doc:`htrans`).
 
 The regression test ``tests/test_reframe_reference.py`` recomputes all
 transformations against the stored reference values and checks the bounds of

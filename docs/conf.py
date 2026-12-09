@@ -80,6 +80,15 @@ napoleon_include_init_with_doc = False
 napoleon_use_param = True
 napoleon_use_rtype = True
 napoleon_preprocess_types = True
+# Resolve short type names in NumPy-style "Parameters"/"Returns" sections.
+_PYREFRAME = "swiss_coordinate_transform.pyreframe"
+napoleon_type_aliases = {
+    "pyproj.Transformer": "~pyproj.transformer.Transformer",
+    "PlanimetricFrame": f"~{_PYREFRAME}.PlanimetricFrame",
+    "AltimetricFrame": f"~{_PYREFRAME}.AltimetricFrame",
+    "ProjectionChange": f"~{_PYREFRAME}.ProjectionChange",
+    "ReframeError": f"~{_PYREFRAME}.ReframeError",
+}
 
 # -- Intersphinx -------------------------------------------------------------
 intersphinx_mapping = {

@@ -76,12 +76,27 @@ def test_planimetry_fineltra_cities():
     assert np.abs(lv03[:, 1] - ref["lv03_N"]).max() < 0.001 * MM
 
 
-@pytest.mark.parametrize("key", ["ln02", "ln02_inv", "ln02_bessel"])
-def test_ln02_at_terrain_height(residuals, key):
-    """2D CHGeo2004+HTRANS grid vs. height-dependent HTRANS (terrain height)."""
+@pytest.mark.parametrize("key", ["ln02", "ln02_inv", "ln02_dh", "ln02_bessel"])
+def test_ln02_htrans(residuals, key):
+    """Default: height-dependent HTRANS from the bundled a/b grids reproduces REFRAME,
+    also 1000 m above the terrain."""
+    assert np.abs(residuals[key]).max() < 0.001 * MM
+
+
+@pytest.mark.parametrize("key", ["ln02_comb", "ln02_comb_inv", "ln02_comb_bessel"])
+def test_ln02_combined_grid(residuals, key):
+    """Option ln02_method="combined": 2D CHGeo2004+HTRANS grid vs. height-dependent
+    HTRANS (terrain height)."""
     d = np.abs(residuals[key])
     assert _rms(d) < 15 * MM
     assert d.max() < 70 * MM
+
+
+def test_ln02_round_trip(residuals):
+    """ln02_inverse="reframe" reproduces REFRAME's inverse (round trip < 0.1 mm),
+    ln02_inverse="exact" closes the round trip."""
+    assert np.abs(residuals["ln02_rt"]).max() < 0.15 * MM
+    assert np.abs(residuals["ln02_rt_exact"]).max() < 1e-6 * MM
 
 
 @pytest.mark.parametrize("key", ["lhn95_bessel", "bessel_lhn95"])

@@ -18,8 +18,8 @@ Convention: the grid value ``N`` is the geoid undulation, i.e.
 national frame (LN02 Gebrauchshöhe or LHN95 orthometric height).
 
 The LV95/Bessel grids alone cover every height conversion offered by
-:func:`~.core.compute_reframe` (LN02 ↔ LHN95 ↔ Bessel ellipsoidal); the
-ETRS89/GRS80 grids are exposed through :func:`geoid_undulation` for direct
+:func:`~swiss_coordinate_transform.pyreframe.compute_reframe` (LN02 ↔ LHN95 ↔ Bessel ellipsoidal); the
+ETRS89/GRS80 grids are exposed through :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation` for direct
 use with CHTRF95/ETRS89 ellipsoidal heights.
 """
 
@@ -112,8 +112,22 @@ class EsriAsciiGrid:
         # File rows run north → south; flip so row index increases northwards.
         self.data = np.flipud(data)
 
+    @classmethod
+    def from_array(
+        cls, data: np.ndarray, x0: float, y0: float, cellsize: float
+    ) -> "EsriAsciiGrid":
+        """Grid from an array (row index increasing northwards) and its lattice."""
+        grid = cls.__new__(cls)
+        grid.data = np.asarray(data, dtype=float)
+        grid.x0, grid.y0, grid.cellsize = float(x0), float(y0), float(cellsize)
+        return grid
+
     def interpolate(
-        self, x: np.ndarray, y: np.ndarray, method: str = DEFAULT_INTERPOLATION
+        self,
+        x: np.ndarray,
+        y: np.ndarray,
+        method: str = DEFAULT_INTERPOLATION,
+        extent: "tuple | None" = None,
     ) -> np.ndarray:
         """Interpolate grid values at the given positions.
 
@@ -131,12 +145,16 @@ class EsriAsciiGrid:
             Y coordinates (northing in metres or latitude in degrees).
         method : str
             One of :data:`INTERPOLATION_METHODS`.
+        extent : tuple, optional
+            ``(xmin, ymin, xmax, ymax)``: open area in which values are
+            returned instead of the node extent. Beyond the outermost nodes
+            the edge values are held constant.
 
         Returns
         -------
         numpy.ndarray
             Interpolated values; NaN where a query point lies outside the
-            grid extent or touches a nodata cell.
+            grid extent (or *extent*) or touches a nodata cell.
 
         Raises
         ------
@@ -155,7 +173,10 @@ class EsriAsciiGrid:
         fx = (x - self.x0) / self.cellsize
         fy = (y - self.y0) / self.cellsize
 
-        valid = (fx >= 0.0) & (fx <= ncols - 1) & (fy >= 0.0) & (fy <= nrows - 1)
+        if extent is None:
+            valid = (fx >= 0.0) & (fx <= ncols - 1) & (fy >= 0.0) & (fy <= nrows - 1)
+        else:
+            valid = (x > extent[0]) & (y > extent[1]) & (x < extent[2]) & (y < extent[3])
         fx = np.clip(fx, 0.0, ncols - 1)
         fy = np.clip(fy, 0.0, nrows - 1)
 
@@ -272,6 +293,53 @@ def _load_grid(horizontal: str, alt: AltimetricFrame) -> EsriAsciiGrid:
     return EsriAsciiGrid(path)
 
 
+#: LN02 methods of the ``"grid"`` height backend (see :func:`transform_height_grid`).
+LN02_METHODS = ("htrans", "combined")
+#: Inverse formulas for LHN95 / Ellipsoid -> LN02 with ``ln02_method="htrans"``.
+LN02_INVERSES = ("reframe", "exact")
+#: Open TLM perimeter in which REFRAME applies HTRANS (lookup position,
+#: LV95 numbering of LV03 + 2 000 000 / 1 000 000 m).
+_HTRANS_EXTENT = (2_460_000.0, 1_042_000.0, 2_868_000.0, 1_322_000.0)
+
+
+@lru_cache(maxsize=1)
+def _load_htrans() -> "tuple[EsriAsciiGrid, EsriAsciiGrid]":
+    """Load (and cache) the HTRANS grids ``a`` [m] and ``b`` [m/m].
+
+    REFRAME's LN02 -> LHN95 correction is ``D(H) = a + b * H`` (H: LN02
+    height), with ``a`` and ``b`` interpolated on a 1 km lattice at the point's
+    LV03 position. The grids were derived from REFRAME results at every node at
+    H = 0 m and 1000 m (``tools/htrans/``).
+    """
+    path = _GRID_DIR.parent / "htrans" / "htrans.npz"
+    if not path.exists():
+        raise ReframeError(f"Bundled HTRANS grids not found: {path}.")
+    with np.load(path, allow_pickle=False) as z:
+        lattice = (float(z["x0"]), float(z["y0"]), float(z["cellsize"]))
+        return (
+            EsriAsciiGrid.from_array(z["a"], *lattice),
+            EsriAsciiGrid.from_array(z["b"], *lattice),
+        )
+
+
+def htrans_coefficients(
+    x: np.ndarray, y: np.ndarray, method: str = DEFAULT_INTERPOLATION
+) -> "tuple[np.ndarray, np.ndarray]":
+    """HTRANS coefficients ``(a, b)`` at lookup positions *x*, *y*.
+
+    The LN02 -> LHN95 correction is ``D = a + b * H``. *x*, *y* are LV03
+    coordinates plus 2 000 000 / 1 000 000 m (see :func:`_lookup_coords`).
+    NaN outside the open TLM perimeter.
+    """
+    ga, gb = _load_htrans()
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    return (
+        ga.interpolate(x, y, method, extent=_HTRANS_EXTENT),
+        gb.interpolate(x, y, method, extent=_HTRANS_EXTENT),
+    )
+
+
 def geoid_undulation(
     x: "np.ndarray | float",
     y: "np.ndarray | float",
@@ -369,19 +437,30 @@ def transform_height_grid(
     alt_in: AltimetricFrame,
     alt_out: AltimetricFrame,
     method: str = DEFAULT_INTERPOLATION,
+    ln02_method: str = "htrans",
+    ln02_inverse: str = "reframe",
 ) -> np.ndarray:
-    """Height conversion using the bundled swisstopo CHGeo2004 grids only.
+    """Height conversion using the bundled swisstopo grids only.
 
     Grid-backed counterpart of the PROJ route in
-    :func:`~.core._transform_height`.  All conversions reduce to undulation
-    lookups in the LV95/Bessel grids:
+    ``core._transform_height``. As in REFRAME, all grids are evaluated
+    at the point's LV03 position (see :func:`_lookup_coords`).
 
-    * **LN02 ↔ LHN95**: ``H_out = H_in + N_in − N_out``
-    * **LN02 / LHN95 → Ellipsoid** (Bessel 1841): ``h = H + N_in``
-    * **Ellipsoid → LN02 / LHN95**: ``H = h − N_out``
+    With ``N`` the CHGeo2004 undulation (Bessel 1841, LHN95) and, for LN02,
+    the height-dependent HTRANS correction ``D(H) = a + b * H``
+    (``ln02_method="htrans"``, as in REFRAME):
 
-    As in REFRAME, the grids are evaluated at the point's LV03 position
-    (see :func:`_lookup_coords`).
+    * **LN02 → LHN95**: ``H_LHN95 = H + D(H)``
+    * **LHN95 → LN02**: ``H_LN02 = H − D(H)`` (``ln02_inverse="reframe"``,
+      REFRAME's formula, evaluated at the LHN95 height) or
+      ``(H − a) / (1 + b)`` (``"exact"``, the exact inverse of LN02 → LHN95)
+    * **LHN95 ↔ Ellipsoid**: ``h = H + N``
+    * **LN02 ↔ Ellipsoid**: via LHN95, combining the two
+
+    ``ln02_method="combined"`` uses instead the CHGeo2004 + HTRANS surface
+    distributed by swisstopo (``chgeo2004_htrans_LV95.agr``), a 2D undulation
+    ``N_LN02`` with the height term frozen at the node heights of an elevation
+    model: ``H_out = H_in + N_in − N_out``.
 
     Parameters
     ----------
@@ -401,32 +480,57 @@ def transform_height_grid(
     method : str
         Grid interpolation method, one of :data:`INTERPOLATION_METHODS`.
         Defaults to :data:`DEFAULT_INTERPOLATION`.
+    ln02_method : str
+        ``"htrans"`` (default) or ``"combined"``, see above.
+    ln02_inverse : str
+        ``"reframe"`` (default) or ``"exact"``; only used with
+        ``ln02_method="htrans"`` for conversions *into* LN02.
 
     Returns
     -------
     numpy.ndarray
         Output heights in metres, in the frame given by *alt_out*.
-        NaN where a point lies outside the geoid grid extent.
+        NaN where a point lies outside the grid extent.
 
     Raises
     ------
     ReframeError
         If *alt_in* / *alt_out* is not a supported combination of
-        ``LN02``, ``LHN95`` and ``Ellipsoid``, or *method* is unknown.
+        ``LN02``, ``LHN95`` and ``Ellipsoid``, or *method*, *ln02_method* or
+        *ln02_inverse* is unknown.
     """
+    if ln02_method not in LN02_METHODS:
+        raise ReframeError(f"Unknown ln02_method {ln02_method!r}; expected one of {LN02_METHODS}.")
+    if ln02_inverse not in LN02_INVERSES:
+        raise ReframeError(f"Unknown ln02_inverse {ln02_inverse!r}; expected one of {LN02_INVERSES}.")
     if alt_in == alt_out:
         return h.copy()
 
-    e_lv95, n_lv95 = _lookup_coords(e, n, pla)
+    x, y = _lookup_coords(e, n, pla)
+    h = np.asarray(h, dtype=float)
+    LN02, LHN95, ELL = AltimetricFrame.LN02, AltimetricFrame.LHN95, AltimetricFrame.Ellipsoid
+    for alt in (alt_in, alt_out):
+        if alt not in (LN02, LHN95, ELL):
+            raise ReframeError(f"AltimetricFrame.{alt.name} is not supported by the grid backend.")
 
-    if alt_in == AltimetricFrame.Ellipsoid:
-        n_out = geoid_undulation(e_lv95, n_lv95, alt_out, method=method)
-        return np.asarray(h - n_out, dtype=float)
+    if ln02_method == "combined" or LN02 not in (alt_in, alt_out):
+        if alt_in == ELL:
+            return np.asarray(h - geoid_undulation(x, y, alt_out, method=method), dtype=float)
+        if alt_out == ELL:
+            return np.asarray(h + geoid_undulation(x, y, alt_in, method=method), dtype=float)
+        n_in = geoid_undulation(x, y, alt_in, method=method)
+        n_out = geoid_undulation(x, y, alt_out, method=method)
+        return np.asarray(h + n_in - n_out, dtype=float)
 
-    if alt_out == AltimetricFrame.Ellipsoid:
-        n_in = geoid_undulation(e_lv95, n_lv95, alt_in, method=method)
-        return np.asarray(h + n_in, dtype=float)
+    a, b = htrans_coefficients(x, y, method)
+    if alt_in == LN02:
+        h_lhn95 = h + a + b * h
+        if alt_out == LHN95:
+            return h_lhn95
+        return h_lhn95 + geoid_undulation(x, y, LHN95, method=method)
 
-    n_in = geoid_undulation(e_lv95, n_lv95, alt_in, method=method)
-    n_out = geoid_undulation(e_lv95, n_lv95, alt_out, method=method)
-    return np.asarray(h + n_in - n_out, dtype=float)
+    # alt_out == LN02: from LHN95, or from Ellipsoid via LHN95
+    h_lhn95 = h if alt_in == LHN95 else h - geoid_undulation(x, y, LHN95, method=method)
+    if ln02_inverse == "exact":
+        return (h_lhn95 - a) / (1.0 + b)
+    return h_lhn95 - (a + b * h_lhn95)

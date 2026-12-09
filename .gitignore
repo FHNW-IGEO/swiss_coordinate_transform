@@ -53,3 +53,7 @@ Thumbs.db
 
 # swisstopo download used by tools/chenyx06/build_mesh.py
 tools/chenyx06/download/
+
+# REFRAME input/output files for tools/htrans (results are kept in reframe_results.zip)
+tools/htrans/*.csv
+tools/htrans/*.log.txt
