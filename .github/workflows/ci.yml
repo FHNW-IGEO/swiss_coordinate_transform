@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+      # The tests of the optional "proj" backends download PROJ grids from the PROJ CDN.
+      - name: Run tests
+        run: python -m pytest --cov=swiss_coordinate_transform --cov-report=term-missing
+
+  package:
+    name: Build and check distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Install the wheel and run the README quick start
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install dist/*.whl
+          cd /tmp && /tmp/venv/bin/python -c "
+          import swiss_coordinate_transform as sct
+          out, inside = sct.compute_reframe([601000.0, 197500.0, 555.0],
+              sct.PlanimetricFrame.LV03_Military, sct.PlanimetricFrame.LV95,
+              sct.AltimetricFrame.LN02, sct.AltimetricFrame.LHN95)
+          assert inside and abs(out[0] - 2601000.0) < 1.0, out
+          print(sct.__version__, out)
+          "
+
+  docs:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install documentation dependencies
+        run: python -m pip install -r docs/requirements.txt -e .
+      - name: Build HTML (warnings are errors)
+        run: python -m sphinx -b html -W --keep-going docs docs/_build/html

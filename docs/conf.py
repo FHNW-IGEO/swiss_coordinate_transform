@@ -115,6 +115,11 @@ html_theme_options = {
     "home_page_in_toc": True,
 }
 
+# -- LaTeX / PDF output (Read the Docs "formats: pdf") ------------------------
+# XeLaTeX handles the Unicode used throughout the docs (↔, ≈, ′, ″, box drawing
+# in code blocks), which pdflatex cannot typeset.
+latex_engine = "xelatex"
+
 # -- MyST --------------------------------------------------------------------
 myst_enable_extensions = [
     "colon_fence",

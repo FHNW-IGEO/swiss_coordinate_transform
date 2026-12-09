@@ -18,6 +18,10 @@ Unreleased
   geoid + HTRANS grid) and ``ln02_inverse`` (``"reframe"`` default, REFRAME's
   LHN95 → LN02 formula; ``"exact"`` for an exactly closing round trip). New
   documentation page :doc:`htrans`; build scripts in ``tools/htrans/``.
+* Packaging: licence metadata as SPDX expression (``license = "MIT"``,
+  PEP 639; requires setuptools ≥ 77); continuous integration on GitHub Actions
+  (tests on Python 3.12–3.14 under Linux and Windows, distribution check,
+  documentation build); PDF documentation built with XeLaTeX.
 * **Exact LV03 ↔ LV95 (FINELTRA)** — the planimetric transformation now uses
   swisstopo's CHENyx06 triangle mesh, bundled with the package
   (``pyreframe/data/chenyx06/``, © swisstopo), and reproduces REFRAME exactly
