@@ -73,4 +73,4 @@ __all__ = [
     "DEFAULT_INTERPOLATION",
 ]
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"  # keep equal to swiss_coordinate_transform.__version__

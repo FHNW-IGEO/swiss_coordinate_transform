@@ -89,26 +89,6 @@ settlement name in the swisstopo landscape model (gazetteer of the
 geo.admin.ch search service), at terrain height (227–992 m), and was queried
 for the same transformations (Section :ref:`validation-cities`).
 
-Service behaviour
-~~~~~~~~~~~~~~~~~
-
-Three properties of the REST service were observed and accounted for:
-
-* Under concurrent load (six parallel requests) the service occasionally
-  returned results belonging to other requests (errors of several kilometres).
-  All requests were therefore issued sequentially, and each response was
-  accepted only if a repeated request returned an identical result.
-* ``lv95tolv03`` maps the input 2 600 000 / 1 200 000 exactly onto
-  600 000 / 200 000, whereas inputs 1 m away are shifted by a further ≈ 11 cm.
-  This is not a quirk of the service but part of the CHENyx06 mesh: the
-  projection origin is a vertex without distortion (11667410), and a second
-  vertex only 6 cm away (11669040) carries the regional distortion of ≈ 11 cm,
-  so the two are joined by tiny triangles. The FINELTRA backend of the package
-  reproduces this exactly; the PROJ grid cannot. Points within 10 m of the
-  projection origin were excluded from the sample.
-* ``lv95towgs84`` and ``wgs84tolv95`` expect and return **Bessel ellipsoidal
-  heights** on the LV95 side, not LHN95 heights.
-
 Results
 -------
 
@@ -119,136 +99,46 @@ does not depend on either backend.
 
 .. _tab-results:
 
-.. list-table:: Absolute residuals (package − REFRAME) in millimetres (n = 600, heights at terrain level unless stated otherwise).
-   :header-rows: 2
+.. table:: Absolute residuals (package − REFRAME) in millimetres (n = 600, heights at terrain level unless stated otherwise).
    :widths: 34 11 11 11 11 11 11
 
-   * - Transformation
-     - default backends (FINELTRA, ``grid``)
-     -
-     -
-     -
-     - ``proj`` backend
-     -
-   * -
-     - RMS [mm]
-     - median [mm]
-     - P95 [mm]
-     - max [mm]
-     - RMS [mm]
-     - max [mm]
-   * - LV95 → LV03 (horizontal)
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 5.2
-     - 46
-   * - LV03 → LV95 (horizontal)
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 5.2
-     - 46
-   * - LN02 → LHN95
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 8.8
-     - 53
-   * - LHN95 → LN02
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 8.8
-     - 53
-   * - LN02 → Bessel ellipsoidal
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 8.9
-     - 53
-   * - LN02 → LHN95, terrain + 1000 m
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 134
-     - 236
-   * - LN02 → LHN95, ``ln02_method="combined"``
-     - 11
-     - 3.3
-     - 25
-     - 55
-     - —
-     - —
-   * - LHN95 → LN02, ``ln02_method="combined"``
-     - 11
-     - 3.3
-     - 25
-     - 55
-     - —
-     - —
-   * - LN02 → Bessel, ``ln02_method="combined"``
-     - 11
-     - 3.3
-     - 25
-     - 55
-     - —
-     - —
-   * - LN02 → LHN95, terrain + 1000 m, ``"combined"``
-     - 133
-     - 126
-     - 193
-     - 236
-     - —
-     - —
-   * - round trip LN02 → LHN95 → LN02
-     - 0.04
-     - 0.01
-     - 0.08
-     - 0.10
-     - —
-     - —
-   * - round trip, ``ln02_inverse="exact"``
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - —
-     - —
-   * - LHN95 → Bessel ellipsoidal
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.81
-     - 4.6
-   * - Bessel ellipsoidal → LHN95
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.81
-     - 4.6
-   * - LV95 + Bessel → ETRS89 (height)
-     - 0.00
-     - 0.00
-     - 0.00
-     - 0.00
-     - =
-     - =
-   * - ETRS89 → LV95 + Bessel (3D)
-     - 0.01
-     - 0.01
-     - 0.01
-     - 0.01
-     - =
-     - =
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | Transformation                                 | default backends (FINELTRA, ``grid``)        | ``proj`` backend    |
+   |                                                +----------+-------------+----------+----------+----------+----------+
+   |                                                | RMS [mm] | median [mm] | P95 [mm] | max [mm] | RMS [mm] | max [mm] |
+   +================================================+==========+=============+==========+==========+==========+==========+
+   | LV95 → LV03 (horizontal)                       | 0.00     | 0.00        | 0.00     | 0.00     | 5.2      | 46       |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LV03 → LV95 (horizontal)                       | 0.00     | 0.00        | 0.00     | 0.00     | 5.2      | 46       |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LN02 → LHN95                                   | 0.00     | 0.00        | 0.00     | 0.00     | 8.8      | 53       |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LHN95 → LN02                                   | 0.00     | 0.00        | 0.00     | 0.00     | 8.8      | 53       |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LN02 → Bessel ellipsoidal                      | 0.00     | 0.00        | 0.00     | 0.00     | 8.9      | 53       |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LN02 → LHN95, terrain + 1000 m                 | 0.00     | 0.00        | 0.00     | 0.00     | 134      | 236      |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LN02 → LHN95, ``ln02_method="combined"``       | 11       | 3.3         | 25       | 55       | —        | —        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LHN95 → LN02, ``ln02_method="combined"``       | 11       | 3.3         | 25       | 55       | —        | —        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LN02 → Bessel, ``ln02_method="combined"``      | 11       | 3.3         | 25       | 55       | —        | —        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LN02 → LHN95, terrain + 1000 m, ``"combined"`` | 133      | 126         | 193      | 236      | —        | —        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | round trip LN02 → LHN95 → LN02                 | 0.04     | 0.01        | 0.08     | 0.10     | —        | —        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | round trip, ``ln02_inverse="exact"``           | 0.00     | 0.00        | 0.00     | 0.00     | —        | —        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LHN95 → Bessel ellipsoidal                     | 0.00     | 0.00        | 0.00     | 0.00     | 0.81     | 4.6      |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | Bessel ellipsoidal → LHN95                     | 0.00     | 0.00        | 0.00     | 0.00     | 0.81     | 4.6      |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | LV95 + Bessel → ETRS89 (height)                | 0.00     | 0.00        | 0.00     | 0.00     | =        | =        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
+   | ETRS89 → LV95 + Bessel (3D)                    | 0.01     | 0.01        | 0.01     | 0.01     | =        | =        |
+   +------------------------------------------------+----------+-------------+----------+----------+----------+----------+
 
 With the default FINELTRA backend the planimetric transformation reproduces
 REFRAME exactly (all residuals below 10⁻⁶ mm, i.e. rounding of the floating-point
@@ -368,45 +258,20 @@ maximum (2.7 mm versus 7.3 mm) but a larger geoid maximum (4.6 mm versus
 0.0001 mm). All options can be reproduced with
 ``python validation/reframe_validation.py --backends``.
 
-Spatial distribution
-~~~~~~~~~~~~~~~~~~~~
-
-The spatial distribution of the horizontal residuals of the NTv2 grid backend
-and of the LN02 residuals of the combined grid option is shown in :numref:`fig-plan-vectors` and
-:numref:`fig-ln02-map`. Both figures use four classes; grey marks agreement
-with REFRAME (below 2 mm horizontally, below 5 mm in height).
-
-.. _fig-plan-vectors:
-
-.. figure:: _static/validation/planimetry_residual_vectors.png
-   :width: 100%
-   :alt: Map of Switzerland with horizontal residual vectors
-
-   Horizontal residual vectors (package − REFRAME) of LV95 → LV03 with the
-   optional NTv2 grid backend (``planimetry_backend="proj"``) at 600 random
-   points, exaggerated by a factor of 1.5 × 10⁶ (arrow at bottom left:
-   10 mm); colour: residual class, grey below 2 mm. Larger residuals are drawn
-   on top. Relief © swisstopo.
-
-The vectors show no systematic direction: the mean residual vector is
-0.1 mm, compared with an RMS of 5.2 mm, and the directions of the 166
-residuals above 2 mm are consistent with a uniform distribution (Rayleigh
-test, mean resultant length 0.06, p ≈ 0.5). The differences are therefore
-local interpolation effects, not a shift or rotation between the two
-implementations.
-
-.. _fig-ln02-map:
-
-.. figure:: _static/validation/ln02_residual_map.png
-   :width: 100%
-   :alt: Map of Switzerland with sample points coloured by LN02 height residual
-
-   Absolute height residual of LN02 → LHN95 at terrain height with the
-   combined 2D grid (``ln02_method="combined"``); grey: below 5 mm. The default
-   HTRANS method has no residuals. Relief © swisstopo.
+Maps of the residuals of every option are in the `validation notebook
+<https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/validation/reframe_validation.ipynb>`_
+(section *All backend options*).
 
 Discussion
 ----------
+
+.. note::
+
+   With the default backends the package agrees with REFRAME at every point
+   (below 0.001 mm); a map of their residuals would be uniformly grey. All maps
+   in this section therefore show the **optional** grid-based variants, to
+   explain where and why they deviate: the NTv2 grid backend for planimetry
+   and the combined 2D grid for LN02.
 
 .. _validation-planimetry:
 
@@ -436,6 +301,26 @@ difference between the grid and the finite-element transformation as "below
 several millimeters", which holds for the bulk of the sample but not for these
 isolated maxima.
 
+.. _fig-plan-vectors:
+
+.. figure:: _static/validation/planimetry_residual_vectors.png
+   :width: 100%
+   :alt: Map of Switzerland with horizontal residual vectors
+
+   **Optional NTv2 grid backend, not the default.** Horizontal residual
+   vectors (package − REFRAME) of LV95 → LV03 with
+   ``planimetry_backend="proj"`` at 600 random points, exaggerated by a
+   factor of 1.5 × 10⁶ (arrow at bottom left: 10 mm); colour: residual class, grey below 2 mm. Larger residuals are drawn
+   on top. The default FINELTRA backend agrees with REFRAME to below 10⁻⁶ mm at
+   every point. Relief © swisstopo.
+
+The residual vectors (:numref:`fig-plan-vectors`) show no systematic direction:
+the mean residual vector is 0.1 mm, compared with an RMS of 5.2 mm, and the
+directions of the 166 residuals above 2 mm are consistent with a uniform
+distribution (Rayleigh test, mean resultant length 0.06, p ≈ 0.5). The
+differences are therefore local interpolation effects, not a shift or rotation
+between the two implementations.
+
 This interpretation is supported by the data (:numref:`fig-curvature`). The residual correlates with the curvature of
 the distortion field, quantified by the norm of its Laplacian :math:`|\nabla^2 \mathbf{d}|`
 (Spearman ρ = 0.73), but not with terrain height
@@ -454,8 +339,9 @@ central Valais between Sion and Visp, at altitudes between 480 m and 2900 m.
    :alt: Map of the curvature of the LV03/LV95 distortion field
 
    Curvature :math:`|\nabla^2 \mathbf{d}|` of the LV03/LV95 distortion field, evaluated from
-   FINELTRA on a 1 km raster (finite differences, 1 km step). Circles:
-   points where the NTv2 grid backend deviates by more than 5 mm.
+   FINELTRA on a 1 km raster (finite differences, 1 km step). This is a
+   property of the CHENyx06 model, not a residual. Circles: points where the
+   optional NTv2 grid backend deviates by more than 5 mm.
    Relief © swisstopo.
 
 .. _validation-ln02:
@@ -508,7 +394,7 @@ uniquely.
 Consequently, the LN02 residual of a point is approximately the HTRANS gradient
 times the difference between its height and the height surface implied by the
 grid nodes. This explains the growth of the residuals with terrain height and
-roughness (Spearman ρ = 0.60 with terrain height; RMS 3.3 mm
+roughness (:numref:`fig-ln02-map`; Spearman ρ = 0.60 with terrain height; RMS 3.3 mm
 below 800 m versus 17 mm above 2500 m) and the much larger
 residuals for points away from the ground: at terrain + 1000 m the RMS is
 133 mm and the maximum 236 mm. The measured maximum at terrain
@@ -516,6 +402,19 @@ height (55 mm) lies within the bound of up to 10 cm stated by
 :cite:t:`schlatter2005htrans`. Reproducing REFRAME exactly at arbitrary heights
 requires the height-dependent term; swisstopo does not distribute the HTRANS
 grids, so the package derives them from REFRAME (:doc:`htrans`).
+
+.. _fig-ln02-map:
+
+.. figure:: _static/validation/ln02_residual_map.png
+   :width: 100%
+   :alt: Map of Switzerland with sample points coloured by LN02 height residual
+
+   **Optional combined LN02 grid, not the default.** Absolute height residual
+   (package − REFRAME) of LN02 → LHN95 at terrain height with
+   ``ln02_method="combined"`` at 600 random points; colour: residual class,
+   grey below 5 mm. The default HTRANS method agrees with REFRAME to below
+   0.001 mm at every point. Relief © swisstopo.
+
 
 Geoid and GPSREF
 ~~~~~~~~~~~~~~~~
@@ -528,16 +427,9 @@ coordinates shifted by the false-origin offset 2 000 000 / 1 000 000 m, not
 at its LV95 coordinates. The two positions differ by the local CHENyx06
 distortion (up to 1.6 m). The package therefore transforms LV95 input to LV03
 with FINELTRA before the lookup. With this, the residuals are at most
-0.0002 mm (random sample and cities).
+0.0002 mm (random sample and cities); a lookup at the LV95 position would
+cause deviations of up to about 1 mm.
 
-Evaluating the grid at the LV95 position instead, as earlier versions of the
-package did, gives residuals below 0.11 mm for 99 % of the points, with a
-single outlier of 1.13 mm. Besides the geoid gradient multiplied by the
-distortion, the outlier reflects a property of the biquadratic method: it
-selects its 3 × 3 stencil around the nearest node and is discontinuous along
-the cell midlines (here by 1.1 mm), so in the narrow strip between the two
-lookup positions' midlines (0.69 m wide at the outlier) different stencils
-are used.
 The GPSREF Helmert translation is reproduced to numerical precision
 (≤ 0.008 mm).
 
@@ -546,8 +438,10 @@ The GPSREF Helmert translation is reproduced to numerical precision
 Inhabited areas: the 30 largest cities
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:numref:`fig-cities` shows the residuals at the 30 largest cities. They confirm
-the explanations above:
+At the 30 largest cities the default backends are exact as well (below
+10⁻⁶ mm in planimetry, below 0.001 mm in height). :numref:`fig-cities` shows the
+residuals of the two optional grid variants there. They confirm the
+explanations above:
 
 * **LN02 heights** are exact with the default HTRANS method. The combined
   grid option agrees closely in the inhabited areas: RMS 1.9 mm and a
@@ -574,11 +468,12 @@ CHENyx06 itself (±3 cm, :numref:`tab-context`).
    :width: 100%
    :alt: Two maps of Switzerland with the 30 largest cities coloured by residual
 
-   Residuals (package − REFRAME) at the 30 largest Swiss cities: (a) horizontal
-   residual of LV95 → LV03 with the default FINELTRA backend, (b) absolute height residual of LN02 → LHN95 at
-   terrain height with the combined grid option (the default HTRANS method
-   has no residuals); grey: below 2 mm (a) and below 5 mm (b). Relief ©
-   swisstopo.
+   **Optional grid variants, not the defaults.** Residuals (package − REFRAME)
+   at the 30 largest Swiss cities: (a) horizontal residual of LV95 → LV03 with
+   the NTv2 grid backend, (b) absolute height residual of LN02 → LHN95 at
+   terrain height with the combined LN02 grid; grey: below 2 mm (a) and below
+   5 mm (b). The default backends (FINELTRA, HTRANS) are exact at every city.
+   Relief © swisstopo.
 
 .. _validation-context:
 

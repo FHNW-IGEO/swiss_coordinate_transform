@@ -14,18 +14,22 @@ The working core lives in the `swiss_coordinate_transform.pyreframe` sub-package
 | LV95 + Bessel 1841 ellipsoidal height ↔ CHTRF95 / ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert translation | ≤ 0.01 mm (exact) |
 
 ¹ Absolute residuals *package − REFRAME* with respect to the swisstopo REFRAME web service at 600 random points on Swiss territory at terrain height; see [Accuracy and validation](#accuracy-and-validation).
-² LHN95 → LN02 uses REFRAME's formula by default, whose round trip closes to < 0.1 mm; `ln02_inverse="exact"` closes it exactly instead. The optional combined 2D grid (`ln02_method="combined"`) deviates by RMS 11 mm, max 55 mm at terrain height.
+² Both directions match REFRAME. REFRAME's formula for LHN95 → LN02 is not the exact inverse of LN02 → LHN95, so converting a height to LHN95 and back to LN02 returns it with an error of up to 0.1 mm. `ln02_inverse="exact"` removes this round-trip error; LHN95 → LN02 then differs from REFRAME by up to 0.1 mm. See [Height backends](#height-backends).
 
 `CHGeo98` orthometric heights are **not supported** — no public grid ships with PROJ, so requesting them raises `ReframeError`.
 
 ### Height backends
 
-**Which models are applied:** LHN95 ↔ ellipsoid uses swisstopo's **CHGeo2004** geoid. LN02 ↔ LHN95 uses **HTRANS**, the LN02 levelling-network correction, evaluated like REFRAME as `a(E, N) + b(E, N)·H` with the coefficients bundled in `pyreframe/data/htrans/` (`ln02_method="htrans"`, default). LN02 ↔ ellipsoid chains the two. How HTRANS works and how the coefficient grids were derived is described in the documentation page *HTRANS: LN02 ↔ LHN95* (`docs/htrans.rst`) and in `tools/htrans/README.md`.
+**Which models are applied:** LHN95 ↔ ellipsoid uses swisstopo's **CHGeo2004** geoid. LN02 ↔ LHN95 uses **HTRANS**, the LN02 levelling-network correction, evaluated like REFRAME as `a(E, N) + b(E, N)·H` with the coefficients bundled in `pyreframe/data/htrans/` (`ln02_method="htrans"`, default). LN02 ↔ ellipsoid chains the two. How HTRANS works and how the coefficient grids were derived is described in the documentation page [*HTRANS: LN02 ↔ LHN95*](https://swiss-coordinate-transform.readthedocs.io/en/latest/htrans.html) and in [`tools/htrans/README.md`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/tools/htrans/README.md).
 
-Two parameters select variants (on `compute_reframe` and the combined callables):
+Two parameters of `compute_reframe`, `projected_to_global` and `global_to_projected` control LN02 conversions:
 
-- `ln02_inverse`: `"reframe"` (default) computes LHN95 → LN02 with REFRAME's formula, which is not the exact inverse (round trip LN02 → LHN95 → LN02 off by < 0.1 mm); `"exact"` uses the exact inverse, which closes the round trip but deviates from REFRAME by the same amount.
-- `ln02_method="combined"`: swisstopo's 2D grid of geoid + HTRANS for a fixed reference height per node (`chgeo2004_htrans_*.agr`; in the grid filenames `htrans` marks this combined surface). It ignores the height dependence (see below).
+- `ln02_method` — the LN02 model:
+  - `"htrans"` (default): HTRANS `a + b·H`, evaluated with the actual height of the point as in REFRAME; exact at any height.
+  - `"combined"`: swisstopo's published 2D grid `chgeo2004_htrans_LV95.agr` (geoid + HTRANS), computed once per node for the height of an elevation model. It ignores the actual height: RMS 11 mm, max 55 mm at terrain height, up to 24 cm 1000 m above it. Use it only to reproduce results of software that uses this grid (e.g. PROJ/GIS software). `height_backend="proj"` always uses this grid.
+- `ln02_inverse` — the formula for LHN95 → LN02 (with `ln02_method="htrans"`):
+  - `"reframe"` (default): REFRAME's formula, `H_LN02 = H_LHN95 − (a + b·H_LHN95)`. Identical to REFRAME, but not the exact inverse: LN02 → LHN95 → LN02 returns the height with an error of up to 0.1 mm.
+  - `"exact"`: the exact inverse, `H_LN02 = (H_LHN95 − a) / (1 + b)`. The round trip is exact, but LHN95 → LN02 differs from REFRAME by up to 0.1 mm.
 
 Height conversions support two backends via the `height_backend` argument of `compute_reframe` (also accepted by `projected_to_global` / `global_to_projected`):
 
@@ -40,27 +44,29 @@ Compared with REFRAME, the bundled grids reproduce LHN95 ↔ Ellipsoid exactly (
 
 LV03 ↔ LV95 supports two backends via the `planimetry_backend` argument (also on the combined callables):
 
-- `"fineltra"` (default) — swisstopo's FINELTRA transformation: the affine transformation of the CHENyx06 triangle that contains the point, using the triangle mesh published by swisstopo [7] and bundled with the package (`pyreframe/data/chenyx06/`, © swisstopo). It reproduces REFRAME exactly and needs no download. How the interpolation works, which open data are used and how the mesh is rebuilt is described in the documentation page *FINELTRA and the CHENyx06 mesh* (`docs/fineltra.rst`) and in `tools/chenyx06/README.md`.
+- `"fineltra"` (default) — swisstopo's FINELTRA transformation: the affine transformation of the CHENyx06 triangle that contains the point, using the triangle mesh published by swisstopo [7] and bundled with the package (`pyreframe/data/chenyx06/`, © swisstopo). It reproduces REFRAME exactly and needs no download. How the interpolation works, which open data are used and how the mesh is rebuilt is described in the documentation page [*FINELTRA and the CHENyx06 mesh*](https://swiss-coordinate-transform.readthedocs.io/en/latest/fineltra.html) and in [`tools/chenyx06/README.md`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/tools/chenyx06/README.md).
 - `"proj"` — swisstopo's official CHENyx06 grid (NTv2 file `CHENyx06a.gsb`, 30″ spacing), distributed by PROJ as GeoTIFF [3] and interpolated bilinearly, downloaded from the PROJ CDN on first use. It deviates from REFRAME by up to 46 mm (median 0.5 mm, 95 % ≤ 9.5 mm).
 
 All default transformations therefore work fully offline. The bundled geoid grids are also exposed directly through `geoid_undulation(x, y, alt, horizontal)`, returning the CHGeo2004 undulation *N* (`h_ellipsoidal = H + N`, with *H* the LN02 Gebrauchshöhe or LHN95 orthometric height) relative to Bessel 1841 (`horizontal="LV95"`) or GRS80 (`horizontal="ETRS89"`).
 
 ## Accuracy and validation
 
-All transformations were compared with swisstopo's authoritative implementation, the REFRAME web service [2], at 600 random points on Swiss territory at terrain height (223–3524 m). With the defaults, every transformation is reproduced exactly: LV03 ↔ LV95 (FINELTRA), LN02 ↔ LHN95 (HTRANS, also 1000 m above the terrain), the ellipsoidal heights and LV95 ↔ ETRS89. Residuals *package − REFRAME* remain only for the optional grid-based variants, for two distinct reasons:
+All transformations were compared with swisstopo's authoritative implementation, the REFRAME web service [2], at 600 random points on Swiss territory at terrain height (223–3524 m) and at the 30 largest Swiss cities. **With the default backends the package reproduces REFRAME exactly**: LV03 ↔ LV95 (FINELTRA) to below 10⁻⁶ mm, LN02 ↔ LHN95 (HTRANS) to below 0.001 mm at terrain height and 1000 m above it, the ellipsoidal heights to 0.0002 mm and LV95 ↔ ETRS89 to 0.008 mm.
 
-- **LV03 ↔ LV95 with the optional NTv2 grid backend — interpolation method.** REFRAME interpolates the CHENyx06 distortion model linearly within the triangles of the CHENyx06 triangulation (FINELTRA); swisstopo's NTv2 grid `CHENyx06a.gsb` samples the same model on a regular 30″ (≈ 0.6 km × 0.9 km) grid, which PROJ interpolates bilinearly [3]. The FINELTRA field bends only along triangle edges; where its gradient changes abruptly, the grid smooths the kink. The residual correlates with the curvature of the distortion field (Spearman ρ = 0.73) but not with altitude (ρ = −0.05).
-- **LN02 heights with the combined 2D grid — height-dependent HTRANS term.** HTRANS models LHN95 − LN02 as a position-dependent part plus a term −Δg<sub>Boug</sub>(x, y)·H proportional to the point height [1, 4]. REFRAME (and the default `ln02_method="htrans"`) evaluates it with the actual height (gradient −0.02 to 0.20 mm/m), whereas the distributed 2D grid was computed once per 1 km node with the heights of an elevation model [1]. The residual therefore grows with terrain roughness (RMS 3.3 mm below 800 m, 17 mm above 2500 m) and with the distance from the terrain (RMS 133 mm at terrain + 1000 m). Schlatter & Marti [1] state that this simplification costs up to 10 cm in the Jura, the Prealps and the high mountains.
+The optional grid-based variants are kept for comparison with GIS software and earlier results. They use swisstopo's distributed grids instead of REFRAME's methods and therefore deviate from REFRAME:
 
-For context, the official models themselves are approximations: CHENyx06 reproduces LV03 to ±3 cm on average [5], CHGeo2004 is accurate to 1–3 cm [6], and HTRANS deviates by up to 10–20 cm from existing LN02 heights away from the levelling lines [4]. The residuals of the optional grid variants are below these model uncertainties, except for LN02 conversions with the combined grid far from the terrain surface.
+| Option | Agreement with REFRAME |
+| --- | --- |
+| `planimetry_backend="proj"`: CHENyx06 as NTv2 grid | median 0.45 mm, 95 % ≤ 9.5 mm, max 46 mm |
+| `ln02_method="combined"` or `height_backend="proj"`: combined 2D LN02 grid | RMS 11 mm, max 55 mm at terrain height; up to 24 cm 1000 m above it |
 
-At the 30 largest Swiss cities, planimetry and LN02 heights are exact; the combined LN02 grid agrees there to 7.3 mm at most (RMS 1.9 mm). The NTv2 grid option agrees there to 22 mm at most and is not better than elsewhere, because the CHENyx06 triangles are smallest, and the distortion field bends most, around the cities.
+The NTv2 grid samples the CHENyx06 distortion field every 30″ and interpolates bilinearly, which smooths the kinks of the triangle-wise FINELTRA interpolation [3]. The combined LN02 grid stores the height-dependent HTRANS term for one height per 1 km node, so it deviates in rugged terrain and away from the ground [1].
 
-![Horizontal residual vectors LV95 → LV03 of the NTv2 grid option at 600 random points](docs/_static/validation/planimetry_residual_vectors.png)
+Maps of the residuals of every option are in the [validation notebook](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/validation/reframe_validation.ipynb).
 
-*Horizontal residual vectors of LV95 → LV03 (package − REFRAME) with the optional NTv2 grid backend at 600 random points, exaggerated 1.5 × 10⁶; grey: below 2 mm. The default FINELTRA backend has no residuals. Relief © swisstopo.*
+For context, the official models themselves are approximations: CHENyx06 reproduces LV03 to ±3 cm on average [5], CHGeo2004 is accurate to 1–3 cm [6], and HTRANS deviates by up to 10–20 cm from existing LN02 heights away from the levelling lines [4].
 
-The full analysis — method, results for every transformation and both height backends, figures and discussion — is in the documentation chapter *Validation against REFRAME* (`docs/validation.rst`). It is reproducible with the material in [`validation/`](validation/):
+The full analysis — method, results for every transformation and backend option, maps of the optional variants and discussion — is in the documentation chapter [*Validation against REFRAME*](https://swiss-coordinate-transform.readthedocs.io/en/latest/validation.html). It is reproducible with the material in [`validation/`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/tree/main/validation):
 
 ```bash
 pip install -e ".[validation]"
@@ -79,11 +85,11 @@ The `swiss_coordinate_transform.kinematic_transform` sub-package is a **placehol
 - **Time-aware frame conversion** — convert between global frames realised at different epochs (ITRFyyyy ↔ ETRF / CHTRS95) including the associated epoch shift.
 - **Interoperation with `pyreframe`** — hand epoch-corrected positions to `compute_gpsref` / `compute_reframe` for a full time-tagged-global → Swiss-national workflow.
 
-See [`docs/kinematic_transform.rst`](docs/kinematic_transform.rst) for the intended API and geodetic background.
+See the documentation page [*Kinematic transformations*](https://swiss-coordinate-transform.readthedocs.io/en/latest/kinematic_transform.html) for the intended API and geodetic background.
 
 ## Install 
 
-### Install via PyPI (once publicly available)
+### Install via PyPI
 
 ```bash
 pip install swiss_coordinate_transform
@@ -159,7 +165,7 @@ The combined callables return only the coordinate array (no `inside` flag), so t
 
 ## Documentation
 
-Full guide and API reference: see the `docs/` directory (built with Sphinx) or the hosted Read the Docs site.
+Full guide, background and API reference: <https://swiss-coordinate-transform.readthedocs.io> (sources in [`docs/`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/tree/main/docs), built with Sphinx).
 
 ## Tests
 

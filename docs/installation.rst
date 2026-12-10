@@ -22,7 +22,7 @@ Install from source
 
 .. code-block:: bash
 
-   git clone <repo-url>
+   git clone https://github.com/FHNW-IGEO/swiss_coordinate_transform.git
    cd swiss_coordinate_transform
    pip install -e .
 
@@ -36,17 +36,12 @@ To also pull in the development/test dependencies (``pytest``,
 Transformation grids
 --------------------
 
-The Swiss transformations rely on swisstopo's official grid files:
+The data of the default transformations are **bundled with the package**:
 
-* **CHGeo2004 geoid grids** (pure geoid for LHN95, geoid + HTRANS for LN02)
-  — **bundled with the package** as ESRI ASCII grids and used by the default
-  ``height_backend="grid"``. Height conversions therefore need **no
-  download** and work fully offline.
-* **HTRANS coefficient grids** for LN02 ↔ LHN95 (height-dependent, derived
-  from REFRAME results, :doc:`htrans`) — **bundled with the package**.
-* **CHENyx06 triangle mesh** (FINELTRA) for LV03 ↔ LV95 planimetry —
-  **bundled with the package** and used by the default
-  ``planimetry_backend="fineltra"``.
+* **CHENyx06 triangle mesh** (FINELTRA) for LV03 ↔ LV95 (:doc:`fineltra`);
+* **HTRANS coefficient grids** for LN02 ↔ LHN95 (:doc:`htrans`);
+* **CHGeo2004 geoid grids** for LHN95 ↔ ellipsoidal heights (plus
+  swisstopo's combined geoid + HTRANS grid for ``ln02_method="combined"``).
 
 All default transformations therefore work **fully offline**. Only the
 optional backends download grids from the PROJ CDN on first use:
@@ -88,5 +83,4 @@ Verifying the installation
    print(pts_out, inside)
 
 If this prints transformed coordinates close to
-``[2601000.03, 1197500.04, 555.0] True`` your installation (and grid access)
-is working.
+``[2601000.03, 1197500.04, 555.0] True`` your installation is working.

@@ -3,7 +3,8 @@ User guide
 
 This guide covers practical usage beyond the basics: input/output conventions,
 every supported frame combination, batch processing, performance, and error
-handling.
+handling. All examples on this page use ``import swiss_coordinate_transform
+as sct``.
 
 Input and output conventions
 -----------------------------
@@ -43,12 +44,6 @@ Planimetric transformations
 
 Convert horizontal coordinates while leaving the height frame unchanged
 (``alt_in == alt_out``):
-
-All examples on this page use these imports:
-
-.. code-block:: python
-
-   import swiss_coordinate_transform as sct
 
 .. code-block:: python
 
@@ -156,11 +151,13 @@ combined callables):
   formula. It is not the exact inverse: a round trip LN02 → LHN95 → LN02 is
   off by up to ~0.1 mm. ``"exact"`` closes the round trip, but then differs
   from REFRAME by the same amount.
-* ``ln02_method="combined"`` uses swisstopo's 2D grid of geoid + HTRANS
-  instead. It ignores the height dependence of HTRANS (RMS 11 mm at terrain
-  height, up to 24 cm 1000 m above the terrain).
+* ``ln02_method="combined"`` uses swisstopo's published 2D grid of geoid +
+  HTRANS instead, computed for one height per node. It ignores the actual
+  height of the point (RMS 11 mm at terrain height, up to 24 cm 1000 m above
+  the terrain); use it only to reproduce results of software that uses this
+  grid, such as PROJ.
 
-Details: :doc:`htrans`.
+Details: :ref:`htrans-method` and :doc:`htrans`.
 
 The CHGeo2004 undulation itself is available through
 :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation`. Accuracy
@@ -233,8 +230,7 @@ longitude/latitude, chain the functions through a Bessel ellipsoidal height:
 One-call conversion: ``projected_to_global`` / ``global_to_projected``
 ----------------------------------------------------------------------
 
-The chaining above is common enough that the package packages it into two
-factory functions.
+The package wraps this chain into two factory functions.
 :func:`~swiss_coordinate_transform.pyreframe.projected_to_global` and
 :func:`~swiss_coordinate_transform.pyreframe.global_to_projected` each build a
 **reusable callable** that performs the full Swiss-national ↔ CHTRF95/ETRS89
@@ -314,22 +310,11 @@ run in compiled code over the whole array at once.
 Performance and caching
 -----------------------
 
-The underlying :class:`pyproj.transformer.Transformer` objects are relatively expensive to
-construct, so the package builds and **caches** them with
-:func:`functools.lru_cache`, keyed by the frame combination:
-
-* ``horizontal_transformer(pla_in, pla_out)`` — planimetric operations of
-  the optional ``planimetry_backend="proj"``.
-* ``height_transformer(pla_in, alt_in, alt_out)`` — geoid height conversions
-  (``"proj"`` backend).
-* ``gpsref_transformer(from_lv95, geographic)`` — Helmert pipelines.
-
-The bundled geoid grids of the default ``"grid"`` backend and the CHENyx06
-triangle mesh (with its spatial index) of the default ``"fineltra"`` backend
-are likewise loaded once and cached. The first call for a given frame
-combination pays the construction cost (and may trigger a grid download for
-the optional ``"proj"`` backends); subsequent calls reuse the cache. For best
-throughput, group your work by frame combination and use large batches.
+The bundled data (CHENyx06 mesh, geoid and HTRANS grids) and the
+:class:`pyproj.transformer.Transformer` objects are built on first use and
+cached. The first call for a given frame combination pays this cost (and may
+trigger a grid download for the optional ``"proj"`` backends); subsequent
+calls reuse the cache. For best throughput, use large batches.
 
 Error handling
 --------------

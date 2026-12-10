@@ -42,7 +42,7 @@ CHENyx06 triangle mesh, the CHGeo2004 grids and the HTRANS coefficient grids)
 and cached
 :class:`pyproj.transformer.Transformer` objects. See :doc:`architecture` for the full layout.
 
-**Intended use.** Convert coordinate between Swiss and
+**Intended use.** Convert coordinates between Swiss and
 global reference frames from Python — as a scriptable, batch-capable
 alternative to the REFRAME library and web service. All functions accept a
 single point or an ``(n, 3)`` array and return NumPy arrays.
@@ -96,8 +96,7 @@ LN02 grid) deviate by a few centimetres; methodology and causes:
    )
    e, n, h = pts_out
    print(f"LV95: E={e:.3f}  N={n:.3f}  h={h:.3f}  inside={inside}")
-   # LV95: E=2601000.030  N=1197500.037  h=554.962  inside=True
-   # (REFRAME: E=2601000.030  N=1197500.037  h=554.963)
+   # LV95: E=2601000.030  N=1197500.037  h=554.963  inside=True  (as REFRAME)
 
 Continue with :doc:`getting_started` for a guided tour, or jump straight to the
 :doc:`api/index`.
@@ -129,6 +128,7 @@ Continue with :doc:`getting_started` for a guided tour, or jump straight to the
    api/index
    references
    building_docs
+   releasing
    changelog
 
 Indices and tables

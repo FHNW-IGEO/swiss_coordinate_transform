@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.abspath("../src"))
 
 # -- Project information -----------------------------------------------------
 project = "swiss_coordinate_transform"
-author = "swiss_coordinate_transform contributors"
+author = "Jonas Meyer, FHNW"
 copyright = f"{datetime.now():%Y}, {author}"
 
 # Pull the version from the installed/importable package when possible.
@@ -23,7 +23,7 @@ try:
 
     release = _version
 except Exception:  # pragma: no cover - fallback for partial environments
-    release = "0.1.0"
+    release = "1.0.0"
 
 version = ".".join(release.split(".")[:2])
 
@@ -114,6 +114,11 @@ html_theme_options = {
     "navigation_with_keys": False,
     "home_page_in_toc": True,
 }
+
+# -- LaTeX / PDF output (Read the Docs "formats: pdf") ------------------------
+# XeLaTeX handles the Unicode used throughout the docs (↔, ≈, ′, ″, box drawing
+# in code blocks), which pdflatex cannot typeset.
+latex_engine = "xelatex"
 
 # -- MyST --------------------------------------------------------------------
 myst_enable_extensions = [
