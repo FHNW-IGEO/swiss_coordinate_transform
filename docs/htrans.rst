@@ -368,4 +368,5 @@ reference points to better than 0.001 mm in every LN02 direction, also
 ``tests/test_htrans.py`` check the grids, a REFRAME value in the Grisons, the
 linearity in height, both inverses and the round trips, LV03 versus LV95
 input, the domain and its edge, and the combined grid option;
-``tests/test_reframe_reference.py`` checks all reference points.
+``tests/test_reframe_reference.py`` checks all reference points, also 100 m
+above and below the terrain.

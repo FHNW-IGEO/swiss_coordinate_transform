@@ -170,8 +170,8 @@ The test suite under ``tests/`` checks the transformations against golden
 values from the REFRAME developer manual (§6.4) and the REFRAME REST service,
 one module per area (``test_reframe``, ``test_gpsref``, ``test_fineltra``,
 ``test_geoid``, ``test_htrans``, ``test_combined``), plus the regression test
-``test_reframe_reference`` against the 600-point validation sample
-(:ref:`validation-reproduce`). Run them with:
+``test_reframe_reference`` against the 600-point validation sample, at
+terrain height and 100 m above and below it (:ref:`validation-reproduce`). Run them with:
 
 .. code-block:: bash
 

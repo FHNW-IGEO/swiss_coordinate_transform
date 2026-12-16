@@ -557,7 +557,11 @@ The ``validation/`` directory contains
   analysis, including a cell to compare any point of your choice;
 * ``data/reframe_reference_n600_seed42.csv`` and
   ``data/reframe_reference_cities30.csv`` — the REFRAME reference values used
-  in this chapter (random sample and the 30 largest cities).
+  in this chapter (random sample and the 30 largest cities);
+* ``data/reframe_reference_n600_seed42_hplus100.csv`` and
+  ``..._hminus100.csv`` — the height conversions (LN02, LHN95, Bessel
+  ellipsoidal heights and GPSREF) at the same 600 points 100 m above and below
+  their terrain height, used by the regression test.
 
 .. code-block:: bash
 
@@ -575,6 +579,10 @@ The ``validation/`` directory contains
    # All backend combinations (offline)
    python validation/reframe_validation.py --backends
 
+   # Height conversions 100 m above / below the terrain (offline; --collect to re-query)
+   python validation/reframe_validation.py --height-offset 100
+   python validation/reframe_validation.py --height-offset -100
+
    # Online: recover the reference height of the combined HTRANS grid
    python validation/reframe_validation.py --htrans-nodes 45
 
@@ -586,6 +594,8 @@ REFRAME results archived in the same directory (:doc:`htrans`).
 
 The regression test ``tests/test_reframe_reference.py`` recomputes all
 transformations against the stored reference values and checks the bounds of
-:numref:`tab-results`; it runs offline as part of the normal test suite.
+:numref:`tab-results`. It also checks every height conversion at the same
+points 100 m above and below the terrain against REFRAME (< 0.001 mm, GPSREF
+< 0.05 mm). It runs offline as part of the normal test suite.
 
 Cited works are listed in :doc:`references`.
