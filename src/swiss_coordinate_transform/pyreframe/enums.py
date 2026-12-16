@@ -1,4 +1,22 @@
 from enum import IntEnum
+from typing import Any, Type, TypeVar
+
+_E = TypeVar("_E", bound=IntEnum)
+
+
+def _as_enum(cls: Type[_E], value: Any, name: str) -> _E:
+    """Return *value* as a member of *cls*, accepting members and their integer values.
+
+    Raises
+    ------
+    ValueError
+        If *value* is neither a member of *cls* nor one of its values.
+    """
+    try:
+        return cls(value)
+    except (ValueError, TypeError):
+        options = ", ".join(f"{cls.__name__}.{m.name}" for m in cls)
+        raise ValueError(f"{name} must be one of {options}; got {value!r}") from None
 
 
 class PlanimetricFrame(IntEnum):

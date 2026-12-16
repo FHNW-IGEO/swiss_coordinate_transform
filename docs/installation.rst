@@ -6,7 +6,7 @@ Requirements
 
 * **Python** ≥ 3.11
 * **pyproj** ≥ 3.4 (ships with PROJ 9+)
-* **numpy** ≥ 1.21
+* **numpy** ≥ 1.23.2
 
 Both runtime dependencies are installed automatically with the package.
 

@@ -40,7 +40,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
 ]
-dependencies = ["pyproj>=3.4", "numpy>=1.21"]
+dependencies = ["pyproj>=3.4", "numpy>=1.23.2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "pytest-cov>=4", "requests"]

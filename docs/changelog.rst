@@ -28,7 +28,13 @@ now reproduce swisstopo's REFRAME exactly; results differ from 0.1.0 by up to
   grid) and ``ln02_inverse`` (``"reframe"`` default, ``"exact"`` for an
   exactly closing round trip).
 * Supports Python 3.11 to 3.15 (previously 3.12 to 3.14), so the package
-  installs in environments such as ArcGIS Pro 3.x.
+  installs in environments such as ArcGIS Pro 3.x. Requires numpy ≥ 1.23.2
+  (the first release for Python 3.11) and pyproj ≥ 3.4; CI tests these
+  oldest versions.
+* Frame and transformation arguments that are not a member (or value) of
+  their enum raise ``ValueError``. Previously ``compute_reframe`` raised
+  ``KeyError`` and ``compute_gpsref`` silently ran the geocentric → LV95
+  transformation for an unknown ``transformation``.
 * All default transformations work offline; only the ``"proj"`` backends
   download grids.
 * New functions

@@ -1,4 +1,5 @@
 # Publish to PyPI with trusted publishing (no API token stored in GitHub).
+#  - Both run the full CI workflow (ci.yml) first; nothing is uploaded if it fails.
 #  - Manual run (Actions tab, "Run workflow"): upload to TestPyPI as a dry run.
 #  - Published GitHub release with tag vX.Y.Z: upload to PyPI.
 # One-time setup on PyPI / TestPyPI: see docs/releasing.rst.
@@ -13,8 +14,16 @@ permissions:
   contents: read
 
 jobs:
+  ci:
+    name: CI
+    # The full CI (tests on all Python versions and OSes, minimum
+    # dependencies, packaging, bundled data, docs) must pass before anything
+    # is uploaded: a version published on PyPI can never be replaced.
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build distributions
+    needs: ci
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

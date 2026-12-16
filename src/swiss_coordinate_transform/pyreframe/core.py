@@ -23,7 +23,7 @@ from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
 
-from .enums import AltimetricFrame, PlanimetricFrame, ProjectionChange
+from .enums import AltimetricFrame, PlanimetricFrame, ProjectionChange, _as_enum
 from .exceptions import ReframeError
 from ._perimeter import inside_tlm
 from ._transformers import (
@@ -165,11 +165,16 @@ def compute_reframe(
         If ``alt_in`` or ``alt_out`` is ``CHGeo98`` (no grid available), or if
         a required grid file cannot be located.
     ValueError
-        If *points* does not have shape ``(n, 3)`` or ``(3,)``, if
+        If *points* does not have shape ``(n, 3)`` or ``(3,)``, if a frame
+        argument is not a member (or value) of its enum, if
         *height_backend* is neither ``"proj"`` nor ``"grid"``, if
         *planimetry_backend* is neither ``"fineltra"`` nor ``"proj"``, or if
         *ln02_method* / *ln02_inverse* is not one of the values above.
     """
+    pla_in = _as_enum(PlanimetricFrame, pla_in, "pla_in")
+    pla_out = _as_enum(PlanimetricFrame, pla_out, "pla_out")
+    alt_in = _as_enum(AltimetricFrame, alt_in, "alt_in")
+    alt_out = _as_enum(AltimetricFrame, alt_out, "alt_out")
     if ln02_method not in ("htrans", "combined"):
         raise ValueError(
             f"ln02_method must be 'htrans' or 'combined'; got {ln02_method!r}"
@@ -469,8 +474,10 @@ def compute_gpsref(
         If coordinates fall outside the supported transformation domain or a
         required PROJ resource is unavailable.
     ValueError
-        If *points* does not have shape ``(n, 3)`` or ``(3,)``.
+        If *points* does not have shape ``(n, 3)`` or ``(3,)``, or
+        *transformation* is not a :class:`ProjectionChange` member (or value).
     """
+    transformation = _as_enum(ProjectionChange, transformation, "transformation")
     pts = np.asarray(points, dtype=float)
     squeeze = pts.ndim == 1
     if squeeze:
@@ -589,6 +596,10 @@ def projected_to_global(
 
     Raises
     ------
+    ValueError
+        Raised immediately if *transformation* is not one of the
+        ``LV95ToCHTRF95*`` variants or a frame argument is not a member (or
+        value) of its enum.
     ReframeError
         Raised **by the returned callable** when any input point lies outside
         the Swiss TLM perimeter: unlike :func:`compute_reframe`, the combined
@@ -600,6 +611,9 @@ def projected_to_global(
         returns a NaN height, which the 3D Helmert step propagates to all
         three coordinates).
     """
+    pla_in = _as_enum(PlanimetricFrame, pla_in, "pla_in")
+    alt_in = _as_enum(AltimetricFrame, alt_in, "alt_in")
+    transformation = _as_enum(ProjectionChange, transformation, "transformation")
     if transformation not in _PROJECTED_TO_GLOBAL:
         raise ValueError(
             "projected_to_global requires "
@@ -678,6 +692,10 @@ def global_to_projected(
 
     Raises
     ------
+    ValueError
+        Raised immediately if *transformation* is not one of the
+        ``CHTRF95*ToLV95`` variants or a frame argument is not a member (or
+        value) of its enum.
     ReframeError
         Raised **by the returned callable** when any point falls outside the
         Swiss TLM perimeter after conversion to LV95: unlike
@@ -688,6 +706,9 @@ def global_to_projected(
         inside the perimeter but outside the CHGeo2004 geoid grid (NaN
         height).
     """
+    pla_out = _as_enum(PlanimetricFrame, pla_out, "pla_out")
+    alt_out = _as_enum(AltimetricFrame, alt_out, "alt_out")
+    transformation = _as_enum(ProjectionChange, transformation, "transformation")
     if transformation not in _GLOBAL_TO_PROJECTED:
         raise ValueError(
             "global_to_projected requires "

@@ -18,7 +18,9 @@ from swiss_coordinate_transform.pyreframe import (
     PlanimetricFrame,
     ProjectionChange,
     ReframeError,
+    compute_gpsref,
     compute_reframe,
+    geoid_undulation,
     projected_to_global,
     global_to_projected,
 )
@@ -300,3 +302,39 @@ class TestVectorized:
         assert pts_out.shape == (2, 3)
         assert inside.shape == (2,)
         assert abs(pts_out[0, 0] - 2_601_000.030) < PLA_TOL
+
+
+class TestInvalidFrames:
+    """Frame arguments accept enum members and their integer values only."""
+
+    PT = [601_000.0, 197_500.0, 555.0]
+
+    def test_plain_int_values_accepted(self):
+        out_int, _ = compute_reframe(self.PT, 0, 1, 0, 1)
+        out_enum, _ = compute_reframe(self.PT, PLA.LV03_Military, PLA.LV95, ALT.LN02, ALT.LHN95)
+        np.testing.assert_array_equal(out_int, out_enum)
+
+    @pytest.mark.parametrize("arg", ["pla_in", "pla_out", "alt_in", "alt_out"])
+    @pytest.mark.parametrize("bad", [7, -1, "LV95", None])
+    def test_compute_reframe_rejects(self, arg, bad):
+        kw = dict(pla_in=PLA.LV03_Military, pla_out=PLA.LV95, alt_in=ALT.LN02, alt_out=ALT.LHN95)
+        kw[arg] = bad
+        with pytest.raises(ValueError, match=arg):
+            compute_reframe(self.PT, **kw)
+
+    def test_compute_gpsref_rejects(self):
+        # previously ran the geocentric -> LV95 transformation without complaint
+        with pytest.raises(ValueError, match="transformation"):
+            compute_gpsref([2_600_000.0, 1_200_000.0, 500.0], 7)
+
+    def test_factories_reject(self):
+        with pytest.raises(ValueError, match="pla_in"):
+            projected_to_global(7, ALT.LN02)
+        with pytest.raises(ValueError, match="alt_out"):
+            global_to_projected(PLA.LV95, 9)
+        with pytest.raises(ValueError, match="transformation"):
+            projected_to_global(PLA.LV95, ALT.LN02, 7)
+
+    def test_geoid_undulation_rejects(self):
+        with pytest.raises(ValueError, match="alt"):
+            geoid_undulation(2_600_000.0, 1_200_000.0, 7)

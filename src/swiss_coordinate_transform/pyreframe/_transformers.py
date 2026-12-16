@@ -137,11 +137,21 @@ def transform_points(t: Transformer, *coords: np.ndarray) -> tuple:
         (length-1 arrays when *coords* were length-1).
     """
     if all(np.size(c) == 1 for c in coords):
-        scalars = t.transform(
-            *(float(np.asarray(c).reshape(-1)[0]) for c in coords)
+        scalars = _transform(
+            t, tuple(float(np.asarray(c).reshape(-1)[0]) for c in coords)
         )
         return tuple(np.array([s], dtype=float) for s in scalars)
-    return t.transform(*coords)
+    return _transform(t, coords)
+
+
+def _transform(t: Transformer, coords: tuple) -> tuple:
+    """``t.transform`` with 2 or 3 coordinates, spelled out for type checkers
+    (pyproj's overloads take explicit positional arguments, not ``*args``)."""
+    if len(coords) == 2:
+        return t.transform(coords[0], coords[1])
+    if len(coords) == 3:
+        return t.transform(coords[0], coords[1], coords[2])
+    raise ValueError(f"expected 2 or 3 coordinate arrays, got {len(coords)}")
 
 
 def _first_non_ballpark(tg: TransformerGroup) -> "Transformer | None":

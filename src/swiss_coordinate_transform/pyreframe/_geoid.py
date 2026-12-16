@@ -26,14 +26,19 @@ use with CHTRF95/ETRS89 ellipsoidal heights.
 from __future__ import annotations
 
 from functools import lru_cache
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 import numpy as np
 
-from .enums import AltimetricFrame, PlanimetricFrame
+from .enums import AltimetricFrame, PlanimetricFrame, _as_enum
 from .exceptions import ReframeError
 
-_GRID_DIR = Path(__file__).parent / "data" / "geoid"
+
+def _data_file(*parts: str) -> Traversable:
+    """Bundled data file ``data/<parts>`` of this package (also works in zip installs)."""
+    return resources.files("swiss_coordinate_transform.pyreframe").joinpath("data", *parts)
 
 #: Supported grid interpolation methods.
 INTERPOLATION_METHODS = ("bilinear", "biquadratic", "bicubic")
@@ -79,7 +84,7 @@ class EsriAsciiGrid:
         path = Path(path)
         header: dict = {}
         data_start = ""
-        with open(path, "r") as f:
+        with open(path, "r", encoding="ascii") as f:
             for line in f:
                 parts = line.split()
                 if parts and parts[0][0].isalpha():
@@ -287,13 +292,14 @@ def _load_grid(horizontal: str, alt: AltimetricFrame) -> EsriAsciiGrid:
             f"No bundled geoid grid for {horizontal}/{alt.name}. "
             "Supported: LV95 or ETRS89 with LN02 or LHN95."
         )
-    path = _GRID_DIR / filename
-    if not path.exists():
+    ref = _data_file("geoid", filename)
+    if not ref.is_file():
         raise ReframeError(
-            f"Bundled geoid grid not found: {path}. Place the swisstopo "
+            f"Bundled geoid grid not found: {ref}. Place the swisstopo "
             "CHGeo2004 ESRI ASCII grids in the data/geoid directory."
         )
-    return EsriAsciiGrid(path)
+    with resources.as_file(ref) as path:
+        return EsriAsciiGrid(path)
 
 
 #: LN02 methods of the ``"grid"`` height backend (see :func:`transform_height_grid`).
@@ -313,10 +319,10 @@ def _load_htrans() -> "tuple[EsriAsciiGrid, EsriAsciiGrid]":
     LV03 position. The grids were derived from REFRAME results at every node at
     H_LN02 = 0 m and 1000 m (``tools/htrans/``).
     """
-    path = _GRID_DIR.parent / "htrans" / "htrans.npz"
-    if not path.exists():
-        raise ReframeError(f"Bundled HTRANS grids not found: {path}.")
-    with np.load(path, allow_pickle=False) as z:
+    ref = _data_file("htrans", "htrans.npz")
+    if not ref.is_file():
+        raise ReframeError(f"Bundled HTRANS grids not found: {ref}.")
+    with resources.as_file(ref) as path, np.load(path, allow_pickle=False) as z:
         lattice = (float(z["x0"]), float(z["y0"]), float(z["cellsize"]))
         return (
             EsriAsciiGrid.from_array(z["a"], *lattice),
@@ -383,8 +389,10 @@ def geoid_undulation(
     ReframeError
         If *alt* is not ``LN02``/``LHN95``, *horizontal* or *method* is
         unknown, or the grid file is missing.
+    ValueError
+        If *alt* is not an :class:`AltimetricFrame` member (or value).
     """
-    grid = _load_grid(horizontal, alt)
+    grid = _load_grid(horizontal, _as_enum(AltimetricFrame, alt, "alt"))
     return grid.interpolate(
         np.asarray(x, dtype=float), np.asarray(y, dtype=float), method
     )

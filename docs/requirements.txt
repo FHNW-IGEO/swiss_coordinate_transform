@@ -6,4 +6,4 @@ myst-parser>=2.0
 
 # Runtime dependencies needed by autodoc to import the package.
 pyproj>=3.4
-numpy>=1.21
+numpy>=1.23.2

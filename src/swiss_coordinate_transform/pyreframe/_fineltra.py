@@ -49,16 +49,17 @@ class _Mesh:
         i0 = np.floor((lo - self.origin) / _CELL).astype(int)
         i1 = np.floor((hi - self.origin) / _CELL).astype(int)
         # (cell, triangle) pairs for every cell overlapped by a triangle's bbox
-        cells, tris = [], []
+        cell_parts: list = []
+        tri_parts: list = []
         nx = self.shape[0]
         for t in range(len(tri)):
             ix = np.arange(i0[t, 0], i1[t, 0] + 1)
             iy = np.arange(i0[t, 1], i1[t, 1] + 1)
             cc = (iy[:, None] * nx + ix[None, :]).ravel()
-            cells.append(cc)
-            tris.append(np.full(cc.size, t, dtype=np.int32))
-        cells = np.concatenate(cells)
-        tris = np.concatenate(tris)
+            cell_parts.append(cc)
+            tri_parts.append(np.full(cc.size, t, dtype=np.int32))
+        cells = np.concatenate(cell_parts)
+        tris = np.concatenate(tri_parts)
         order = np.argsort(cells, kind="stable")
         self.cell_tri = tris[order]
         ncell = self.shape[0] * self.shape[1]

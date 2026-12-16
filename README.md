@@ -95,7 +95,7 @@ See the documentation page [*Kinematic transformations*](https://swiss-coordinat
 pip install swiss_coordinate_transform
 ```
 
-Requires Python ≥ 3.11, pyproj ≥ 3.4 and numpy ≥ 1.21. The CHGeo2004 geoid grids, the HTRANS coefficient grids and the CHENyx06 triangle mesh are bundled with the package, so the default transformations need no download; only the optional `"proj"` backends fetch grids from the PROJ CDN on first use.
+Requires Python ≥ 3.11, pyproj ≥ 3.4 and numpy ≥ 1.23.2. The CHGeo2004 geoid grids, the HTRANS coefficient grids and the CHENyx06 triangle mesh are bundled with the package, so the default transformations need no download; only the optional `"proj"` backends fetch grids from the PROJ CDN on first use.
 
 ### Install from a local repository
 
