@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format is loosely
 based on `Keep a Changelog <https://keepachangelog.com/>`_ and the project
 follows `Semantic Versioning <https://semver.org/>`_.
 
-1.0.0 (unreleased)
+1.0.0 (2026-12-17)
 ------------------
 
 First public release on PyPI. With the default options all transformations
