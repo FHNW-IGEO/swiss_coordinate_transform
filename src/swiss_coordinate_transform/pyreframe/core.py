@@ -132,23 +132,34 @@ def compute_reframe(
         95 % of the points but by up to ~21 cm at isolated spots (106 mm at
         the projection origin in Bern).  Raises :exc:`ReframeError` if the
         grid is unavailable.  Only relevant for LV03 ↔ LV95.
-    ln02_method : str
-        LN02 model of the ``"grid"`` height backend.  ``"htrans"`` (default)
-        evaluates the height-dependent HTRANS correction
-        ``D = a + b * H_LN02`` as REFRAME does (bundled grids ``a`` and ``b``
-        derived from REFRAME), reproducing REFRAME exactly at any height.
-        ``"combined"`` uses the CHGeo2004 + HTRANS surface distributed by
-        swisstopo, whose height term is frozen at the heights of an
-        elevation model (RMS 11 mm, max 55 mm at terrain height).  Ignored
-        for ``height_backend="proj"``.
-    ln02_inverse : str
-        Formula for conversions *into* LN02 with ``ln02_method="htrans"``.
-        ``"reframe"`` (default) evaluates the correction at the LHN95
-        height, ``H_LN02 = H_LHN95 − D(H_LHN95)``, exactly as REFRAME does;
-        the round trip LN02 → LHN95 → LN02 then deviates by ``b · D``
-        (≤ ~0.1 mm in Switzerland), as in REFRAME.  ``"exact"`` uses the
-        exact inverse ``(H_LHN95 − a) / (1 + b)``, which closes the round
-        trip but deviates from REFRAME by the same amount.
+    ln02_method : {"htrans", "combined"}
+        Which model converts LN02 heights.  Only used when *alt_in* or
+        *alt_out* is ``LN02`` and ``height_backend="grid"``.
+
+        * ``"htrans"`` (default): REFRAME's HTRANS correction, which depends
+          on the height of the point:
+          ``H_LHN95 = H_LN02 + a + b · H_LN02``, with ``a`` and ``b`` from
+          the bundled grids.  Reproduces REFRAME exactly at any height.
+        * ``"combined"``: swisstopo's published 2D grid of geoid + HTRANS
+          (``chgeo2004_htrans_LV95.agr``).  It ignores the height of the
+          point and applies the correction for the terrain height instead:
+          RMS 11 mm, max 55 mm at terrain height, up to 24 cm 1000 m above
+          it.  Use it only to match software that uses this grid.
+
+        ``height_backend="proj"`` always uses the combined grid and ignores
+        this option.
+    ln02_inverse : {"reframe", "exact"}
+        Which formula converts heights *into* LN02 (``LHN95`` or
+        ``Ellipsoid`` → ``LN02``).  Only used with ``ln02_method="htrans"``;
+        the combined grid is exactly invertible anyway.  REFRAME's formula
+        is not the exact inverse of LN02 → LHN95, so this option chooses
+        between matching REFRAME and an exact round trip:
+
+        * ``"reframe"`` (default): ``H_LN02 = H_LHN95 − (a + b · H_LHN95)``,
+          as REFRAME computes it.  Same result as REFRAME, but converting a
+          height to LHN95 and back to LN02 changes it by up to 0.1 mm.
+        * ``"exact"``: ``H_LN02 = (H_LHN95 − a) / (1 + b)``.  The round trip
+          is exact, but the result differs from REFRAME by up to 0.1 mm.
 
     Returns
     -------
@@ -587,9 +598,16 @@ def projected_to_global(
     planimetry_backend : str
         LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
-    ln02_method, ln02_inverse : str
-        LN02 options passed to :func:`compute_reframe`: ``"htrans"``
-        (default) or ``"combined"``; ``"reframe"`` (default) or ``"exact"``.
+    ln02_method : {"htrans", "combined"}
+        Which model converts LN02 input heights; only used when *alt_in* is
+        ``LN02``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
+        height; ``"combined"`` uses swisstopo's 2D geoid + HTRANS grid, which
+        ignores the height of the point (up to 55 mm off at terrain height).
+        See :func:`compute_reframe`.
+    ln02_inverse : {"reframe", "exact"}
+        Has no effect here: this callable only converts heights *from* LN02,
+        never into it.  Accepted for symmetry with
+        :func:`global_to_projected`.
 
     Returns
     -------
@@ -683,9 +701,19 @@ def global_to_projected(
     planimetry_backend : str
         LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
-    ln02_method, ln02_inverse : str
-        LN02 options passed to :func:`compute_reframe`: ``"htrans"``
-        (default) or ``"combined"``; ``"reframe"`` (default) or ``"exact"``.
+    ln02_method : {"htrans", "combined"}
+        Which model converts heights into LN02; only used when *alt_out* is
+        ``LN02``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
+        height; ``"combined"`` uses swisstopo's 2D geoid + HTRANS grid, which
+        ignores the height of the point (up to 55 mm off at terrain height).
+        See :func:`compute_reframe`.
+    ln02_inverse : {"reframe", "exact"}
+        Which formula converts heights into LN02; only used when *alt_out*
+        is ``LN02`` and ``ln02_method="htrans"``.  ``"reframe"`` (default)
+        gives the same result as REFRAME; ``"exact"`` is the exact inverse of
+        :func:`projected_to_global`'s LN02 conversion, so a height round
+        trip through both callables closes to < 0.001 mm (with
+        ``"reframe"``: up to 0.1 mm).  See :func:`compute_reframe`.
 
     Returns
     -------
