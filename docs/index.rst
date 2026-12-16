@@ -132,6 +132,17 @@ Continue with :doc:`getting_started` for a guided tour, or jump straight to the
    releasing
    changelog
 
+Development and use of AI
+-------------------------
+
+This package was developed with the assistance of Claude (Anthropic), an AI
+assistant, which was used for writing and reviewing code, tests and
+documentation. The design, the validation and the release are the
+responsibility of the author, who reviewed all changes. The correctness of
+the transformations does not rest on this process but on the validation
+against swisstopo's REFRAME service described in :doc:`validation`, which the
+test suite checks on every change.
+
 Indices and tables
 ------------------
 

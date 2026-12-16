@@ -187,6 +187,14 @@ pytest --cov=swiss_coordinate_transform --cov-report=html           # browsable 
 
 The package ships swisstopo data: the CHGeo2004 geoid and combined HTRANS grids (`pyreframe/data/geoid/`), the CHENyx06 triangle mesh (`pyreframe/data/chenyx06/`, rebuilt with `tools/chenyx06/build_mesh.py`) and the HTRANS coefficient grids (`pyreframe/data/htrans/`, derived from REFRAME results with `tools/htrans/build_htrans.py`). Source: © swisstopo, free geodata under the swisstopo terms of use for open government data; see the README files in those directories.
 
+## License
+
+The source code is licensed under the [MIT License](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/LICENSE). The bundled swisstopo data are not covered by it; they are used and redistributed under the swisstopo terms of use for free geodata and geoservices (OGD), reproduced in [`LICENSES/swisstopo-OGD.txt`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/LICENSES/swisstopo-OGD.txt), which require the source reference "© swisstopo".
+
+## Development and use of AI
+
+This package was developed with the assistance of Claude (Anthropic), an AI assistant, which was used for writing and reviewing code, tests and documentation. The design, the validation and the release are the responsibility of the author, who reviewed all changes. The correctness of the transformations does not rest on this process but on the validation against swisstopo's REFRAME service described in [Accuracy and validation](#accuracy-and-validation), which the test suite checks on every change.
+
 ## References
 
 1. Schlatter, A., Marti, U. (2005). Höhentransformation zwischen LHN95 und den Gebrauchshöhen LN02. *Geomatik Schweiz* 103(8), 450–453. https://doi.org/10.5169/seals-236251
