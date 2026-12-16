@@ -10,6 +10,8 @@ from swiss_coordinate_transform.pyreframe import (
     AltimetricFrame,
     PlanimetricFrame,
     ProjectionChange,
+    ReframeError,
+    compute_gpsref,
     global_to_projected,
     projected_to_global,
 )
@@ -78,6 +80,36 @@ class TestGlobalToProjected:
             global_to_projected(
                 PLA.LV95, ALT.Ellipsoid, PC.LV95ToCHTRF95Geographic
             )
+
+
+class TestNonFiniteResults:
+    """Points inside the TLM perimeter but outside the geoid grid (LV95 grid
+    starts at E 2 480 000) get a NaN height from compute_reframe; the combined
+    callables have no way to report this and must raise instead."""
+
+    STRIP = [2_470_000.0, 1_200_000.0, 500.0]  # inside TLM, west of the geoid grid
+
+    def test_projected_to_global_raises_outside_geoid(self):
+        to_global = projected_to_global(PLA.LV95, ALT.LHN95, PC.LV95ToCHTRF95Geographic)
+        with pytest.raises(ReframeError, match="non-finite"):
+            to_global(self.STRIP)
+
+    def test_global_to_projected_raises_outside_geoid(self):
+        lon, lat, _ = compute_gpsref(self.STRIP, PC.LV95ToCHTRF95Geographic)
+        to_swiss = global_to_projected(PLA.LV95, ALT.LHN95, PC.CHTRF95GeographicToLV95)
+        with pytest.raises(ReframeError, match="non-finite"):
+            to_swiss([lon, lat, 550.0])
+
+    def test_one_bad_point_rejects_the_batch(self):
+        to_global = projected_to_global(PLA.LV95, ALT.LHN95, PC.LV95ToCHTRF95Geographic)
+        with pytest.raises(ReframeError):
+            to_global([[2_601_000.0, 1_197_500.0, 554.0], self.STRIP])
+
+    def test_ellipsoid_input_needs_no_geoid(self):
+        """Ellipsoid -> CHTRF95 needs no geoid, so the strip point converts fine."""
+        to_global = projected_to_global(PLA.LV95, ALT.Ellipsoid, PC.LV95ToCHTRF95Geographic)
+        lon, lat, h = to_global(self.STRIP)
+        assert 5.0 < lon < 6.5 and 46.0 < lat < 47.5 and h > 500.0
 
 
 class TestRoundTrip:

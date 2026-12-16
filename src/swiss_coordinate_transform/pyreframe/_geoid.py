@@ -153,8 +153,8 @@ class EsriAsciiGrid:
         Returns
         -------
         numpy.ndarray
-            Interpolated values; NaN where a query point lies outside the
-            grid extent (or *extent*) or touches a nodata cell.
+            Interpolated values; NaN where a query point is not finite, lies
+            outside the grid extent (or *extent*) or touches a nodata cell.
 
         Raises
         ------
@@ -177,8 +177,11 @@ class EsriAsciiGrid:
             valid = (fx >= 0.0) & (fx <= ncols - 1) & (fy >= 0.0) & (fy <= nrows - 1)
         else:
             valid = (x > extent[0]) & (y > extent[1]) & (x < extent[2]) & (y < extent[3])
-        fx = np.clip(fx, 0.0, ncols - 1)
-        fy = np.clip(fy, 0.0, nrows - 1)
+        # Non-finite positions are already invalid; give them a harmless
+        # in-grid position so the integer casts below cannot produce a
+        # garbage index (NaN -> INT_MIN).
+        fx = np.where(np.isfinite(fx), np.clip(fx, 0.0, ncols - 1), 0.0)
+        fy = np.where(np.isfinite(fy), np.clip(fy, 0.0, nrows - 1), 0.0)
 
         if method == "bilinear":
             out = self._bilinear(fx, fy)

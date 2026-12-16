@@ -520,6 +520,29 @@ _GLOBAL_TO_PROJECTED = (
 )
 
 
+def _check_combined(name: str, inside, result: np.ndarray, fallback: str) -> None:
+    """Reject results of a combined callable that cannot be reported otherwise.
+
+    Raises :exc:`ReframeError` if any point lies outside the TLM perimeter, or
+    if any output coordinate is not finite (e.g. inside the perimeter but
+    outside the geoid grid, where the height conversion yields NaN).
+    """
+    if not np.all(inside):
+        raise ReframeError(
+            f"{name}: point(s) outside the Swiss TLM perimeter cannot be "
+            f"converted. Use {fallback} directly if you need the "
+            "constant-shift fallback behaviour."
+        )
+    if not np.all(np.isfinite(result)):
+        raise ReframeError(
+            f"{name}: point(s) could not be converted (non-finite result), "
+            "e.g. because they lie outside the CHGeo2004 geoid grid "
+            "(LV95 E 2 480 000 - 2 840 000, N 1 060 000 - 1 302 000) or the "
+            f"input is not finite. Use {fallback} directly to get NaN for "
+            "such points instead of an error."
+        )
+
+
 def projected_to_global(
     pla_in: PlanimetricFrame,
     alt_in: AltimetricFrame,
@@ -571,7 +594,11 @@ def projected_to_global(
         the Swiss TLM perimeter: unlike :func:`compute_reframe`, the combined
         conversion has no ``inside`` flag to report the constant-shift
         fallback, so outside points are rejected instead of silently
-        producing degraded CHTRF95 coordinates.
+        producing degraded CHTRF95 coordinates.  Also raised when any output
+        coordinate is not finite, e.g. for points inside the perimeter but
+        outside the CHGeo2004 geoid grid (where :func:`compute_reframe`
+        returns a NaN height, which the 3D Helmert step propagates to all
+        three coordinates).
     """
     if transformation not in _PROJECTED_TO_GLOBAL:
         raise ValueError(
@@ -596,14 +623,11 @@ def projected_to_global(
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:
         pts_lv95, inside = to_lv95_ellipsoid(points)
-        if not np.all(inside):
-            raise ReframeError(
-                "projected_to_global: input point(s) outside the Swiss TLM "
-                "perimeter cannot be converted to CHTRF95. Use "
-                "compute_reframe/compute_gpsref directly if you need the "
-                "constant-shift fallback behaviour."
-            )
-        return to_global(pts_lv95)
+        result = to_global(pts_lv95)
+        _check_combined(
+            "projected_to_global", inside, result, "compute_reframe/compute_gpsref"
+        )
+        return result
 
     return _call
 
@@ -660,6 +684,9 @@ def global_to_projected(
         :func:`compute_reframe`, the combined conversion has no ``inside``
         flag to report the constant-shift fallback, so outside points are
         rejected instead of silently producing degraded Swiss coordinates.
+        Also raised when any output coordinate is not finite, e.g. for points
+        inside the perimeter but outside the CHGeo2004 geoid grid (NaN
+        height).
     """
     if transformation not in _GLOBAL_TO_PROJECTED:
         raise ValueError(
@@ -685,13 +712,9 @@ def global_to_projected(
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:
         pts_lv95_ellipsoid = to_lv95_ellipsoid(points)
         pts_out, inside = to_target(pts_lv95_ellipsoid)
-        if not np.all(inside):
-            raise ReframeError(
-                "global_to_projected: point(s) outside the Swiss TLM "
-                "perimeter cannot be converted to Swiss national frames. Use "
-                "compute_gpsref/compute_reframe directly if you need the "
-                "constant-shift fallback behaviour."
-            )
+        _check_combined(
+            "global_to_projected", inside, pts_out, "compute_gpsref/compute_reframe"
+        )
         return pts_out
 
     return _call

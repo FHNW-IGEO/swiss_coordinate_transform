@@ -206,8 +206,9 @@ value:
    only the coordinate array and therefore cannot report the fallback. They
    **raise** :class:`~swiss_coordinate_transform.pyreframe.ReframeError` for
    points outside the TLM perimeter instead of silently returning degraded
-   coordinates; use ``compute_reframe`` / ``compute_gpsref`` directly if you
-   need the constant-shift behaviour.
+   coordinates, and for points whose result is not finite (inside the
+   perimeter but outside the geoid grid); use ``compute_reframe`` /
+   ``compute_gpsref`` directly if you need the constant-shift behaviour.
 
 The perimeter box, expressed per frame (the REFRAME manual gives the LV03
 values :cite:p:`ray2016reframedll`; the other rows follow from the constant

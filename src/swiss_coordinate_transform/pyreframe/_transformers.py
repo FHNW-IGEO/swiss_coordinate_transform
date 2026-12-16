@@ -196,23 +196,30 @@ def horizontal_transformer(
     Raises
     ------
     ReframeError
-        If no transformation pipeline exists between the two frames.
+        If no grid-based operation is available between the two frames
+        (e.g. the CHENyx06 grid is missing and PROJ network access is off),
+        so that only an approximate ballpark operation would remain.
     """
     if pla_in == pla_out:
         return Transformer.from_crs(
             _PLA_EPSG[pla_in], _PLA_EPSG[pla_out], always_xy=True
         )
     tg = TransformerGroup(_PLA_EPSG[pla_in], _PLA_EPSG[pla_out], always_xy=True)
-    if not tg.transformers:
+    t = _first_non_ballpark(tg)
+    if t is None:
         from .exceptions import ReframeError
 
+        # A ballpark operation would apply only the false-origin shift and
+        # ignore the CHENyx06 distortion (errors up to ~1.6 m).
         raise ReframeError(
-            f"No transformation from {pla_in.name} to {pla_out.name}."
+            f"No grid-based transformation available from {pla_in.name} to "
+            f"{pla_out.name}: the CHENyx06 grid is missing and only a "
+            "ballpark operation (constant shift, errors up to ~1.6 m) would "
+            "remain. Enable PROJ CDN access "
+            "(pyproj.network.set_network_enabled(True)) or use "
+            "planimetry_backend='fineltra'."
         )
-    for t in tg.transformers:
-        if _reject_ballpark(t):
-            return t
-    return tg.transformers[0]  # ballpark only — use with warning
+    return t
 
 
 @lru_cache(maxsize=16)

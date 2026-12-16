@@ -161,7 +161,7 @@ lv03_ln02_to_chtrf95_geographic = sct.projected_to_global(
 lon, lat, h = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
 ```
 
-The combined callables return only the coordinate array (no `inside` flag), so they raise `ReframeError` for points outside the Swiss TLM perimeter instead of silently returning degraded coordinates; use `compute_reframe` / `compute_gpsref` directly if you need the constant-shift fallback.
+The combined callables return only the coordinate array (no `inside` flag), so they raise `ReframeError` for points outside the Swiss TLM perimeter instead of silently returning degraded coordinates. They also raise when a result is not finite, e.g. for points inside the perimeter but outside the geoid grid. Use `compute_reframe` / `compute_gpsref` directly if you need the constant-shift fallback or NaN for such points.
 
 ## Documentation
 

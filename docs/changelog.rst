@@ -39,10 +39,15 @@ now reproduce swisstopo's REFRAME exactly; results differ from 0.1.0 by up to
 * Points outside the Swiss TLM perimeter receive REFRAME's constant
   false-origin shift (previously ``inf``); their height conversions yield NaN.
   The chained callables raise
-  :class:`~swiss_coordinate_transform.pyreframe.ReframeError` for such points.
-* ``height_backend="proj"`` raises
+  :class:`~swiss_coordinate_transform.pyreframe.ReframeError` for such points,
+  and also for points whose result is not finite (inside the perimeter but
+  outside the geoid grid), instead of returning NaN.
+* ``height_backend="proj"`` and ``planimetry_backend="proj"`` raise
   :class:`~swiss_coordinate_transform.pyreframe.ReframeError` when the grids
-  are unavailable, instead of silently leaving heights unchanged.
+  are unavailable, instead of silently leaving heights unchanged or applying
+  only PROJ's approximate ballpark shift.
+* The bilinear grid interpolation no longer fails with ``IndexError`` on NaN
+  coordinates; such points get NaN heights as with the other methods.
 * Fixed a NumPy ``DeprecationWarning`` on every single-point call.
 * **Validation** against the REFRAME service at 600 random points and the 30
   largest cities (:doc:`validation`), with the ``validation/`` tools, the

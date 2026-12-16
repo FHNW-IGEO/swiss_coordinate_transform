@@ -266,7 +266,9 @@ the underlying functions. Note that the returned callables yield **just the
 coordinate array** — the ``inside`` perimeter flag of ``compute_reframe`` is
 not passed through. Because the fallback cannot be reported this way, the
 callables **raise** :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
-when any point lies outside the Swiss TLM perimeter; call ``compute_reframe``
+when any point lies outside the Swiss TLM perimeter, and when any output
+coordinate is not finite (e.g. a point inside the perimeter but outside the
+geoid grid, whose height would be NaN); call ``compute_reframe``
 / ``compute_gpsref`` directly if you need the constant-shift fallback or the
 flag itself.
 

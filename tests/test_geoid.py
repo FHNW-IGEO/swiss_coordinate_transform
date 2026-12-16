@@ -122,6 +122,26 @@ class TestInterpolationMethods:
         with pytest.raises(ReframeError):
             geoid_undulation(2_600_000.0, 1_200_000.0, ALT.LHN95, method="nearest")
 
+    @pytest.mark.parametrize("method", INTERPOLATION_METHODS)
+    def test_non_finite_coordinates_give_nan(self, method):
+        """NaN / inf positions yield NaN heights (no IndexError, no cast warning)
+        while the finite points of the same batch are unaffected."""
+        import warnings
+
+        pts = np.array([
+            [np.nan, 1_200_000.0, 500.0],
+            [2_600_000.0, np.inf, 500.0],
+            [2_600_000.0, 1_200_000.0, 500.0],
+        ])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            out, _ = compute_reframe(pts, PLA.LV95, PLA.LV95, ALT.LHN95, ALT.Ellipsoid,
+                                     grid_interpolation=method)
+        assert np.isnan(out[:2, 2]).all()
+        ref, _ = compute_reframe(pts[2], PLA.LV95, PLA.LV95, ALT.LHN95, ALT.Ellipsoid,
+                                 grid_interpolation=method)
+        assert out[2, 2] == ref[2]
+
     def test_compute_reframe_accepts_grid_interpolation(self):
         for m in INTERPOLATION_METHODS:
             pts, _ = compute_reframe(
@@ -197,9 +217,10 @@ class TestGridBackendVsProj:
 
 class TestMissingProjGrids:
     def test_proj_backend_raises_without_grids(self, tmp_path):
-        """With no PROJ grids and no network, the proj backend must raise
-        ReframeError instead of silently returning unchanged heights, while
-        the grid backend keeps working."""
+        """With no PROJ grids and no network, the proj backends must raise
+        ReframeError instead of silently returning unchanged heights or a
+        ballpark (constant-shift) planimetry, while the grid backend keeps
+        working."""
         import subprocess
         import sys
         from pathlib import Path
@@ -223,6 +244,13 @@ for alt_out in (AltimetricFrame.LHN95, AltimetricFrame.Ellipsoid):
         print('NO_ERROR', alt_out.name)
     except ReframeError:
         print('RAISED', alt_out.name)
+try:
+    compute_reframe([601000.0, 197500.0, 555.0], PlanimetricFrame.LV03_Military,
+                    PlanimetricFrame.LV95, AltimetricFrame.LN02,
+                    AltimetricFrame.LN02, planimetry_backend='proj')
+    print('NO_ERROR planimetry')
+except ReframeError:
+    print('RAISED planimetry')
 pts, _ = compute_reframe([2600000.0, 1200000.0, 555.0], PlanimetricFrame.LV95,
                          PlanimetricFrame.LV95, AltimetricFrame.LN02,
                          AltimetricFrame.LHN95, height_backend='grid')
@@ -233,6 +261,7 @@ print('GRID_OK', abs(pts[2] - 554.959) < 0.01)
         )
         assert "RAISED LHN95" in result.stdout, result.stdout + result.stderr
         assert "RAISED Ellipsoid" in result.stdout, result.stdout + result.stderr
+        assert "RAISED planimetry" in result.stdout, result.stdout + result.stderr
         assert "GRID_OK True" in result.stdout, result.stdout + result.stderr
 
 
