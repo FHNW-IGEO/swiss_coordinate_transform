@@ -215,6 +215,36 @@ class TestGridBackendVsProj:
         assert np.isnan(pts[2])
 
 
+LV03_FRAMES = [PLA.LV03_Military, PLA.LV03_Civil]
+
+
+def _points_in(pla):
+    """POINTS (LV95) in another planimetric frame via FINELTRA; heights unchanged."""
+    return compute_reframe(POINTS, PLA.LV95, pla, ALT.LHN95, ALT.LHN95)[0]
+
+
+class TestLV03Frames:
+    @pytest.mark.parametrize("pla", LV03_FRAMES, ids=lambda p: p.name)
+    @pytest.mark.parametrize("alt_in,alt_out", HEIGHT_CASES)
+    def test_grid_heights_match_lv95(self, pla, alt_in, alt_out):
+        """The same points give the same heights in LV03 (military or civil) as in
+        LV95: all grids are looked up at the LV03 position either way."""
+        h_lv03 = compute_reframe(_points_in(pla), pla, pla, alt_in, alt_out)[0][:, 2]
+        h_lv95 = compute_reframe(POINTS, PLA.LV95, PLA.LV95, alt_in, alt_out)[0][:, 2]
+        np.testing.assert_allclose(h_lv03, h_lv95, rtol=0, atol=1e-9)
+
+    @pytest.mark.parametrize("pla", LV03_FRAMES, ids=lambda p: p.name)
+    @pytest.mark.parametrize("alt_in,alt_out", HEIGHT_CASES)
+    def test_proj_backend(self, pla, alt_in, alt_out):
+        """height_backend="proj" with LV03 input, including the Ellipsoid routes
+        (which convert to LV95 internally for the Helmert step), agrees with the
+        2D grids of the grid backend."""
+        pts = _points_in(pla)
+        h_proj = compute_reframe(pts, pla, pla, alt_in, alt_out, height_backend="proj")[0][:, 2]
+        h_grid = compute_reframe(pts, pla, pla, alt_in, alt_out, ln02_method="combined")[0][:, 2]
+        assert np.max(np.abs(h_proj - h_grid)) < BACKEND_TOL
+
+
 class TestMissingProjGrids:
     def test_proj_backend_raises_without_grids(self, tmp_path):
         """With no PROJ grids and no network, the proj backends must raise
