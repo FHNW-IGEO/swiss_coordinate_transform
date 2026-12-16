@@ -150,8 +150,9 @@ def compute_reframe(
         this option.
     ln02_inverse : {"reframe", "exact"}
         Which formula converts heights *into* LN02 (``LHN95`` or
-        ``Ellipsoid`` → ``LN02``).  Only used with ``ln02_method="htrans"``;
-        the combined grid is exactly invertible anyway.  REFRAME's formula
+        ``Ellipsoid`` → ``LN02``).  Only used with ``ln02_method="htrans"``
+        and ``height_backend="grid"``; the combined grid is exactly
+        invertible anyway.  REFRAME's formula
         is not the exact inverse of LN02 → LHN95, so this option chooses
         between matching REFRAME and an exact round trip:
 
@@ -600,7 +601,7 @@ def projected_to_global(
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
     ln02_method : {"htrans", "combined"}
         Which model converts LN02 input heights; only used when *alt_in* is
-        ``LN02``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
+        ``LN02`` and ``height_backend="grid"``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
         height; ``"combined"`` uses swisstopo's 2D geoid + HTRANS grid, which
         ignores the height of the point (up to 55 mm off at terrain height).
         See :func:`compute_reframe`.
@@ -703,13 +704,14 @@ def global_to_projected(
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
     ln02_method : {"htrans", "combined"}
         Which model converts heights into LN02; only used when *alt_out* is
-        ``LN02``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
+        ``LN02`` and ``height_backend="grid"``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
         height; ``"combined"`` uses swisstopo's 2D geoid + HTRANS grid, which
         ignores the height of the point (up to 55 mm off at terrain height).
         See :func:`compute_reframe`.
     ln02_inverse : {"reframe", "exact"}
         Which formula converts heights into LN02; only used when *alt_out*
-        is ``LN02`` and ``ln02_method="htrans"``.  ``"reframe"`` (default)
+        is ``LN02``, ``ln02_method="htrans"`` and ``height_backend="grid"``.
+        ``"reframe"`` (default)
         gives the same result as REFRAME; ``"exact"`` is the exact inverse of
         :func:`projected_to_global`'s LN02 conversion, so a height round
         trip through both callables closes to < 0.001 mm (with

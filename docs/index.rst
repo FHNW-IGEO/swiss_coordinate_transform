@@ -69,8 +69,9 @@ single point or an ``(n, 3)`` array and return NumPy arrays.
 
 Residuals with respect to the swisstopo REFRAME web service at 600 random
 points on Swiss territory at terrain height; LN02 heights also 1000 m above
-the terrain. Optional grid-based variants (NTv2 planimetry, the combined 2D
-LN02 grid) deviate by a few centimetres; methodology and causes:
+the terrain. Optional grid-based variants deviate by up to a few centimetres
+at most points, but by up to about 20 cm at isolated spots (NTv2 planimetry)
+or away from the terrain (the combined 2D LN02 grid); methodology and causes:
 :doc:`validation`.
 
 .. note::
