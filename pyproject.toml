@@ -7,7 +7,7 @@ name = "swiss_coordinate_transform"
 dynamic = ["version"]
 description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal), reproducing swisstopo REFRAME"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Jonas Meyer" }]
@@ -33,9 +33,11 @@ classifiers = [
     "Intended Audience :: Developers",
     "Topic :: Scientific/Engineering :: GIS",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
 ]
 dependencies = ["pyproj>=3.4", "numpy>=1.21"]

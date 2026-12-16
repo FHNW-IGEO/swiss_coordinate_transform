@@ -27,6 +27,8 @@ now reproduce swisstopo's REFRAME exactly; results differ from 0.1.0 by up to
   (``"htrans"`` default, ``"combined"`` for swisstopo's 2D geoid + HTRANS
   grid) and ``ln02_inverse`` (``"reframe"`` default, ``"exact"`` for an
   exactly closing round trip).
+* Supports Python 3.11 to 3.15 (previously 3.12 to 3.14), so the package
+  installs in environments such as ArcGIS Pro 3.x.
 * All default transformations work offline; only the ``"proj"`` backends
   download grids.
 * New functions

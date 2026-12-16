@@ -4,7 +4,7 @@ Installation
 Requirements
 ------------
 
-* **Python** ≥ 3.12
+* **Python** ≥ 3.11
 * **pyproj** ≥ 3.4 (ships with PROJ 9+)
 * **numpy** ≥ 1.21
 
