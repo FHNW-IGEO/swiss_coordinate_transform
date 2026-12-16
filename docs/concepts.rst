@@ -279,7 +279,7 @@ The bundled grids (``height_backend="grid"``):
      - pure CHGeo2004 geoid
      - ``data/geoid/chgeo2004_LV95.agr``
    * - LN02 ↔ LHN95 (default)
-     - height-dependent HTRANS :math:`a + b\,H`
+     - height-dependent HTRANS :math:`a + b\,H_\mathrm{LN02}`
      - ``data/htrans/htrans.npz``
    * - LN02 ↔ LHN95 / Ellipsoid, ``ln02_method="combined"``
      - CHGeo2004 geoid **+ HTRANS** for a fixed height per node
@@ -358,7 +358,7 @@ position-dependent part plus a part proportional to the point height
 :cite:p:`schlatter2005htrans,willi2022hoehensystem`. REFRAME evaluates it
 with the actual input height; across Switzerland the correction changes by
 −0.02–0.20 mm per metre of height. The default ``ln02_method="htrans"`` does
-the same (:math:`a + b\,H`, :doc:`htrans`) and is exact at any height.
+the same (:math:`a + b\,H_\mathrm{LN02}`, :doc:`htrans`) and is exact at any height.
 
 The combined CHGeo2004 + HTRANS grid (``ln02_method="combined"`` and the PROJ
 backend) was instead computed once per 1 km node with the heights of an

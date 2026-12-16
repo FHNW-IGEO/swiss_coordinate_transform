@@ -355,18 +355,19 @@ explains the differences of the combined 2D grid
 (``ln02_method="combined"``, and the PROJ height backend).
 
 HTRANS separates the difference between LHN95 orthometric heights and LN02
-usage heights into a position-dependent part (LN02 minus normal heights) and a
-height-dependent part (normal minus orthometric heights). The latter is
+usage heights into a position-dependent part (normal minus LN02 heights) and a
+height-dependent part (orthometric minus normal heights). The latter is
 modelled by the product of the point height and the Bouguer anomaly, plus a
 residual surface :cite:p:`schlatter2005htrans,willi2022hoehensystem`:
 
 .. math::
 
    H_\mathrm{LHN95} - H_\mathrm{LN02}
-   = f_\mathrm{LN02-Norm}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H + f_\mathrm{Rest}(y, x)
+   = f_\mathrm{Norm-LN02}(y, x) + f_\mathrm{rest}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H
 
-The REFRAME service evaluates this expression with the actual input height:
-across the sample, the correction changes linearly with :math:`H` at a rate of
+The REFRAME service evaluates this expression with the actual input height,
+i.e. :math:`H = H_\mathrm{LN02}` for LN02 → LHN95 (:doc:`htrans`):
+across the sample, the correction changes linearly with :math:`H_\mathrm{LN02}` at a rate of
 -0.02 to 0.20 mm/m (estimated from the queries at terrain height and
 1000 m above), and the package's default method does the same. A 2D grid, by
 contrast, can only store the correction for one height per node. According to :cite:t:`schlatter2005htrans`, the combined
@@ -377,19 +378,18 @@ mountains in places to up to 10 cm", whereas it is nearly unchanged on the
 Central Plateau.
 
 The reference height of the grid can be recovered from REFRAME: at a grid node
-the grid value :math:`D_\mathrm{grid}` must equal :math:`a + b H_\mathrm{ref}`,
+the grid value :math:`D_\mathrm{grid}` must equal :math:`a + b\,H_\mathrm{ref}`,
 where :math:`a` and :math:`b` follow from REFRAME queries at two heights. For
 45 nodes with a sufficiently large gradient,
 :math:`H_\mathrm{ref}` agrees with today's terrain height **at the node** to
 −7 ± 15 m (mean ± standard deviation), but with
 the **mean** terrain height of the surrounding 1 km cell only to
 −8 ± 51 m. REFRAME's correction is linear in
-:math:`H` to within 0.001 mm. The grid was therefore evaluated at
+:math:`H_\mathrm{LN02}` to within 0.001 mm. The grid was therefore evaluated at
 point heights of an elevation model sampled at the nodes; the systematic offset
 of several metres and the scatter of ≈ 15 m are consistent with an elevation model older and
-coarser than today's swissALTI3D, plausibly DHM25, which was also used for
-CHGeo2004 :cite:p:`willi2022hoehensystem`. The data do not identify the model
-uniquely.
+coarser than today's swissALTI3D, plausibly DHM25, swisstopo's elevation
+model of that time. The data do not identify the model uniquely.
 
 Consequently, the LN02 residual of a point is approximately the HTRANS gradient
 times the difference between its height and the height surface implied by the

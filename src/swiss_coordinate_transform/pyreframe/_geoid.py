@@ -306,10 +306,9 @@ _HTRANS_EXTENT = (2_460_000.0, 1_042_000.0, 2_868_000.0, 1_322_000.0)
 def _load_htrans() -> "tuple[EsriAsciiGrid, EsriAsciiGrid]":
     """Load (and cache) the HTRANS grids ``a`` [m] and ``b`` [m/m].
 
-    REFRAME's LN02 -> LHN95 correction is ``D(H) = a + b * H`` (H: LN02
-    height), with ``a`` and ``b`` interpolated on a 1 km lattice at the point's
+    REFRAME's LN02 -> LHN95 correction is ``D(H_LN02) = a + b * H_LN02``, with ``a`` and ``b`` interpolated on a 1 km lattice at the point's
     LV03 position. The grids were derived from REFRAME results at every node at
-    H = 0 m and 1000 m (``tools/htrans/``).
+    H_LN02 = 0 m and 1000 m (``tools/htrans/``).
     """
     path = _GRID_DIR.parent / "htrans" / "htrans.npz"
     if not path.exists():
@@ -327,7 +326,7 @@ def htrans_coefficients(
 ) -> "tuple[np.ndarray, np.ndarray]":
     """HTRANS coefficients ``(a, b)`` at lookup positions *x*, *y*.
 
-    The LN02 -> LHN95 correction is ``D = a + b * H``. *x*, *y* are LV03
+    The LN02 -> LHN95 correction is ``D = a + b * H_LN02``. *x*, *y* are LV03
     coordinates plus 2 000 000 / 1 000 000 m (see :func:`_lookup_coords`).
     NaN outside the open TLM perimeter.
     """
@@ -450,11 +449,12 @@ def transform_height_grid(
     the height-dependent HTRANS correction ``D(H) = a + b * H``
     (``ln02_method="htrans"``, as in REFRAME):
 
-    * **LN02 → LHN95**: ``H_LHN95 = H + D(H)``
-    * **LHN95 → LN02**: ``H_LN02 = H − D(H)`` (``ln02_inverse="reframe"``,
-      REFRAME's formula, evaluated at the LHN95 height) or
-      ``(H − a) / (1 + b)`` (``"exact"``, the exact inverse of LN02 → LHN95)
-    * **LHN95 ↔ Ellipsoid**: ``h = H + N``
+    * **LN02 → LHN95**: ``H_LHN95 = H_LN02 + D(H_LN02)``
+    * **LHN95 → LN02**: ``H_LN02 = H_LHN95 − D(H_LHN95)``
+      (``ln02_inverse="reframe"``, REFRAME's formula, evaluated at the LHN95
+      height) or ``H_LN02 = (H_LHN95 − a) / (1 + b)`` (``"exact"``, the exact
+      inverse of LN02 → LHN95)
+    * **LHN95 ↔ Ellipsoid**: ``h = H_LHN95 + N``
     * **LN02 ↔ Ellipsoid**: via LHN95, combining the two
 
     ``ln02_method="combined"`` uses instead the CHGeo2004 + HTRANS surface

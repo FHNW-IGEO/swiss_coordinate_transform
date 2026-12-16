@@ -13,28 +13,35 @@ Principle
 ---------
 
 LN02 heights are levelled heights without gravity reduction; LHN95 heights
-are orthometric heights of the national levelling network
-:cite:p:`swisstopo2016formeln`. The difference between the two ranges from
-about −20 cm in the north of the country to +50 cm on the highest Alpine peaks.
-swisstopo's transformation **HTRANS** models it as a position-dependent part
-plus a height-dependent part, the latter proportional to the point height
-:math:`H` and the Bouguer anomaly
+are orthometric heights of the national levelling network. The difference
+between the two ranges from about −20 cm in the north of the country to +50 cm
+on the highest Alpine peaks :cite:p:`swisstopo2016formeln`.
+swisstopo's transformation **HTRANS** separates it with the normal heights
+:math:`H^*` into a position-dependent part :math:`H^* - H_\mathrm{LN02}` and a
+height-dependent part :math:`H_\mathrm{LHN95} - H^*`. The latter is modelled
+as the product of the Bouguer anomaly and the point height :math:`H`, and the
+remaining residuals by a position-dependent surface
 :cite:p:`schlatter2005htrans,willi2022hoehensystem`:
 
 .. math::
 
    H_\mathrm{LHN95} - H_\mathrm{LN02}
-   = f_\mathrm{LN02-Norm}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H + f_\mathrm{Rest}(y, x).
+   = f_\mathrm{Norm-LN02}(y, x) + f_\mathrm{rest}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H,
 
-REFRAME evaluates this with the actual input height. Written as a correction
-:math:`D` to the LN02 height,
+with :math:`(y, x)` the LV03 position (equation 3.3 in
+:cite:t:`willi2022hoehensystem`, where :math:`H` carries no subscript).
+REFRAME evaluates the product with the height of the input point: the LN02
+height :math:`H_\mathrm{LN02}` for LN02 → LHN95 and the LHN95 height for the
+inverse (see :ref:`htrans-directions`). Written as a correction :math:`D` to
+the LN02 height,
 
 .. math::
 
-   D(E, N, H) = a(E, N) + b(E, N)\,H, \qquad H_\mathrm{LHN95} = H + D(E, N, H),
+   D(E, N, H_\mathrm{LN02}) = a(E, N) + b(E, N)\,H_\mathrm{LN02}, \qquad
+   H_\mathrm{LHN95} = H_\mathrm{LN02} + D(E, N, H_\mathrm{LN02}),
 
 where :math:`a` collects the position-dependent parts (the correction at
-:math:`H = 0`) and :math:`b` is the height gradient. In Switzerland :math:`a`
+:math:`H_\mathrm{LN02} = 0`) and :math:`b` is the height gradient. In Switzerland :math:`a`
 ranges from −275 mm to +232 mm and :math:`b` from −0.13 to +0.23 mm per metre
 of height, i.e. the correction changes by up to 23 cm per 1000 m.
 
@@ -59,6 +66,8 @@ This is the same method as for the geoid (:ref:`height-accuracy`). At a node
 the interpolation returns the node value; this is what makes the coefficients
 recoverable from REFRAME (see :ref:`htrans-derivation`).
 
+.. _htrans-directions:
+
 Directions
 ~~~~~~~~~~
 
@@ -72,11 +81,12 @@ REFRAME, verified against the service:
    * - Direction
      - Formula
    * - LN02 → LHN95
-     - :math:`H_\mathrm{LHN95} = H + a + b\,H`
+     - :math:`H_\mathrm{LHN95} = H_\mathrm{LN02} + a + b\,H_\mathrm{LN02}`
    * - LHN95 → LN02
-     - :math:`H = H_\mathrm{LHN95} - (a + b\,H_\mathrm{LHN95})`: the correction
-       evaluated at the LHN95 height (``ln02_inverse="reframe"``, default);
-       with ``ln02_inverse="exact"``: :math:`H = (H_\mathrm{LHN95} - a) / (1 + b)`
+     - :math:`H_\mathrm{LN02} = H_\mathrm{LHN95} - (a + b\,H_\mathrm{LHN95})`:
+       the correction evaluated at the LHN95 height (``ln02_inverse="reframe"``,
+       default); with ``ln02_inverse="exact"``:
+       :math:`H_\mathrm{LN02} = (H_\mathrm{LHN95} - a) / (1 + b)`
    * - LN02 → ellipsoid
      - LN02 → LHN95, then + CHGeo2004 geoid undulation
    * - ellipsoid → LN02
@@ -87,7 +97,8 @@ Round trip and ``ln02_inverse``
 
 REFRAME computes the inverse with the LHN95 height in place of the unknown
 LN02 height. This is not the exact inverse: a round trip LN02 → LHN95 → LN02
-is off by :math:`b\,D`, at most ~0.1 mm in Switzerland. The parameter
+returns :math:`H_\mathrm{LN02} - b\,D`, i.e. it is off by :math:`b\,D`, at most
+~0.1 mm in Switzerland. The parameter
 ``ln02_inverse`` of :func:`~swiss_coordinate_transform.pyreframe.compute_reframe`
 (and of the combined callables) selects the inverse:
 
@@ -127,8 +138,9 @@ It is a parameter of
 :func:`~swiss_coordinate_transform.pyreframe.global_to_projected`.
 
 ``"htrans"`` (default)
-   The method described on this page: the correction :math:`a + b\,H` is
-   evaluated with the actual height of the point, as in REFRAME. Exact at any
+   The method described on this page: the correction
+   :math:`a + b\,H_\mathrm{LN02}` is evaluated with the actual height of the
+   point, as in REFRAME. Exact at any
    height. ``ln02_inverse`` selects the formula for LHN95 → LN02.
 
 ``"combined"``
@@ -269,8 +281,8 @@ REFRAME in five steps:
    grids biquadratically :cite:p:`schlatter2005htrans`).
 3. **Node values from REFRAME.** Because the interpolation returns the node
    value at a node, transforming each lattice node from LV03 + LN02 to
-   LV03 + LHN95 with REFRAME at :math:`H = 0` m and :math:`H = 1000` m gives
-   the coefficients directly:
+   LV03 + LHN95 with REFRAME at :math:`H_\mathrm{LN02} = 0` m and
+   :math:`H_\mathrm{LN02} = 1000` m gives the coefficients directly:
 
    .. math::
 

@@ -22,7 +22,7 @@ now reproduce swisstopo's REFRAME exactly; results differ from 0.1.0 by up to
   PROJ route of 0.1.0. New parameter ``grid_interpolation``
   (``"biquadratic"``, ``"bilinear"``, ``"bicubic"``).
 * **Exact LN02 ↔ LHN95 (HTRANS)** — height-dependent correction
-  :math:`a + b\,H` with bundled coefficient grids derived from REFRAME
+  :math:`a + b\,H_\mathrm{LN02}` with bundled coefficient grids derived from REFRAME
   (< 0.001 mm at any height, :doc:`htrans`). New parameters ``ln02_method``
   (``"htrans"`` default, ``"combined"`` for swisstopo's 2D geoid + HTRANS
   grid) and ``ln02_inverse`` (``"reframe"`` default, ``"exact"`` for an

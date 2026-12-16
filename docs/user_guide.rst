@@ -76,7 +76,7 @@ Convert heights while leaving the plane frame unchanged
 Supported altimetric conversions:
 
 * ``LN02`` ↔ ``LHN95`` — height-dependent **HTRANS** correction
-  :math:`a + b\,H`, from the bundled coefficient grids (:doc:`htrans`).
+  :math:`a + b\,H_\mathrm{LN02}`, from the bundled coefficient grids (:doc:`htrans`).
 * ``LHN95`` ↔ ``Ellipsoid`` (Bessel 1841) — undulation lookup in the pure
   CHGeo2004 grid.
 * ``LN02`` ↔ ``Ellipsoid`` — HTRANS and the CHGeo2004 geoid chained (with

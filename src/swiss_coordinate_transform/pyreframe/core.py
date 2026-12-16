@@ -132,7 +132,7 @@ def compute_reframe(
     ln02_method : str
         LN02 model of the ``"grid"`` height backend.  ``"htrans"`` (default)
         evaluates the height-dependent HTRANS correction
-        ``D = a + b * H`` as REFRAME does (bundled grids ``a`` and ``b``
+        ``D = a + b * H_LN02`` as REFRAME does (bundled grids ``a`` and ``b``
         derived from REFRAME), reproducing REFRAME exactly at any height.
         ``"combined"`` uses the CHGeo2004 + HTRANS surface distributed by
         swisstopo, whose height term is frozen at the heights of an
