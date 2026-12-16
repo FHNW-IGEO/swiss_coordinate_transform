@@ -57,8 +57,11 @@ Properties that follow directly from this definition:
 
 The NTv2 grid ``CHENyx06a.gsb`` (``planimetry_backend="proj"``) samples the
 same distortion field on a regular 30″ grid and interpolates it bilinearly.
-It cannot represent the kinks along the triangle edges, which explains its
-differences from REFRAME of up to 46 mm (:ref:`validation-planimetry`).
+It cannot represent the kinks along the triangle edges or very small
+triangles, which explains its differences from REFRAME: below 9.5 mm for
+95 % of the points, but up to 21 cm at isolated spots, e.g. 106 mm at the
+projection origin in Bern, which the mesh keeps fixed
+(:ref:`validation-planimetry`).
 
 Implementation
 --------------

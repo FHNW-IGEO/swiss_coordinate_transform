@@ -55,9 +55,9 @@ swisstopo's official grid version of the same model can be used instead: the
 NTv2 file ``CHENyx06a.gsb`` with a 30″ spacing, which PROJ distributes
 unchanged in content as GeoTIFF :cite:p:`projdata_ch_swisstopo` and
 interpolates bilinearly. It agrees with REFRAME to
-9.5 mm for 95 % of the territory, with isolated differences of up to 46 mm
-where the distortion field is strongly curved (see
-:ref:`validation-planimetry`).
+9.5 mm for 95 % of the territory, but differs by up to 21 cm at isolated
+spots where the distortion field changes abruptly, e.g. 106 mm at the
+projection origin in Bern (see :ref:`validation-planimetry`).
 
 Altimetric (vertical) frames
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -389,7 +389,8 @@ Accuracy summary
      - Agreement with REFRAME
      - Accuracy of the official model
    * - LV03 ↔ LV95 planimetry
-     - exact (FINELTRA, < 10⁻⁶ mm); NTv2 grid option: P95 9.5 mm, max 46 mm
+     - exact (FINELTRA, < 10⁻⁶ mm); NTv2 grid option: P95 9.5 mm, up to
+       21 cm at isolated spots
      - ±3 cm on average :cite:p:`swisstopo_localframes`
    * - LN02 ↔ LHN95 / Ellipsoid
      - exact (HTRANS, < 0.001 mm at any height); combined grid option: RMS

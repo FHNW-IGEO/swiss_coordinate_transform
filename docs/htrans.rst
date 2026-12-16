@@ -48,7 +48,7 @@ of height, i.e. the correction changes by up to 23 cm per 1000 m.
 Grids and interpolation
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-:math:`a` and :math:`b` are given on a **1 km lattice** with nodes at whole
+:math:`a` and :math:`b` are given on a **1 km grid** with nodes at whole
 kilometres, the same node positions as the CHGeo2004 geoid grids, but extending
 further (to the TLM perimeter, :ref:`htrans-domain`). They are looked up at the
 point's **LV03** position plus the false origin (2 000 000, 1 000 000) m, not at
@@ -226,7 +226,7 @@ The module ``pyreframe/_geoid.py`` implements the transformation with NumPy
 only:
 
 1. **Grids.** The bundled file ``pyreframe/data/htrans/htrans.npz`` holds
-   :math:`a` and :math:`b` on the 1 km lattice. It is loaded on first use and
+   :math:`a` and :math:`b` on the 1 km grid. It is loaded on first use and
    cached.
 2. **Lookup position.** LV95 input is converted to LV03 with FINELTRA
    (:doc:`fineltra`), as for the geoid; LV03 input is used directly. Both are
@@ -274,13 +274,13 @@ REFRAME in five steps:
    nodes showed that the correction is linear in the LN02 height to within
    0.001 mm (``validation/reframe_validation.py --htrans-nodes``). Two heights per position therefore determine :math:`a` and
    :math:`b`.
-2. **Lattice, lookup and interpolation.** The working hypothesis was that
+2. **Grid, lookup and interpolation.** The working hypothesis was that
    HTRANS uses the same scheme as the geoid in REFRAME, which had been
    established before: 1 km nodes at the positions of the CHGeo2004 grid
    nodes, looked up at the LV03 position, biquadratic interpolation (HTRANS also interpolates its
    grids biquadratically :cite:p:`schlatter2005htrans`).
 3. **Node values from REFRAME.** Because the interpolation returns the node
-   value at a node, transforming each lattice node from LV03 + LN02 to
+   value at a node, transforming each grid node from LV03 + LN02 to
    LV03 + LHN95 with REFRAME at :math:`H_\mathrm{LN02} = 0` m and
    :math:`H_\mathrm{LN02} = 1000` m gives the coefficients directly:
 
@@ -300,8 +300,11 @@ REFRAME in five steps:
    former, which became the default.
 
 The hypotheses are confirmed by independent points, which lie between the
-nodes and were not used for the grids: the 630 reference points agree to
-< 0.001 mm at terrain height and 1000 m above it. An example in the Grisons
+nodes and were not used for the grids. At the 630 reference points, all LN02
+directions (to and from LHN95 and Bessel ellipsoidal heights) agree with
+REFRAME to < 0.001 mm at terrain height. At the 600 random points they agree
+just as closely 100 m above and 100 m below the terrain; the tests in
+``tests/test_reframe_reference.py`` check both. An example in the Grisons
 (LV95 2 790 000 / 1 190 000, LN02 height 1200 m, 1300 m below the terrain)
 gives 1200.1398950629082 m in LHN95 with both REFRAME and the package, while
 the combined 2D grid is 25 cm off. Bilinear or bicubic interpolation of the
@@ -310,7 +313,7 @@ biquadratic method. Evaluating the same grids at the LV95 position instead of
 the LV03 position gives deviations of up to 0.31 mm at terrain height and
 0.81 mm 1000 m above it, which confirms the LV03 lookup. The 1 km spacing and
 the node positions follow from the exact agreement between the nodes: a
-lattice with another spacing or offset would not be reproduced exactly from
+grid with another spacing or offset would not be reproduced exactly from
 samples at whole kilometres.
 
 Data used
@@ -348,14 +351,14 @@ repository root; details in ``tools/htrans/README.md``):
    python tools/htrans/build_htrans.py --archive
    #    -> src/swiss_coordinate_transform/pyreframe/data/htrans/htrans.npz
 
-Step 3 matches the results to the lattice by their coordinates and checks that
+Step 3 matches the results to the grid by their coordinates and checks that
 
 * every node has a result at both heights,
 * the nodes REFRAME rejected (height returned unchanged) are exactly the
   boundary ring of the perimeter.
 
 It then drops the ring and writes ``a`` [m] and ``b`` [m/m] (shape
-(279, 407), row 0 in the south) with the lattice origin ``x0``, ``y0``
+(279, 407), row 0 in the south) with the grid origin ``x0``, ``y0``
 (2 461 000 / 1 043 000) and the spacing ``cellsize`` (1000 m); 1.4 MB as
 NumPy ``.npz`` without pickled objects.
 

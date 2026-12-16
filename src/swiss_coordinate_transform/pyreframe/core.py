@@ -7,7 +7,8 @@ terrain height; see the "Validation against REFRAME" documentation chapter):
 - Planimetry (LV03↔LV95): exact (FINELTRA on the bundled CHENyx06 triangle
   mesh, ≤ 0.001 mm); the optional backend with swisstopo's CHENyx06 NTv2
   grid (via PROJ) deviates by
-  median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
+  median 0.5 mm, 95 % ≤ 9.5 mm, up to 21 cm at isolated spots (106 mm at
+  the projection origin in Bern)
 - LN02 heights (↔ LHN95 / Ellipsoid): exact at any height (height-dependent
   HTRANS correction from the bundled grids derived from REFRAME); the
   optional combined CHGeo2004 + HTRANS grid deviates by RMS 11 mm, max 55 mm
@@ -127,8 +128,10 @@ def compute_reframe(
         package, reproducing REFRAME exactly.  ``"proj"`` uses swisstopo's
         CHENyx06 NTv2 grid ``CHENyx06a.gsb`` through PROJ (as GeoTIFF from
         the PROJ CDN, downloaded on first use) with bilinear interpolation,
-        an approximation that deviates from REFRAME by up to ~5 cm (95 %
-        within 1 cm).  Only relevant for LV03 ↔ LV95.
+        an approximation that deviates from REFRAME by less than 1 cm for
+        95 % of the points but by up to ~21 cm at isolated spots (106 mm at
+        the projection origin in Bern).  Raises :exc:`ReframeError` if the
+        grid is unavailable.  Only relevant for LV03 ↔ LV95.
     ln02_method : str
         LN02 model of the ``"grid"`` height backend.  ``"htrans"`` (default)
         evaluates the height-dependent HTRANS correction

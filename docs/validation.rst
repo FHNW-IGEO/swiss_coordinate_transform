@@ -301,6 +301,20 @@ difference between the grid and the finite-element transformation as "below
 several millimeters", which holds for the bulk of the sample but not for these
 isolated maxima.
 
+The 600 points do not capture the largest differences. A dense comparison
+with FINELTRA (which equals REFRAME) at 200 000 random points in the sampling
+window, in both directions, gives a median of 0.06 mm, a 95th percentile of
+6.7 mm, a 99th percentile of 17 mm and a 99.9th percentile of 43 mm, but a
+maximum of **214 mm**: 0.09 % of the points differ by more than 46 mm. These
+are spots a few hundred metres across around very small CHENyx06 triangles,
+where the mesh holds individual fixed points that the 30″ grid cannot resolve
+(e.g. 0.20 m near Nyon, LV95 2 503 055 / 1 127 317). The most
+prominent is the projection origin in Bern: LV95 2 600 000 / 1 200 000 maps
+exactly onto LV03 600 000 / 200 000 by definition, and a mesh vertex 17 cm
+away already carries the ~10 cm distortion of the surroundings, so the grid
+is 106 mm off at the origin itself. REFRAME confirmed FINELTRA at these
+points to 0.0000 mm.
+
 .. _fig-plan-vectors:
 
 .. figure:: _static/validation/planimetry_residual_vectors.png
@@ -496,7 +510,8 @@ states for the transformations themselves.
      - ±3 cm on average :cite:p:`swisstopo_localframes`; a few cm on the
        Central Plateau, below 1 dm in the Alps
        :cite:p:`swisstopo_transformations3d`
-     - exact (FINELTRA); NTv2 grid option: P95 9.5 mm, max 46 mm
+     - exact (FINELTRA); NTv2 grid option: P95 9.5 mm, max 46 mm at the
+       600 points, up to 21 cm at isolated spots
    * - LN02 ↔ LHN95
      - ±1 mm at the 1430 support points, a few mm to 1 cm along the levelling
        lines; up to ±15 cm against existing LN02 heights in the Alps owing to
@@ -531,9 +546,10 @@ Conclusions
 * LV03 ↔ LV95 is reproduced exactly with the default FINELTRA backend, which
   uses swisstopo's CHENyx06 triangle mesh. The optional NTv2 grid backend
   agrees to better than 9.5 mm for 95 % of the points; isolated differences
-  of up to 46 mm arise from grid versus triangle-wise interpolation near
-  triangle edges with an abrupt change of the distortion gradient,
-  independent of altitude.
+  of up to 46 mm at the 600 points, and up to 21 cm at spots around very
+  small triangles (106 mm at the projection origin in Bern), arise from grid
+  versus triangle-wise interpolation where the distortion gradient changes
+  abruptly, independent of altitude.
 * The combined 2D LN02 grid option agrees to ≈ 1 cm (RMS) at terrain height,
   with maxima of a few centimetres in rugged terrain, because the grid freezes
   the height-dependent HTRANS term at node heights of a 1 km elevation model.

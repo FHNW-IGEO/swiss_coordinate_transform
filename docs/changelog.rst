@@ -9,8 +9,10 @@ follows `Semantic Versioning <https://semver.org/>`_.
 ------------------
 
 First public release on PyPI. With the default options all transformations
-now reproduce swisstopo's REFRAME exactly; results differ from 0.1.0 by up to
-46 mm in planimetry and up to several centimetres in LN02 heights.
+now reproduce swisstopo's REFRAME exactly; results differ from 0.1.0 by less
+than 1 cm in planimetry for 95 % of the points but by up to 21 cm at isolated
+spots (e.g. 106 mm at the projection origin in Bern), and by up to several
+centimetres in LN02 heights.
 
 * **Exact LV03 ↔ LV95 (FINELTRA)** — swisstopo's CHENyx06 triangle mesh is
   bundled with the package (© swisstopo) and interpolated as REFRAME does

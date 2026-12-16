@@ -12,7 +12,7 @@ REFRAME computes LN02 → LHN95 as `H_LHN95 = H + D(E, N, H)` with
     D(E, N, H) = a(E, N) + b(E, N) · H
 
 - linear in the LN02 height H (non-linearity < 0.001 mm);
-- `a` and `b` interpolated **biquadratically** on a **1 km lattice** with nodes
+- `a` and `b` interpolated **biquadratically** on a **1 km grid** with nodes
   at whole kilometres (the node positions of the bundled CHGeo2004 grids, but
   extending to the TLM perimeter);
 - looked up at the point's **LV03** position + (2 000 000, 1 000 000) m, also
@@ -70,7 +70,7 @@ REFRAME rejects the 1376 nodes on the boundary of the TLM perimeter
 (LV03 E = 460 000 or 868 000, N = 42 000 or 322 000) with the warning
 "out of definition's scope of CHGEO/HTRANS. Vertical transformation ignored",
 and returns the height unchanged. They are dropped. The grid then covers the
-interior lattice 461 000 / 43 000 – 867 000 / 321 000 (279 × 407 nodes).
+interior grid 461 000 / 43 000 – 867 000 / 321 000 (279 × 407 nodes).
 
 Near the boundary, REFRAME's biquadratic stencil still uses the rejected ring
 internally, which the bundled grid cannot. In the outermost ~1.5 km strip of the

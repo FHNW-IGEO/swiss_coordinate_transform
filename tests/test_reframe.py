@@ -5,7 +5,7 @@ and the swisstopo REST API.
 Planimetry uses the default FINELTRA backend, which reproduces REFRAME
 exactly; the tolerances below reflect the precision of the published golden
 values. The systematic, territory-wide comparison with REFRAME — including the
-optional NTv2 grid backend (differences up to ~5 cm) and LN02 heights (up to
+optional NTv2 grid backend (differences up to ~21 cm) and LN02 heights (up to
 ~5.5 cm) — is covered by ``test_reframe_reference.py`` and documented in
 ``docs/validation.rst``.
 """

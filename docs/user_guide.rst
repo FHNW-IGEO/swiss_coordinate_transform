@@ -108,7 +108,9 @@ swisstopo's REFRAME exactly. swisstopo's official grid version of CHENyx06
        planimetry_backend="proj",        # default: "fineltra"
    )
 
-The grid deviates from REFRAME by up to 46 mm (95 % within 9.5 mm) and is
+The grid deviates from REFRAME by less than 9.5 mm for 95 % of the points,
+but by up to 21 cm at isolated spots (106 mm at the projection origin in
+Bern), and is
 downloaded from the PROJ CDN on first use. The accuracy of all backend
 combinations is listed in :ref:`validation-backends`.
 
