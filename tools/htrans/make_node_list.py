@@ -22,20 +22,15 @@ Transforming every node at two heights yields both grids: ``a = D(H0)`` and
 This script writes one CSV per height (``Name,E,N,H``, no header) with the node
 positions in **LV03**. Transform them with REFRAME from LV03 + LN02 to
 LV03 + LHN95, keeping full precision, and save the results next to the inputs as
-``htrans_nodes_lv03_h<H>_LHN95.csv`` (``..._missing_h<H>_LHN95.csv`` for the --missing lists).
+``htrans_nodes_lv03_h<H>_LHN95.csv``.
 
 Usage (from the repository root)::
 
-    python tools/htrans/make_node_list.py            # all nodes
-    python tools/htrans/make_node_list.py --missing  # only nodes without REFRAME results yet
-
-Result files may be split (any file matching ``htrans_nodes_lv03*_h<H>*_LHN95.csv``
-is used); nodes are matched by their LV03 coordinates.
+    python tools/htrans/make_node_list.py
 """
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -46,32 +41,15 @@ N_RANGE = (42_000, 322_000)
 STEP = 1_000
 
 
-def transformed_nodes(h: float) -> set:
-    """LV03 positions already contained in REFRAME results for height *h*."""
-    done = set()
-    for path in HERE.glob(f"htrans_nodes_lv03*_h{h:.0f}*_LHN95.csv"):
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                parts = line.strip().split(",")
-                if len(parts) >= 3:
-                    done.add((round(float(parts[1])), round(float(parts[2]))))
-    return done
-
-
 def main() -> None:
-    missing_only = "--missing" in sys.argv[1:]
     es = range(E_RANGE[0], E_RANGE[1] + 1, STEP)
     ns = range(N_RANGE[0], N_RANGE[1] + 1, STEP)
     for h in HEIGHTS:
-        done = transformed_nodes(h) if missing_only else set()
-        suffix = "_missing" if missing_only else ""
-        path = HERE / f"htrans_nodes_lv03{suffix}_h{h:.0f}.csv"
+        path = HERE / f"htrans_nodes_lv03_h{h:.0f}.csv"
         count = 0
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             for j, n in enumerate(ns):
                 for i, e in enumerate(es):
-                    if (e, n) in done:
-                        continue
                     f.write(f"n{j:03d}_{i:03d},{e},{n},{h:.0f}\n")
                     count += 1
         print(f"Wrote {path.name}: {count} nodes at H = {h:.0f} m")

@@ -12,9 +12,9 @@ REFRAME results for every lattice node at H = 0 m and H = 1000 m and derives
     a = D(0),    b = (D(1000) - D(0)) / 1000.
 
 Input: ``reframe_results.zip`` in this directory (the REFRAME output files
-``htrans_nodes_lv03*_h0*_LHN95.csv`` / ``..._h1000*_LHN95.csv`` and the REFRAME log
-files), or the loose CSV files if the archive does not exist yet. With
-``--archive`` the loose files are packed into ``reframe_results.zip`` first.
+``htrans_nodes_lv03_h0_LHN95.csv`` and ``htrans_nodes_lv03_h1000_LHN95.csv``), or
+the loose CSV files if the archive does not exist yet. With ``--archive`` the
+loose files are packed into ``reframe_results.zip`` first.
 
 REFRAME rejects the nodes on the boundary of the TLM perimeter (LV03 E = 460 000
 or 868 000, N = 42 000 or 322 000; "out of definition's scope of CHGEO/HTRANS")
@@ -30,6 +30,7 @@ Usage (from the repository root)::
 
     python tools/htrans/build_htrans.py --archive   # pack the REFRAME results, then build
     python tools/htrans/build_htrans.py             # build from reframe_results.zip
+    python tools/htrans/build_htrans.py --check     # only check htrans.npz against the archive
 """
 
 from __future__ import annotations
@@ -50,13 +51,12 @@ E_RANGE = (460_000, 868_000)  # TLM perimeter, LV03
 N_RANGE = (42_000, 322_000)
 STEP = 1_000
 H1 = 1000.0
-RESULT = re.compile(r"htrans_nodes_lv03.*_h(0|1000)(_missing)?_LHN95\.csv$")
-LOG = re.compile(r"htrans_nodes_lv03.*\.log\.txt$")
+RESULT = re.compile(r"htrans_nodes_lv03_h(0|1000)_LHN95\.csv$")
 
 
 def pack() -> None:
-    """Pack the loose REFRAME result and log files into the archive."""
-    files = sorted(p for p in HERE.iterdir() if RESULT.search(p.name) or LOG.search(p.name))
+    """Pack the loose REFRAME result files into the archive."""
+    files = sorted(p for p in HERE.iterdir() if RESULT.search(p.name))
     if not files:
         raise FileNotFoundError("no REFRAME result files found")
     with zipfile.ZipFile(ARCHIVE, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -68,6 +68,8 @@ def pack() -> None:
 def result_files() -> list:
     """(name, text) of all REFRAME result files, from the archive or the folder."""
     if ARCHIVE.exists():
+        if any(RESULT.search(p.name) for p in HERE.iterdir()):
+            print(f"  note: loose result files ignored, reading {ARCHIVE.name} (use --archive to pack them)")
         with zipfile.ZipFile(ARCHIVE) as z:
             return [(n, z.read(n).decode("utf-8-sig")) for n in z.namelist() if RESULT.search(n)]
     return [(p.name, p.read_text(encoding="utf-8-sig")) for p in HERE.iterdir() if RESULT.search(p.name)]
@@ -115,9 +117,17 @@ def build() -> dict:
 
 
 def main() -> None:
-    if "--archive" in sys.argv[1:]:
+    args = sys.argv[1:]
+    if "--archive" in args:
         pack()
     grids = build()
+    if "--check" in args:
+        with np.load(OUT) as bundled:
+            same = sorted(bundled.files) == sorted(grids) and all(np.array_equal(bundled[k], grids[k]) for k in grids)
+        if not same:
+            raise SystemExit(f"{OUT.relative_to(ROOT)} does not match {ARCHIVE.name}; rebuild it")
+        print(f"{OUT.relative_to(ROOT)} matches {ARCHIVE.name}")
+        return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT, **grids)
     print(f"Wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} KiB)")

@@ -280,7 +280,7 @@ REFRAME in five steps:
    reproduced REFRAME inside, but not near the edges of that extent: REFRAME's
    grids extend further, and its stencil there uses nodes beyond. The node
    list was therefore extended to the whole TLM perimeter. REFRAME rejects
-   exactly the 1376 nodes on its boundary (log message "out of definition's
+   exactly the 1376 nodes on its boundary (warning "out of definition's
    scope of CHGEO/HTRANS. Vertical transformation ignored"); they are dropped.
 5. **Inverse.** For LHN95 → LN02 two candidate formulas were compared with
    REFRAME: the correction evaluated at the LHN95 height matches to 0.0 mm,
@@ -307,7 +307,7 @@ Data used
 * **HTRANS coefficients.** Results of the swisstopo REFRAME service
   :cite:p:`swisstopo_reframe_rest` (GeoSuite file tool, full output precision,
   December 2026) for all 1 km nodes of the TLM perimeter at two heights. They
-  are archived with the REFRAME log files in ``tools/htrans/reframe_results.zip``.
+  are archived in ``tools/htrans/reframe_results.zip``.
 * **CHGeo2004 geoid** for the ellipsoidal heights: the bundled swisstopo grid
   ``chgeo2004_LV95.agr`` (:ref:`height-accuracy`).
 
@@ -331,8 +331,6 @@ repository root; details in ``tools/htrans/README.md``):
    # 2. Transform both files with REFRAME from LV03 + LN02 to LV03 + LHN95
    #    (full precision) and save them as
    #    tools/htrans/htrans_nodes_lv03_h0_LHN95.csv, ..._h1000_LHN95.csv
-   #    If a run is incomplete: make_node_list.py --missing writes the nodes
-   #    without results (..._missing_h<H>.csv -> ..._missing_h<H>_LHN95.csv)
 
    # 3. Archive the REFRAME results and build the grids
    python tools/htrans/build_htrans.py --archive

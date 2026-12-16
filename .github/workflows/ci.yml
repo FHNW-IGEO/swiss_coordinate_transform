@@ -55,6 +55,20 @@ jobs:
           print(sct.__version__, out)
           "
 
+  bundled-data:
+    name: Check bundled HTRANS grids against the archived REFRAME results
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install numpy
+        run: python -m pip install numpy
+      # The CHENyx06 mesh is not checked here: its build downloads the swisstopo dataset.
+      - name: Rebuild and compare htrans.npz
+        run: python tools/htrans/build_htrans.py --check
+
   docs:
     name: Build documentation
     runs-on: ubuntu-latest

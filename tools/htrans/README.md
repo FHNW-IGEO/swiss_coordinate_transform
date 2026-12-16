@@ -48,29 +48,26 @@ With two heights per node, both grids follow directly:
 2. **Transform them with REFRAME** (GeoSuite file tool): from LV03 + LN02 to
    LV03 + LHN95, with full output precision. Save the results next to the inputs
    as `htrans_nodes_lv03_h0_LHN95.csv` and `htrans_nodes_lv03_h1000_LHN95.csv`.
-   Keep the log files.
-
-   If a run is incomplete, `make_node_list.py --missing` writes
-   `htrans_nodes_lv03_missing_h<H>.csv` with only the nodes that have no result
-   yet. Save their results as `htrans_nodes_lv03_missing_h<H>_LHN95.csv`. Every
-   file matching `htrans_nodes_lv03*_h<H>*_LHN95.csv` is used, and nodes are
-   matched by their coordinates.
 
 3. **Build the grids and archive the results:**
 
        python tools/htrans/build_htrans.py --archive
 
-   `--archive` packs the REFRAME results and logs into `reframe_results.zip`
+   `--archive` packs the REFRAME results into `reframe_results.zip`
    (kept in git; the loose CSV and log files are ignored). Without `--archive`
    the script reads the zip if present, otherwise the loose files.
 
    The script checks that every node has a result and that the nodes REFRAME
    rejected are exactly the boundary ring.
 
+   `python tools/htrans/build_htrans.py --check` only compares the bundled
+   `htrans.npz` with the grids built from the archive and writes nothing. CI
+   runs it for pushes to `main` and for pull requests.
+
 ## Boundary nodes
 
 REFRAME rejects the 1376 nodes on the boundary of the TLM perimeter
-(LV03 E = 460 000 or 868 000, N = 42 000 or 322 000) with the log warning
+(LV03 E = 460 000 or 868 000, N = 42 000 or 322 000) with the warning
 "out of definition's scope of CHGEO/HTRANS. Vertical transformation ignored",
 and returns the height unchanged. They are dropped. The grid then covers the
 interior lattice 461 000 / 43 000 – 867 000 / 321 000 (279 × 407 nodes).
