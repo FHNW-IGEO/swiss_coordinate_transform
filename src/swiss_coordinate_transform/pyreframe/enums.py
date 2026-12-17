@@ -1,4 +1,22 @@
 from enum import IntEnum
+from typing import Any, Type, TypeVar
+
+_E = TypeVar("_E", bound=IntEnum)
+
+
+def _as_enum(cls: Type[_E], value: Any, name: str) -> _E:
+    """Return *value* as a member of *cls*, accepting members and their integer values.
+
+    Raises
+    ------
+    ValueError
+        If *value* is neither a member of *cls* nor one of its values.
+    """
+    try:
+        return cls(value)
+    except (ValueError, TypeError):
+        options = ", ".join(f"{cls.__name__}.{m.name}" for m in cls)
+        raise ValueError(f"{name} must be one of {options}; got {value!r}") from None
 
 
 class PlanimetricFrame(IntEnum):
@@ -37,8 +55,8 @@ class AltimetricFrame(IntEnum):
         Bessel 1841 ellipsoidal heights (as used by CH1903 / CH1903+).
         Supported as both ``alt_in`` and ``alt_out`` in :func:`compute_reframe`.
     CHGeo98 : int
-        Preliminary orthometric heights on geoid CHGeo98.  Not supported by
-        the PROJ backend (no public grid available); raises
+        Preliminary orthometric heights on geoid CHGeo98.  Not supported
+        (no public grid available): :func:`compute_reframe` raises
         :exc:`ReframeError`.
     """
 

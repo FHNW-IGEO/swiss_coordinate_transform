@@ -45,7 +45,7 @@ Compared with REFRAME, the bundled grids reproduce LHN95 ↔ Ellipsoid exactly (
 LV03 ↔ LV95 supports two backends via the `planimetry_backend` argument (also on the combined callables):
 
 - `"fineltra"` (default) — swisstopo's FINELTRA transformation: the affine transformation of the CHENyx06 triangle that contains the point, using the triangle mesh published by swisstopo [7] and bundled with the package (`pyreframe/data/chenyx06/`, © swisstopo). It reproduces REFRAME exactly and needs no download. How the interpolation works, which open data are used and how the mesh is rebuilt is described in the documentation page [*FINELTRA and the CHENyx06 mesh*](https://swiss-coordinate-transform.readthedocs.io/en/latest/fineltra.html) and in [`tools/chenyx06/README.md`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/tools/chenyx06/README.md).
-- `"proj"` — swisstopo's official CHENyx06 grid (NTv2 file `CHENyx06a.gsb`, 30″ spacing), distributed by PROJ as GeoTIFF [3] and interpolated bilinearly, downloaded from the PROJ CDN on first use. It deviates from REFRAME by up to 46 mm (median 0.5 mm, 95 % ≤ 9.5 mm).
+- `"proj"` — swisstopo's official CHENyx06 grid (NTv2 file `CHENyx06a.gsb`, 30″ spacing), distributed by PROJ as GeoTIFF [3] and interpolated bilinearly, downloaded from the PROJ CDN on first use. It deviates from REFRAME by less than 9.5 mm for 95 % of the points (median 0.5 mm), but by up to 21 cm at isolated spots, e.g. 106 mm at the projection origin in Bern.
 
 All default transformations therefore work fully offline. The bundled geoid grids are also exposed directly through `geoid_undulation(x, y, alt, horizontal)`, returning the CHGeo2004 undulation *N* (`h_ellipsoidal = H + N`, with *H* the LN02 Gebrauchshöhe or LHN95 orthometric height) relative to Bessel 1841 (`horizontal="LV95"`) or GRS80 (`horizontal="ETRS89"`).
 
@@ -57,10 +57,10 @@ The optional grid-based variants are kept for comparison with GIS software and e
 
 | Option | Agreement with REFRAME |
 | --- | --- |
-| `planimetry_backend="proj"`: CHENyx06 as NTv2 grid | median 0.45 mm, 95 % ≤ 9.5 mm, max 46 mm |
+| `planimetry_backend="proj"`: CHENyx06 as NTv2 grid | median 0.45 mm, 95 % ≤ 9.5 mm, max 46 mm at the 600 points; up to 21 cm at isolated spots (106 mm at the projection origin in Bern) |
 | `ln02_method="combined"` or `height_backend="proj"`: combined 2D LN02 grid | RMS 11 mm, max 55 mm at terrain height; up to 24 cm 1000 m above it |
 
-The NTv2 grid samples the CHENyx06 distortion field every 30″ and interpolates bilinearly, which smooths the kinks of the triangle-wise FINELTRA interpolation [3]. The combined LN02 grid stores the height-dependent HTRANS term for one height per 1 km node, so it deviates in rugged terrain and away from the ground [1].
+The NTv2 grid samples the CHENyx06 distortion field every 30″ and interpolates bilinearly, which smooths the kinks of the triangle-wise FINELTRA interpolation [3] and cannot resolve very small triangles around fixed points; a dense comparison at 200 000 points finds 0.09 % of them more than 46 mm off. The combined LN02 grid stores the height-dependent HTRANS term for one height per 1 km node, so it deviates in rugged terrain and away from the ground [1].
 
 Maps of the residuals of every option are in the [validation notebook](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/validation/reframe_validation.ipynb).
 
@@ -95,7 +95,7 @@ See the documentation page [*Kinematic transformations*](https://swiss-coordinat
 pip install swiss_coordinate_transform
 ```
 
-Requires Python ≥ 3.12, pyproj ≥ 3.4 and numpy ≥ 1.21. The CHGeo2004 geoid grids, the HTRANS coefficient grids and the CHENyx06 triangle mesh are bundled with the package, so the default transformations need no download; only the optional `"proj"` backends fetch grids from the PROJ CDN on first use.
+Requires Python ≥ 3.11, pyproj ≥ 3.4 and numpy ≥ 1.23.2. The CHGeo2004 geoid grids, the HTRANS coefficient grids and the CHENyx06 triangle mesh are bundled with the package, so the default transformations need no download; only the optional `"proj"` backends fetch grids from the PROJ CDN on first use.
 
 ### Install from a local repository
 
@@ -161,7 +161,7 @@ lv03_ln02_to_chtrf95_geographic = sct.projected_to_global(
 lon, lat, h = lv03_ln02_to_chtrf95_geographic([601000.0, 197500.0, 555.0])
 ```
 
-The combined callables return only the coordinate array (no `inside` flag), so they raise `ReframeError` for points outside the Swiss TLM perimeter instead of silently returning degraded coordinates; use `compute_reframe` / `compute_gpsref` directly if you need the constant-shift fallback.
+The combined callables return only the coordinate array (no `inside` flag), so they raise `ReframeError` for points outside the Swiss TLM perimeter instead of silently returning degraded coordinates. They also raise when a result is not finite, e.g. for points inside the perimeter but outside the geoid grid. Use `compute_reframe` / `compute_gpsref` directly if you need the constant-shift fallback or NaN for such points.
 
 ## Documentation
 
@@ -186,6 +186,14 @@ pytest --cov=swiss_coordinate_transform --cov-report=html           # browsable 
 ## Bundled data
 
 The package ships swisstopo data: the CHGeo2004 geoid and combined HTRANS grids (`pyreframe/data/geoid/`), the CHENyx06 triangle mesh (`pyreframe/data/chenyx06/`, rebuilt with `tools/chenyx06/build_mesh.py`) and the HTRANS coefficient grids (`pyreframe/data/htrans/`, derived from REFRAME results with `tools/htrans/build_htrans.py`). Source: © swisstopo, free geodata under the swisstopo terms of use for open government data; see the README files in those directories.
+
+## License
+
+The source code is licensed under the [MIT License](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/LICENSE). The bundled swisstopo data are not covered by it; they are used and redistributed under the swisstopo terms of use for free geodata and geoservices (OGD), reproduced in [`LICENSES/swisstopo-OGD.txt`](https://github.com/FHNW-IGEO/swiss_coordinate_transform/blob/main/LICENSES/swisstopo-OGD.txt), which require the source reference "© swisstopo".
+
+## Development and use of AI
+
+This package was developed with the assistance of Claude (Anthropic), an AI assistant, which was used for writing and reviewing code, tests and documentation. The design, the validation and the release are the responsibility of the author, who reviewed all changes. The correctness of the transformations does not rest on this process but on the validation against swisstopo's REFRAME service described in [Accuracy and validation](#accuracy-and-validation), which the test suite checks on every change.
 
 ## References
 

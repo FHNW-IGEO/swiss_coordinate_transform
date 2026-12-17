@@ -1,0 +1,57 @@
+Data bundled with swiss_coordinate_transform: swisstopo terms of use (OGD)
+=========================================================================
+
+The source code of this package is licensed under the MIT License (LICENSE).
+The following data files bundled with the package are not; they are
+geodata of the Federal Office of Topography swisstopo, or derived from its
+geoservices, and are used and redistributed under the swisstopo terms of use
+for free geodata and geoservices (OGD), reproduced below:
+
+  src/swiss_coordinate_transform/pyreframe/data/chenyx06/chenyx06.npz
+      CHENyx06 triangle mesh, from the dataset "Transition of reference
+      frames LV03 - LV95: Triangular network (CHENyx06 and FINELTRA LV)",
+      map layer ch.swisstopo.dreiecksvermaschung; LV95 vertex coordinates
+      computed with the swisstopo REFRAME service.
+  src/swiss_coordinate_transform/pyreframe/data/geoid/*.agr
+      CHGeo2004 geoid grids and their combination with HTRANS.
+  src/swiss_coordinate_transform/pyreframe/data/htrans/htrans.npz
+      HTRANS coefficient grids, derived from results of the swisstopo
+      REFRAME service.
+
+Source reference for all of them: (c) swisstopo
+(Federal Office of Topography swisstopo).
+
+The text below is the English version of the file license.txt distributed
+with the swisstopo dataset ch.swisstopo.dreiecksvermaschung (the original
+also contains German, French and Italian versions). Current version:
+https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
+-------------------------------------------------------------------------
+
+Terms of use for free geodata and geoservices (OGD) from swisstopo
+1. Legal basis
+The use of free geodata and geoservices from swisstopo is governed by the following legal bases:
+
+Federal Act on Geoinformation (Geoinformation Act, GeoIA 510.62) Art. 10 ff
+Ordinance on Geoinformation (Geoinformation Ordinance, 510.620) Art. 20 ff
+swisstopo ordinance on fees and charges
+
+2. Terms of use
+The free geodata and geoservices of swisstopo may be used, distributed and made accessible. Furthermore, they may be enriched and processed and also used commercially. A reference to the source is mandatory. In the case of digital or analogue representations and publications, as well as in the case of dissemination, one of the following source references must be attached in any case:
+
+Bundesamt für Landestopografie swisstopo
+Office fédéral de topographie swisstopo
+Ufficio federale di topografia swisstopo
+Uffizi federal da topografia swisstopo
+Federal Office of Topography swisstopo
+©swisstopo
+
+3. Excessive use
+In the event of excessive use of the geoservices infrastructure, access may be restricted or refused. In such cases, swisstopo may conclude a contract with the data user.
+
+4. Framework conditions
+The General operating conditions for swisstopo's geoservices apply.
+
+Version dated 1.03.2021
+Federal Department of Defence, Civil Protection and Sport DDPS
+Federal Office of Topography

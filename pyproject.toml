@@ -7,9 +7,9 @@ name = "swiss_coordinate_transform"
 dynamic = ["version"]
 description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal), reproducing swisstopo REFRAME"
 readme = "README.md"
-requires-python = ">=3.12"
-license = "MIT"
-license-files = ["LICENSE"]
+requires-python = ">=3.11"
+license = "MIT AND LicenseRef-swisstopo-OGD"
+license-files = ["LICENSE", "LICENSES/swisstopo-OGD.txt"]
 authors = [{ name = "Jonas Meyer" }]
 keywords = [
     "switzerland",
@@ -33,22 +33,24 @@ classifiers = [
     "Intended Audience :: Developers",
     "Topic :: Scientific/Engineering :: GIS",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
 ]
-dependencies = ["pyproj>=3.4", "numpy>=1.21"]
+dependencies = ["pyproj>=3.4", "numpy>=1.23.2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-cov>=4", "requests"]
+dev = ["pytest>=7", "pytest-cov>=4"]
 validation = ["matplotlib>=3.7", "jupyter"]
 docs = ["sphinx>=7.2", "sphinx-book-theme>=1.1", "sphinxcontrib-bibtex>=2.6", "myst-parser>=2.0"]
 
 [project.urls]
 Homepage = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
 Documentation = "https://swiss-coordinate-transform.readthedocs.io"
-Changelog = "https://swiss-coordinate-transform.readthedocs.io/en/latest/changelog.html"
+Changelog = "https://swiss-coordinate-transform.readthedocs.io/en/stable/changelog.html"
 Repository = "https://github.com/FHNW-IGEO/swiss_coordinate_transform"
 Issues = "https://github.com/FHNW-IGEO/swiss_coordinate_transform/issues"
 

@@ -19,12 +19,12 @@ from __future__ import annotations
 from functools import lru_cache
 
 import numpy as np
-import pyproj
 from pyproj import Transformer
 from pyproj.crs import CompoundCRS, CRS
 from pyproj.transformer import TransformerGroup
 
 from .enums import AltimetricFrame, PlanimetricFrame
+from .exceptions import ReframeError
 
 # ---------------------------------------------------------------------------
 # EPSG codes
@@ -56,9 +56,9 @@ _PIPELINES = {
     # LV95 + Bessel ellipsoidal height → CHTRF95 geographic (lon/lat/h_GRS80)
     "lv95_to_geo": (
         "+proj=pipeline "
-        f"+step +inv +{_SOMERC_LV95} "
+        f"+step +inv {_SOMERC_LV95} "
         "+step +proj=cart +ellps=bessel "
-        f"+step +{_HELMERT} "
+        f"+step {_HELMERT} "
         "+step +inv +proj=cart +ellps=GRS80 "
         "+step +proj=unitconvert +xy_in=rad +xy_out=deg"
     ),
@@ -67,23 +67,23 @@ _PIPELINES = {
         "+proj=pipeline "
         "+step +proj=unitconvert +xy_in=deg +xy_out=rad "
         "+step +proj=cart +ellps=GRS80 "
-        f"+step +inv +{_HELMERT} "
+        f"+step +inv {_HELMERT} "
         "+step +inv +proj=cart +ellps=bessel "
-        f"+step +{_SOMERC_LV95}"
+        f"+step {_SOMERC_LV95}"
     ),
     # LV95 + Bessel ellipsoidal height → CHTRF95 geocentric (X/Y/Z)
     "lv95_to_xyz": (
         "+proj=pipeline "
-        f"+step +inv +{_SOMERC_LV95} "
+        f"+step +inv {_SOMERC_LV95} "
         "+step +proj=cart +ellps=bessel "
-        f"+step +{_HELMERT}"
+        f"+step {_HELMERT}"
     ),
     # CHTRF95 geocentric → LV95 + Bessel ellipsoidal height
     "xyz_to_lv95": (
         "+proj=pipeline "
-        f"+step +inv +{_HELMERT} "
+        f"+step +inv {_HELMERT} "
         "+step +inv +proj=cart +ellps=bessel "
-        f"+step +{_SOMERC_LV95}"
+        f"+step {_SOMERC_LV95}"
     ),
 }
 
@@ -93,7 +93,7 @@ _PIPELINES = {
 # ---------------------------------------------------------------------------
 
 
-def _reject_ballpark(t: Transformer) -> bool:
+def _is_not_ballpark(t: Transformer) -> bool:
     """Return ``True`` when *t* is not a ballpark (approximate) operation.
 
     Parameters
@@ -114,14 +114,8 @@ def _reject_ballpark(t: Transformer) -> bool:
 def transform_points(t: Transformer, *coords: np.ndarray) -> tuple:
     """Call ``t.transform(*coords)``, avoiding pyproj's scalar-array warning.
 
-    ``Transformer.transform`` first tries a fast path optimized for plain
-    Python-float point input. When handed length-1 numpy arrays instead
-    (as produced throughout this package for single-point calls), that
-    fast path implicitly converts them to C doubles via NumPy's
-    ndim>0-array-to-scalar coercion, which is deprecated since NumPy 1.25
-    and is slated to become a hard error. Unpacking length-1 inputs to
-    real Python floats before calling avoids the warning and keeps this
-    working once NumPy removes the implicit conversion.
+    Length-1 inputs are passed as Python floats, because NumPy deprecates
+    converting 1-element arrays to scalars (as pyproj's single-point path does).
 
     Parameters
     ----------
@@ -137,11 +131,21 @@ def transform_points(t: Transformer, *coords: np.ndarray) -> tuple:
         (length-1 arrays when *coords* were length-1).
     """
     if all(np.size(c) == 1 for c in coords):
-        scalars = t.transform(
-            *(float(np.asarray(c).reshape(-1)[0]) for c in coords)
+        scalars = _transform(
+            t, tuple(float(np.asarray(c).reshape(-1)[0]) for c in coords)
         )
         return tuple(np.array([s], dtype=float) for s in scalars)
-    return t.transform(*coords)
+    return _transform(t, coords)
+
+
+def _transform(t: Transformer, coords: tuple) -> tuple:
+    """``t.transform`` with 2 or 3 coordinates, spelled out for type checkers
+    (pyproj's overloads take explicit positional arguments, not ``*args``)."""
+    if len(coords) == 2:
+        return t.transform(coords[0], coords[1])
+    if len(coords) == 3:
+        return t.transform(coords[0], coords[1], coords[2])
+    raise ValueError(f"expected 2 or 3 coordinate arrays, got {len(coords)}")
 
 
 def _first_non_ballpark(tg: TransformerGroup) -> "Transformer | None":
@@ -160,7 +164,7 @@ def _first_non_ballpark(tg: TransformerGroup) -> "Transformer | None":
         required PROJ grid files are missing).
     """
     for t in tg.transformers:
-        if _reject_ballpark(t):
+        if _is_not_ballpark(t):
             return t
     return None
 
@@ -196,23 +200,22 @@ def horizontal_transformer(
     Raises
     ------
     ReframeError
-        If no transformation pipeline exists between the two frames.
+        If no grid-based operation is available between the two frames
+        (e.g. the CHENyx06 grid is missing and PROJ network access is off),
+        so that only an approximate ballpark operation would remain.
     """
-    if pla_in == pla_out:
-        return Transformer.from_crs(
-            _PLA_EPSG[pla_in], _PLA_EPSG[pla_out], always_xy=True
-        )
     tg = TransformerGroup(_PLA_EPSG[pla_in], _PLA_EPSG[pla_out], always_xy=True)
-    if not tg.transformers:
-        from .exceptions import ReframeError
-
+    t = _first_non_ballpark(tg)
+    if t is None:
         raise ReframeError(
-            f"No transformation from {pla_in.name} to {pla_out.name}."
+            f"No grid-based transformation available from {pla_in.name} to "
+            f"{pla_out.name}: the CHENyx06 grid is missing and only a "
+            "ballpark operation (constant shift, errors up to ~1.6 m) would "
+            "remain. Enable PROJ CDN access "
+            "(pyproj.network.set_network_enabled(True)) or use "
+            "planimetry_backend='fineltra'."
         )
-    for t in tg.transformers:
-        if _reject_ballpark(t):
-            return t
-    return tg.transformers[0]  # ballpark only — use with warning
+    return t
 
 
 @lru_cache(maxsize=16)
@@ -262,8 +265,6 @@ def height_transformer(
     alt_epsg_out = _ALT_EPSG.get(alt_out)
 
     if alt_epsg_in is None or alt_epsg_out is None:
-        from .exceptions import ReframeError
-
         unsupported = alt_in if alt_epsg_in is None else alt_out
         raise ReframeError(
             f"AltimetricFrame.{unsupported.name} is not directly supported for "
@@ -283,8 +284,6 @@ def height_transformer(
     tg = TransformerGroup(src_crs, dst_crs, always_xy=True)
     t = _first_non_ballpark(tg)
     if t is None:
-        from .exceptions import ReframeError
-
         raise ReframeError(
             f"No grid-based transformation available from {alt_in.name} to "
             f"{alt_out.name}: the CHGeo2004 geoid grids are missing and only "

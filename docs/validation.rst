@@ -301,6 +301,20 @@ difference between the grid and the finite-element transformation as "below
 several millimeters", which holds for the bulk of the sample but not for these
 isolated maxima.
 
+The 600 points do not capture the largest differences. A dense comparison
+with FINELTRA (which equals REFRAME) at 200 000 random points in the sampling
+window, in both directions, gives a median of 0.06 mm, a 95th percentile of
+6.7 mm, a 99th percentile of 17 mm and a 99.9th percentile of 43 mm, but a
+maximum of **214 mm**: 0.09 % of the points differ by more than 46 mm. These
+are spots a few hundred metres across around very small CHENyx06 triangles,
+where the mesh holds individual fixed points that the 30″ grid cannot resolve
+(e.g. 0.20 m near Nyon, LV95 2 503 055 / 1 127 317). The most
+prominent is the projection origin in Bern: LV95 2 600 000 / 1 200 000 maps
+exactly onto LV03 600 000 / 200 000 by definition, and a mesh vertex 17 cm
+away already carries the ~10 cm distortion of the surroundings, so the grid
+is 106 mm off at the origin itself. REFRAME confirmed FINELTRA at these
+points to 0.0000 mm.
+
 .. _fig-plan-vectors:
 
 .. figure:: _static/validation/planimetry_residual_vectors.png
@@ -355,18 +369,19 @@ explains the differences of the combined 2D grid
 (``ln02_method="combined"``, and the PROJ height backend).
 
 HTRANS separates the difference between LHN95 orthometric heights and LN02
-usage heights into a position-dependent part (LN02 minus normal heights) and a
-height-dependent part (normal minus orthometric heights). The latter is
+usage heights into a position-dependent part (normal minus LN02 heights) and a
+height-dependent part (orthometric minus normal heights). The latter is
 modelled by the product of the point height and the Bouguer anomaly, plus a
 residual surface :cite:p:`schlatter2005htrans,willi2022hoehensystem`:
 
 .. math::
 
    H_\mathrm{LHN95} - H_\mathrm{LN02}
-   = f_\mathrm{LN02-Norm}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H + f_\mathrm{Rest}(y, x)
+   = f_\mathrm{Norm-LN02}(y, x) + f_\mathrm{rest}(y, x) - \Delta g_\mathrm{Boug}(y, x)\,H
 
-The REFRAME service evaluates this expression with the actual input height:
-across the sample, the correction changes linearly with :math:`H` at a rate of
+The REFRAME service evaluates this expression with the actual input height,
+i.e. :math:`H = H_\mathrm{LN02}` for LN02 → LHN95 (:doc:`htrans`):
+across the sample, the correction changes linearly with :math:`H_\mathrm{LN02}` at a rate of
 -0.02 to 0.20 mm/m (estimated from the queries at terrain height and
 1000 m above), and the package's default method does the same. A 2D grid, by
 contrast, can only store the correction for one height per node. According to :cite:t:`schlatter2005htrans`, the combined
@@ -377,19 +392,18 @@ mountains in places to up to 10 cm", whereas it is nearly unchanged on the
 Central Plateau.
 
 The reference height of the grid can be recovered from REFRAME: at a grid node
-the grid value :math:`D_\mathrm{grid}` must equal :math:`a + b H_\mathrm{ref}`,
+the grid value :math:`D_\mathrm{grid}` must equal :math:`a + b\,H_\mathrm{ref}`,
 where :math:`a` and :math:`b` follow from REFRAME queries at two heights. For
 45 nodes with a sufficiently large gradient,
 :math:`H_\mathrm{ref}` agrees with today's terrain height **at the node** to
 −7 ± 15 m (mean ± standard deviation), but with
 the **mean** terrain height of the surrounding 1 km cell only to
 −8 ± 51 m. REFRAME's correction is linear in
-:math:`H` to within 0.001 mm. The grid was therefore evaluated at
+:math:`H_\mathrm{LN02}` to within 0.001 mm. The grid was therefore evaluated at
 point heights of an elevation model sampled at the nodes; the systematic offset
 of several metres and the scatter of ≈ 15 m are consistent with an elevation model older and
-coarser than today's swissALTI3D, plausibly DHM25, which was also used for
-CHGeo2004 :cite:p:`willi2022hoehensystem`. The data do not identify the model
-uniquely.
+coarser than today's swissALTI3D, plausibly DHM25, swisstopo's elevation
+model of that time. The data do not identify the model uniquely.
 
 Consequently, the LN02 residual of a point is approximately the HTRANS gradient
 times the difference between its height and the height surface implied by the
@@ -496,7 +510,8 @@ states for the transformations themselves.
      - ±3 cm on average :cite:p:`swisstopo_localframes`; a few cm on the
        Central Plateau, below 1 dm in the Alps
        :cite:p:`swisstopo_transformations3d`
-     - exact (FINELTRA); NTv2 grid option: P95 9.5 mm, max 46 mm
+     - exact (FINELTRA); NTv2 grid option: P95 9.5 mm, max 46 mm at the
+       600 points, up to 21 cm at isolated spots
    * - LN02 ↔ LHN95
      - ±1 mm at the 1430 support points, a few mm to 1 cm along the levelling
        lines; up to ±15 cm against existing LN02 heights in the Alps owing to
@@ -531,9 +546,10 @@ Conclusions
 * LV03 ↔ LV95 is reproduced exactly with the default FINELTRA backend, which
   uses swisstopo's CHENyx06 triangle mesh. The optional NTv2 grid backend
   agrees to better than 9.5 mm for 95 % of the points; isolated differences
-  of up to 46 mm arise from grid versus triangle-wise interpolation near
-  triangle edges with an abrupt change of the distortion gradient,
-  independent of altitude.
+  of up to 46 mm at the 600 points, and up to 21 cm at spots around very
+  small triangles (106 mm at the projection origin in Bern), arise from grid
+  versus triangle-wise interpolation where the distortion gradient changes
+  abruptly, independent of altitude.
 * The combined 2D LN02 grid option agrees to ≈ 1 cm (RMS) at terrain height,
   with maxima of a few centimetres in rugged terrain, because the grid freezes
   the height-dependent HTRANS term at node heights of a 1 km elevation model.
@@ -557,7 +573,11 @@ The ``validation/`` directory contains
   analysis, including a cell to compare any point of your choice;
 * ``data/reframe_reference_n600_seed42.csv`` and
   ``data/reframe_reference_cities30.csv`` — the REFRAME reference values used
-  in this chapter (random sample and the 30 largest cities).
+  in this chapter (random sample and the 30 largest cities);
+* ``data/reframe_reference_n600_seed42_hplus100.csv`` and
+  ``..._hminus100.csv`` — the height conversions (LN02, LHN95, Bessel
+  ellipsoidal heights and GPSREF) at the same 600 points 100 m above and below
+  their terrain height, used by the regression test.
 
 .. code-block:: bash
 
@@ -575,6 +595,10 @@ The ``validation/`` directory contains
    # All backend combinations (offline)
    python validation/reframe_validation.py --backends
 
+   # Height conversions 100 m above / below the terrain (offline; --collect to re-query)
+   python validation/reframe_validation.py --height-offset 100
+   python validation/reframe_validation.py --height-offset -100
+
    # Online: recover the reference height of the combined HTRANS grid
    python validation/reframe_validation.py --htrans-nodes 45
 
@@ -586,6 +610,8 @@ REFRAME results archived in the same directory (:doc:`htrans`).
 
 The regression test ``tests/test_reframe_reference.py`` recomputes all
 transformations against the stored reference values and checks the bounds of
-:numref:`tab-results`; it runs offline as part of the normal test suite.
+:numref:`tab-results`. It also checks every height conversion at the same
+points 100 m above and below the terrain against REFRAME (< 0.001 mm, GPSREF
+< 0.05 mm). It runs offline as part of the normal test suite.
 
 Cited works are listed in :doc:`references`.

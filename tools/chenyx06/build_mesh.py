@@ -9,7 +9,7 @@ This script assembles that mesh from two sources:
 1. **Triangles** — swisstopo dataset "Transition of reference frames
    LV03 - LV95: Triangular network (CHENyx06 and FINELTRA LV)", map layer
    ``ch.swisstopo.dreiecksvermaschung`` (data status 31.12.2006), downloaded
-   from ``DATA_URL``. The shapefile holds the triangles with their vertices in
+   from ``DATA_URL`` and verified against ``DATA_SHA256``. The shapefile holds the triangles with their vertices in
    LV03 and the vertex names in the attribute ``Nom`` ("A/B/C", listed in
    *reverse* order of the polygon vertices). Only triangles of type
    ``CHENyx06`` are used; the 468 triangles of the older FINELTRA-LV network
@@ -37,6 +37,8 @@ Usage (from the repository root)::
     #         and save the result as chenyx06_vertices_lv95.csv
     # step 3: build the mesh
     python tools/chenyx06/build_mesh.py
+    # or only check that the bundled mesh matches the inputs
+    python tools/chenyx06/build_mesh.py --check
 
 See ``tools/chenyx06/README.md`` for details.
 """
@@ -44,6 +46,8 @@ See ``tools/chenyx06/README.md`` for details.
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 import struct
 import sys
 import urllib.request
@@ -55,7 +59,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA_URL = "https://data.geo.admin.ch/ch.swisstopo.dreiecksvermaschung/data.zip"
-DOWNLOAD = HERE / "download"
+#: SHA-256 of the dataset the bundled mesh was built from (downloaded December 2026)
+DATA_SHA256 = "f6b8f9a6e1592e0ab64e4208c81fb3db8beae465e6d8f17546d719fcebdc88bd"
+DATA_ZIP = HERE / "download" / "data.zip"
 SHAPE_STEM = "dreieksvermaschung_CHENyx06_FINELTRA"  # sic (swisstopo file name)
 LV03_CSV = HERE / "chenyx06_vertices_lv03.csv"
 LV95_CSV = HERE / "chenyx06_vertices_lv95.csv"
@@ -64,23 +70,25 @@ TLM_LV03 = (460_000.0, 42_000.0, 868_000.0, 322_000.0)
 
 
 def download() -> Path:
-    """Download and unpack the swisstopo dataset (once); return the folder."""
-    folder = DOWNLOAD / "data"
-    if not (folder / f"{SHAPE_STEM}.shp").exists():
-        DOWNLOAD.mkdir(parents=True, exist_ok=True)
-        zpath = DOWNLOAD / "data.zip"
+    """Download the swisstopo dataset (once), check its checksum and return its path."""
+    if not DATA_ZIP.exists():
+        DATA_ZIP.parent.mkdir(parents=True, exist_ok=True)
         print(f"Downloading {DATA_URL}")
         req = urllib.request.Request(DATA_URL, headers={"User-Agent": "swiss_coordinate_transform-build/1.0"})
         with urllib.request.urlopen(req, timeout=120) as resp:
-            zpath.write_bytes(resp.read())
-        with zipfile.ZipFile(zpath) as z:
-            z.extractall(folder)
-    return folder
+            DATA_ZIP.write_bytes(resp.read())
+    digest = hashlib.sha256(DATA_ZIP.read_bytes()).hexdigest()
+    if digest != DATA_SHA256:
+        raise ValueError(
+            f"{DATA_ZIP} has SHA-256 {digest}, expected {DATA_SHA256}: swisstopo has changed "
+            "the dataset (or the download is incomplete). Check the new data before updating DATA_SHA256."
+        )
+    return DATA_ZIP
 
 
-def read_dbf(path: Path) -> list:
+def read_dbf(data: bytes) -> list:
     """Minimal dBASE III reader: list of dicts of stripped strings."""
-    with open(path, "rb") as f:
+    with io.BytesIO(data) as f:
         hdr = f.read(32)
         n, hlen, rlen = struct.unpack("<IHH", hdr[4:12])
         fields = []
@@ -101,9 +109,8 @@ def read_dbf(path: Path) -> list:
     return rows
 
 
-def read_triangles(path: Path) -> list:
+def read_triangles(s: bytes) -> list:
     """Minimal shapefile reader for polygons with one closed 3-vertex ring."""
-    s = path.read_bytes()
     off, tris = 100, []
     while off < len(s):
         _, clen = struct.unpack(">2i", s[off : off + 8])
@@ -140,9 +147,9 @@ def read_mesh() -> tuple:
     The attribute ``Nom`` ("A/B/C") lists the vertex names in reverse order of
     the polygon ring, so the names are matched to the ring vertices reversed.
     """
-    folder = download()
-    rows = read_dbf(folder / f"{SHAPE_STEM}.dbf")
-    geoms = read_triangles(folder / f"{SHAPE_STEM}.shp")
+    with zipfile.ZipFile(download()) as z:
+        rows = read_dbf(z.read(f"{SHAPE_STEM}.dbf"))
+        geoms = read_triangles(z.read(f"{SHAPE_STEM}.shp"))
     if len(rows) != len(geoms):
         raise ValueError("attribute and geometry counts differ")
 
@@ -209,14 +216,22 @@ def build() -> dict:
 
 
 def main() -> None:
-    if "--vertex-list" in sys.argv[1:]:
+    args = sys.argv[1:]
+    if "--vertex-list" in args:
         write_vertex_list(LV03_CSV)
         return
     mesh = build()
+    if "--check" in args:
+        with np.load(OUT) as bundled:
+            same = sorted(bundled.files) == sorted(mesh) and all(np.array_equal(bundled[k], mesh[k]) for k in mesh)
+        if not same:
+            raise SystemExit(f"{OUT.relative_to(ROOT)} does not match the inputs; rebuild it")
+        print(f"{OUT.relative_to(ROOT)} matches the inputs")
+        return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT, **mesh)
     print(f"Wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} KiB)")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

@@ -76,7 +76,7 @@ Convert heights while leaving the plane frame unchanged
 Supported altimetric conversions:
 
 * ``LN02`` ↔ ``LHN95`` — height-dependent **HTRANS** correction
-  :math:`a + b\,H`, from the bundled coefficient grids (:doc:`htrans`).
+  :math:`a + b\,H_\mathrm{LN02}`, from the bundled coefficient grids (:doc:`htrans`).
 * ``LHN95`` ↔ ``Ellipsoid`` (Bessel 1841) — undulation lookup in the pure
   CHGeo2004 grid.
 * ``LN02`` ↔ ``Ellipsoid`` — HTRANS and the CHGeo2004 geoid chained (with
@@ -108,7 +108,9 @@ swisstopo's REFRAME exactly. swisstopo's official grid version of CHENyx06
        planimetry_backend="proj",        # default: "fineltra"
    )
 
-The grid deviates from REFRAME by up to 46 mm (95 % within 9.5 mm) and is
+The grid deviates from REFRAME by less than 9.5 mm for 95 % of the points,
+but by up to 21 cm at isolated spots (106 mm at the projection origin in
+Bern), and is
 downloaded from the PROJ CDN on first use. The accuracy of all backend
 combinations is listed in :ref:`validation-backends`.
 
@@ -266,7 +268,9 @@ the underlying functions. Note that the returned callables yield **just the
 coordinate array** — the ``inside`` perimeter flag of ``compute_reframe`` is
 not passed through. Because the fallback cannot be reported this way, the
 callables **raise** :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
-when any point lies outside the Swiss TLM perimeter; call ``compute_reframe``
+when any point lies outside the Swiss TLM perimeter, and when any output
+coordinate is not finite (e.g. a point inside the perimeter but outside the
+geoid grid, whose height would be NaN); call ``compute_reframe``
 / ``compute_gpsref`` directly if you need the constant-shift fallback or the
 flag itself.
 

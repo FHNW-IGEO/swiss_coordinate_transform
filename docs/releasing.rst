@@ -72,4 +72,6 @@ Release steps
    pre-release version such as ``1.0.0rc1``.
 5. **Release.** Create a GitHub release with the tag ``v<version>`` (e.g.
    ``v1.0.0``) on ``main``. Publishing the release starts the workflow, which
-   checks that the tag matches the package version and uploads to PyPI.
+   runs the full CI workflow, checks that the tag matches the package version
+   and uploads to PyPI. Nothing is uploaded unless CI passes; the TestPyPI dry
+   run goes through the same checks.

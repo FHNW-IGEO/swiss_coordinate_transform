@@ -31,6 +31,10 @@ Usage (from the repository root)::
     # the 30 largest Swiss cities (offline from the stored data; --collect to re-query)
     python validation/reframe_validation.py --cities --figures docs/_static/validation
 
+    # the 600 points 100 m above / below their terrain height (offline; --collect to query)
+    python validation/reframe_validation.py --height-offset 100
+    python validation/reframe_validation.py --height-offset -100
+
 Notes on service behaviour observed during the validation (2026-12):
 
 * Under concurrent load (6 parallel requests) the service occasionally returned
@@ -337,6 +341,102 @@ def collect_cities(progress: Optional[Callable] = print) -> Dict[str, np.ndarray
     return ref
 
 
+#: Height conversions queried at shifted heights: name -> REFRAME endpoint.
+#: Planimetry does not depend on the height, so only height endpoints (and GPSREF,
+#: whose ellipsoidal height does) are queried.
+HEIGHT_OFFSET_QUERIES = {
+    "lhn95_from_ln02": "ln02tolhn95",
+    "ln02_from_lhn95": "lhn95toln02",
+    "bessel_from_ln02": "ln02tobessel",
+    "ln02_from_bessel": "besseltoln02",
+    "bessel_from_lhn95": "lhn95tobessel",
+    "lhn95_from_bessel": "besseltolhn95",
+    "etrs": "lv95towgs84",
+}
+HEIGHT_OFFSET_COLUMNS = ["E", "N", "H"] + [k for k in HEIGHT_OFFSET_QUERIES if k != "etrs"] + [
+    "etrs_lon", "etrs_lat", "etrs_h",
+]  # fmt: skip
+
+
+def height_offset_path(dh: float, base: Path = DEFAULT_DATA) -> Path:
+    """Path of the reference CSV for the points of *base* shifted by *dh* in height."""
+    return base.with_name(f"{base.stem}_h{'plus' if dh >= 0 else 'minus'}{abs(dh):g}.csv")
+
+
+def collect_height_offset(
+    base: Dict[str, np.ndarray],
+    dh: float,
+    checkpoint: Optional[Path] = None,
+    progress: Optional[Callable] = print,
+) -> Dict[str, np.ndarray]:
+    """Query REFRAME for :data:`HEIGHT_OFFSET_QUERIES` at the points of *base*, *dh* metres
+    above (or, for negative *dh*, below) their stored height (network access).
+
+    The input height ``H`` of every query is ``base["H"] + dh``; it is used as LN02,
+    LHN95 or Bessel ellipsoidal height according to the endpoint. With ``checkpoint``,
+    completed points are appended to that CSV, so an interrupted run can be resumed.
+    """
+    cols = HEIGHT_OFFSET_COLUMNS
+    done: Dict[tuple, List[float]] = {}
+    if checkpoint and checkpoint.exists():
+        old = load_reference(checkpoint)
+        for i in range(len(old["E"])):
+            done[(old["E"][i], old["N"][i])] = [old[c][i] for c in cols]
+    elif checkpoint:
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint.write_text(",".join(cols) + "\n", encoding="utf-8")
+    rows: List[List[float]] = []
+    for e, n, h0 in zip(base["E"], base["N"], base["H"]):
+        if (e, n) in done:
+            rows.append(done[(e, n)])
+            continue
+        h = round(float(h0) + dh, 3)
+        row = {"E": e, "N": n, "H": h}
+        for name, endpoint in HEIGHT_OFFSET_QUERIES.items():
+            re_, rn, rh = reframe(endpoint, e, n, h)
+            if name == "etrs":
+                row.update(etrs_lon=re_, etrs_lat=rn, etrs_h=rh)
+            else:
+                row[name] = rh
+        rows.append([row[c] for c in cols])
+        if checkpoint:
+            with open(checkpoint, "a", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerow([repr(float(x)) for x in rows[-1]])
+        if progress and len(rows) % 25 == 0:
+            progress(f"  queried {len(rows)}/{len(base['E'])} points (dh = {dh:+g} m)")
+    arr = np.array(rows, dtype=float)
+    return {c: arr[:, i] for i, c in enumerate(cols)}
+
+
+def height_offset_residuals(ref: Dict[str, np.ndarray]) -> Dict[str, np.ndarray]:
+    """Residuals *package minus REFRAME* [m] for data from :func:`collect_height_offset`.
+
+    Keys are the REFRAME columns (``lhn95_from_ln02`` ...), with the package's
+    defaults (``ln02_method="htrans"``, ``ln02_inverse="reframe"``), plus
+    ``etrs_E``, ``etrs_N``, ``etrs_h`` for GPSREF (LV95 + Bessel height -> ETRS89).
+    """
+    pts = np.column_stack([ref["E"], ref["N"], ref["H"]])
+
+    def height(alt_in, alt_out):
+        return compute_reframe(pts, P.LV95, P.LV95, alt_in, alt_out)[0][:, 2]
+
+    r = {
+        "lhn95_from_ln02": height(A.LN02, A.LHN95),
+        "ln02_from_lhn95": height(A.LHN95, A.LN02),
+        "bessel_from_ln02": height(A.LN02, A.Ellipsoid),
+        "ln02_from_bessel": height(A.Ellipsoid, A.LN02),
+        "bessel_from_lhn95": height(A.LHN95, A.Ellipsoid),
+        "lhn95_from_bessel": height(A.Ellipsoid, A.LHN95),
+    }
+    r = {k: v - ref[k] for k, v in r.items()}
+    geo = compute_gpsref(pts, PC.LV95ToCHTRF95Geographic)
+    m_lon, m_lat = _metres_per_degree(ref["etrs_lat"])
+    r["etrs_E"] = (geo[:, 0] - ref["etrs_lon"]) * m_lon
+    r["etrs_N"] = (geo[:, 1] - ref["etrs_lat"]) * m_lat
+    r["etrs_h"] = geo[:, 2] - ref["etrs_h"]
+    return r
+
+
 def reference_columns() -> List[str]:
     return [
         "E", "N", "H",
@@ -349,10 +449,15 @@ def reference_columns() -> List[str]:
     ]  # fmt: skip
 
 
-def save_reference(ref: Dict[str, np.ndarray], path: Path, meta: Sequence[str] = ()) -> None:
-    """Write the reference data as CSV with ``#`` metadata header lines."""
+def save_reference(
+    ref: Dict[str, np.ndarray], path: Path, meta: Sequence[str] = (), cols: Optional[Sequence[str]] = None
+) -> None:
+    """Write the reference data as CSV with ``#`` metadata header lines.
+
+    *cols* defaults to :func:`reference_columns`.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    cols = reference_columns()
+    cols = list(cols or reference_columns())
     named = "name" in ref
     with open(path, "w", newline="", encoding="utf-8") as f:
         for line in meta:
@@ -625,39 +730,75 @@ class Stat:
         return f"{self.label:42s}" + "".join(f"{x:9.3f}" for x in v)
 
 
-def summarise(res: Dict[str, np.ndarray]) -> List[Stat]:
-    """Summary statistics of absolute residuals (metres)."""
-    labels = {
-        "plan": "LV95 -> LV03 (horizontal, 2D)",
-        "plan_inv": "LV03 -> LV95 (horizontal, 2D)",
-        "plan_proj": "LV95 -> LV03, NTv2 grid option",
-        "plan_proj_inv": "LV03 -> LV95, NTv2 grid option",
-        "ln02": "LN02 -> LHN95, terrain height",
-        "ln02_inv": "LHN95 -> LN02, terrain height",
-        "ln02_dh": "LN02 -> LHN95, terrain + 1000 m",
-        "ln02_bessel": "LN02 -> Bessel ellipsoidal",
-        "ln02_comb": "LN02 -> LHN95, combined grid option",
-        "ln02_comb_inv": "LHN95 -> LN02, combined grid option",
-        "ln02_comb_dh": "LN02 -> LHN95 +1000 m, combined",
-        "ln02_comb_bessel": "LN02 -> Bessel, combined grid option",
-        "ln02_rt": "round trip LN02, ln02_inverse=reframe",
-        "ln02_rt_exact": "round trip LN02, ln02_inverse=exact",
-        "lhn95_bessel": "LHN95 -> Bessel ellipsoidal",
-        "bessel_lhn95": "Bessel ellipsoidal -> LHN95",
-        "gpsref_h": "LV95+Bessel -> ETRS89 (height)",
-        "gpsref_inv": "ETRS89 -> LV95+Bessel (3D)",
-    }
+#: Height conversions of :func:`compute_residuals` that depend on ``height_backend``
+#: (all at terrain height unless stated)
+_HEIGHT_ROWS = [
+    ("ln02", "LN02 -> LHN95"),
+    ("ln02_inv", "LHN95 -> LN02"),
+    ("ln02_dh", "LN02 -> LHN95, terrain + 1000 m"),
+    ("ln02_bessel", "LN02 -> Bessel ellipsoidal"),
+    ("lhn95_bessel", "LHN95 -> Bessel ellipsoidal"),
+    ("bessel_lhn95", "Bessel ellipsoidal -> LHN95"),
+]
+
+#: Rows of :func:`summarise`, grouped by setting: (heading, [(residual key, label)])
+SUMMARY_GROUPS = [
+    ("Defaults: FINELTRA, HTRANS, CHGeo2004 grid, Helmert GPSREF", [
+        ("plan", "LV95 -> LV03 (horizontal, 2D)"),
+        ("plan_inv", "LV03 -> LV95 (horizontal, 2D)"),
+        *_HEIGHT_ROWS,
+        ("gpsref_h", "LV95+Bessel -> ETRS89 (height)"),
+        ("gpsref_inv", "ETRS89 -> LV95+Bessel (3D)"),
+    ]),
+    ('planimetry_backend="proj": CHENyx06 as NTv2 grid (PROJ)', [
+        ("plan_proj", "LV95 -> LV03 (horizontal, 2D)"),
+        ("plan_proj_inv", "LV03 -> LV95 (horizontal, 2D)"),
+    ]),
+    ('ln02_method="combined": 2D grid CHGeo2004 + HTRANS', [
+        ("ln02_comb", "LN02 -> LHN95"),
+        ("ln02_comb_inv", "LHN95 -> LN02"),
+        ("ln02_comb_dh", "LN02 -> LHN95, terrain + 1000 m"),
+        ("ln02_comb_bessel", "LN02 -> Bessel ellipsoidal"),
+    ]),
+    ("ln02_inverse: round trip LN02 -> LHN95 -> LN02 minus input", [
+        ("ln02_rt", 'ln02_inverse="reframe" (default)'),
+        ("ln02_rt_exact", 'ln02_inverse="exact"'),
+    ]),
+]  # fmt: skip
+
+#: Rows for comparing the height backends: one group for the residuals of
+#: ``compute_residuals(..., height_backend="grid")``, one for ``"proj"``.
+HEIGHT_BACKEND_GROUPS = {
+    "grid": [('height_backend="grid" (default): bundled swisstopo grids', _HEIGHT_ROWS)],
+    "proj": [('height_backend="proj": PROJ CDN grids (LN02: combined grid)', _HEIGHT_ROWS)],
+}
+
+
+def summarise(res: Dict[str, np.ndarray], groups=None) -> List[tuple]:
+    """Summary statistics of absolute residuals (metres), grouped by setting.
+
+    *groups* defaults to :data:`SUMMARY_GROUPS`. Returns ``[(heading, [Stat, ...]), ...]``
+    for :func:`print_summary`; lists from several calls can be concatenated.
+    """
     out = []
-    for k, lab in labels.items():
-        a = np.abs(res[k])
-        out.append(Stat(lab, float(np.sqrt(np.mean(a**2))), *np.percentile(a, [50, 95, 99]).tolist(), float(a.max())))
+    for heading, rows in groups or SUMMARY_GROUPS:
+        stats = []
+        for k, lab in rows:
+            a = np.abs(res[k])
+            stats.append(Stat("  " + lab, float(np.sqrt(np.mean(a**2))),
+                              *np.percentile(a, [50, 95, 99]).tolist(), float(a.max())))  # fmt: skip
+        out.append((heading, stats))
     return out
 
 
-def print_summary(stats: Iterable[Stat]) -> None:
+def print_summary(groups: Iterable[tuple]) -> None:
+    """Print the output of :func:`summarise`: a blank line and a heading before each group."""
     print(f"{'transformation (|package - REFRAME|, mm)':42s}{'RMS':>9}{'P50':>9}{'P95':>9}{'P99':>9}{'max':>9}")
-    for s in stats:
-        print(s.row())
+    for heading, stats in groups:
+        print()
+        print(heading)
+        for s in stats:
+            print(s.row())
 
 
 # ---------------------------------------------------------------------------
@@ -963,7 +1104,32 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     help="recover the HTRANS grid reference height at this many grid nodes (network)")  # fmt: skip
     ap.add_argument("--backends", action="store_true",
                     help="compare all planimetry/height backend combinations (offline)")  # fmt: skip
+    ap.add_argument("--height-offset", type=float, default=None, metavar="DH",
+                    help="height conversions at the stored points shifted by DH metres in height")  # fmt: skip
     args = ap.parse_args(argv)
+
+    if args.height_offset is not None:
+        dh = args.height_offset
+        base_path = args.data or DEFAULT_DATA
+        path = height_offset_path(dh, base_path)
+        if args.collect:
+            print(f"Querying REFRAME at the points of {base_path.name} shifted by {dh:+g} m ...")
+            ref = collect_height_offset(load_reference(base_path), dh,
+                                        checkpoint=HERE / ".cache" / f"{path.stem}.partial.csv")  # fmt: skip
+            save_reference(ref, path, cols=HEIGHT_OFFSET_COLUMNS, meta=[
+                "Reference values from the swisstopo REFRAME REST service (https://geodesy.geo.admin.ch/reframe/)",
+                f"Collected {time.strftime('%Y-%m-%d')} with validation/reframe_validation.py --collect "
+                f"--height-offset {dh:g}",
+                f"Points of {base_path.name}; H = terrain height {dh:+g} m, used as input height",
+                "(LN02, LHN95 or Bessel ellipsoidal height according to the endpoint)",
+            ])  # fmt: skip
+            print(f"Wrote {path}")
+        ref = load_reference(path)
+        res = height_offset_residuals(ref)
+        print(f"\n{len(ref['E'])} points at terrain height {dh:+g} m: max |package - REFRAME| [mm]")
+        for k, v in res.items():
+            print(f"  {k:20s} {np.abs(v).max() * 1e3:.6f}")
+        return
 
     if args.backends:
         for path in (args.data or DEFAULT_DATA, CITY_DATA):

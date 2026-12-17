@@ -4,9 +4,9 @@ Installation
 Requirements
 ------------
 
-* **Python** ≥ 3.12
+* **Python** ≥ 3.11
 * **pyproj** ≥ 3.4 (ships with PROJ 9+)
-* **numpy** ≥ 1.21
+* **numpy** ≥ 1.23.2
 
 Both runtime dependencies are installed automatically with the package.
 
@@ -26,8 +26,8 @@ Install from source
    cd swiss_coordinate_transform
    pip install -e .
 
-To also pull in the development/test dependencies (``pytest``,
-``pytest-cov`` and ``requests``):
+To also pull in the development/test dependencies (``pytest`` and
+``pytest-cov``):
 
 .. code-block:: bash
 

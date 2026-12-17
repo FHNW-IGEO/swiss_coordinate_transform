@@ -7,7 +7,8 @@ terrain height; see the "Validation against REFRAME" documentation chapter):
 - Planimetry (LV03↔LV95): exact (FINELTRA on the bundled CHENyx06 triangle
   mesh, ≤ 0.001 mm); the optional backend with swisstopo's CHENyx06 NTv2
   grid (via PROJ) deviates by
-  median 0.5 mm, 95 % ≤ 9.5 mm, max 46 mm
+  median 0.5 mm, 95 % ≤ 9.5 mm, up to 21 cm at isolated spots (106 mm at
+  the projection origin in Bern)
 - LN02 heights (↔ LHN95 / Ellipsoid): exact at any height (height-dependent
   HTRANS correction from the bundled grids derived from REFRAME); the
   optional combined CHGeo2004 + HTRANS grid deviates by RMS 11 mm, max 55 mm
@@ -22,11 +23,16 @@ from functools import partial
 from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
+from pyproj.crs import CompoundCRS, CRS
+from pyproj.transformer import TransformerGroup
 
-from .enums import AltimetricFrame, PlanimetricFrame, ProjectionChange
+from .enums import AltimetricFrame, PlanimetricFrame, ProjectionChange, _as_enum
 from .exceptions import ReframeError
 from ._perimeter import inside_tlm
 from ._transformers import (
+    _ALT_EPSG,
+    _PLA_EPSG,
+    _first_non_ballpark,
     gpsref_transformer,
     height_transformer,
     horizontal_transformer,
@@ -127,25 +133,39 @@ def compute_reframe(
         package, reproducing REFRAME exactly.  ``"proj"`` uses swisstopo's
         CHENyx06 NTv2 grid ``CHENyx06a.gsb`` through PROJ (as GeoTIFF from
         the PROJ CDN, downloaded on first use) with bilinear interpolation,
-        an approximation that deviates from REFRAME by up to ~5 cm (95 %
-        within 1 cm).  Only relevant for LV03 ↔ LV95.
-    ln02_method : str
-        LN02 model of the ``"grid"`` height backend.  ``"htrans"`` (default)
-        evaluates the height-dependent HTRANS correction
-        ``D = a + b * H`` as REFRAME does (bundled grids ``a`` and ``b``
-        derived from REFRAME), reproducing REFRAME exactly at any height.
-        ``"combined"`` uses the CHGeo2004 + HTRANS surface distributed by
-        swisstopo, whose height term is frozen at the heights of an
-        elevation model (RMS 11 mm, max 55 mm at terrain height).  Ignored
-        for ``height_backend="proj"``.
-    ln02_inverse : str
-        Formula for conversions *into* LN02 with ``ln02_method="htrans"``.
-        ``"reframe"`` (default) evaluates the correction at the LHN95
-        height, ``H_LN02 = H_LHN95 − D(H_LHN95)``, exactly as REFRAME does;
-        the round trip LN02 → LHN95 → LN02 then deviates by ``b · D``
-        (≤ ~0.1 mm in Switzerland), as in REFRAME.  ``"exact"`` uses the
-        exact inverse ``(H_LHN95 − a) / (1 + b)``, which closes the round
-        trip but deviates from REFRAME by the same amount.
+        an approximation that deviates from REFRAME by less than 1 cm for
+        95 % of the points but by up to ~21 cm at isolated spots (106 mm at
+        the projection origin in Bern).  Raises :exc:`ReframeError` if the
+        grid is unavailable.  Only relevant for LV03 ↔ LV95.
+    ln02_method : {"htrans", "combined"}
+        Which model converts LN02 heights.  Only used when *alt_in* or
+        *alt_out* is ``LN02`` and ``height_backend="grid"``.
+
+        * ``"htrans"`` (default): REFRAME's HTRANS correction, which depends
+          on the height of the point:
+          ``H_LHN95 = H_LN02 + a + b · H_LN02``, with ``a`` and ``b`` from
+          the bundled grids.  Reproduces REFRAME exactly at any height.
+        * ``"combined"``: swisstopo's published 2D grid of geoid + HTRANS
+          (``chgeo2004_htrans_LV95.agr``).  It ignores the height of the
+          point and applies the correction for the terrain height instead:
+          RMS 11 mm, max 55 mm at terrain height, up to 24 cm 1000 m above
+          it.  Use it only to match software that uses this grid.
+
+        ``height_backend="proj"`` always uses the combined grid and ignores
+        this option.
+    ln02_inverse : {"reframe", "exact"}
+        Which formula converts heights *into* LN02 (``LHN95`` or
+        ``Ellipsoid`` → ``LN02``).  Only used with ``ln02_method="htrans"``
+        and ``height_backend="grid"``; the combined grid is exactly
+        invertible anyway.  REFRAME's formula
+        is not the exact inverse of LN02 → LHN95, so this option chooses
+        between matching REFRAME and an exact round trip:
+
+        * ``"reframe"`` (default): ``H_LN02 = H_LHN95 − (a + b · H_LHN95)``,
+          as REFRAME computes it.  Same result as REFRAME, but converting a
+          height to LHN95 and back to LN02 changes it by up to 0.1 mm.
+        * ``"exact"``: ``H_LN02 = (H_LHN95 − a) / (1 + b)``.  The round trip
+          is exact, but the result differs from REFRAME by up to 0.1 mm.
 
     Returns
     -------
@@ -165,11 +185,16 @@ def compute_reframe(
         If ``alt_in`` or ``alt_out`` is ``CHGeo98`` (no grid available), or if
         a required grid file cannot be located.
     ValueError
-        If *points* does not have shape ``(n, 3)`` or ``(3,)``, if
+        If *points* does not have shape ``(n, 3)`` or ``(3,)``, if a frame
+        argument is not a member (or value) of its enum, if
         *height_backend* is neither ``"proj"`` nor ``"grid"``, if
         *planimetry_backend* is neither ``"fineltra"`` nor ``"proj"``, or if
         *ln02_method* / *ln02_inverse* is not one of the values above.
     """
+    pla_in = _as_enum(PlanimetricFrame, pla_in, "pla_in")
+    pla_out = _as_enum(PlanimetricFrame, pla_out, "pla_out")
+    alt_in = _as_enum(AltimetricFrame, alt_in, "alt_in")
+    alt_out = _as_enum(AltimetricFrame, alt_out, "alt_out")
     if ln02_method not in ("htrans", "combined"):
         raise ValueError(
             f"ln02_method must be 'htrans' or 'combined'; got {ln02_method!r}"
@@ -303,8 +328,8 @@ def _transform_height(
     Raises
     ------
     ReframeError
-        If the requested combination is not supported (e.g. ``CHGeo98``, or
-        ``Ellipsoid`` paired with an unsupported target frame).
+        If the requested combination is not supported, or the CHGeo2004
+        grids are not available to PROJ.
     """
     if alt_in == alt_out:
         return h.copy()
@@ -317,15 +342,6 @@ def _transform_height(
         #      via the explicit Helmert pipeline (gpsref forward).
         #   2. CHTRF95 geographic 3D (EPSG:4937) → CompoundCRS(LV95 + alt_out)
         #      via PROJ's CHGeo2004 vgridshift (inverse direction).
-        from pyproj.crs import CompoundCRS, CRS
-        from pyproj.transformer import TransformerGroup
-        from ._transformers import (
-            _PLA_EPSG,
-            _ALT_EPSG,
-            _first_non_ballpark,
-            gpsref_transformer,
-        )
-
         alt_epsg_out = _ALT_EPSG.get(alt_out)
         if alt_epsg_out is None:
             raise ReframeError(
@@ -378,15 +394,6 @@ def _transform_height(
         # Route:
         #   1. CompoundCRS(projected + LN02/LHN95) → CHTRF95 geographic 3D (GRS80 h)
         #   2. Inverse Helmert CHTRF95 → LV95 Bessel → extract Bessel ellipsoidal h
-        from pyproj.crs import CompoundCRS, CRS
-        from pyproj.transformer import TransformerGroup
-        from ._transformers import (
-            _PLA_EPSG,
-            _ALT_EPSG,
-            _first_non_ballpark,
-            gpsref_transformer,
-        )
-
         pla_epsg = _PLA_EPSG[pla]
         alt_epsg = _ALT_EPSG.get(alt_in)
         if alt_epsg is None:
@@ -469,8 +476,10 @@ def compute_gpsref(
         If coordinates fall outside the supported transformation domain or a
         required PROJ resource is unavailable.
     ValueError
-        If *points* does not have shape ``(n, 3)`` or ``(3,)``.
+        If *points* does not have shape ``(n, 3)`` or ``(3,)``, or
+        *transformation* is not a :class:`ProjectionChange` member (or value).
     """
+    transformation = _as_enum(ProjectionChange, transformation, "transformation")
     pts = np.asarray(points, dtype=float)
     squeeze = pts.ndim == 1
     if squeeze:
@@ -520,6 +529,29 @@ _GLOBAL_TO_PROJECTED = (
 )
 
 
+def _check_combined(name: str, inside, result: np.ndarray, fallback: str) -> None:
+    """Reject results of a combined callable that cannot be reported otherwise.
+
+    Raises :exc:`ReframeError` if any point lies outside the TLM perimeter, or
+    if any output coordinate is not finite (e.g. inside the perimeter but
+    outside the geoid grid, where the height conversion yields NaN).
+    """
+    if not np.all(inside):
+        raise ReframeError(
+            f"{name}: point(s) outside the Swiss TLM perimeter cannot be "
+            f"converted. Use {fallback} directly if you need the "
+            "constant-shift fallback behaviour."
+        )
+    if not np.all(np.isfinite(result)):
+        raise ReframeError(
+            f"{name}: point(s) could not be converted (non-finite result), "
+            "e.g. because they lie outside the CHGeo2004 geoid grid "
+            "(LV95 E 2 480 000 - 2 840 000, N 1 060 000 - 1 302 000) or the "
+            f"input is not finite. Use {fallback} directly to get NaN for "
+            "such points instead of an error."
+        )
+
+
 def projected_to_global(
     pla_in: PlanimetricFrame,
     alt_in: AltimetricFrame,
@@ -554,9 +586,16 @@ def projected_to_global(
     planimetry_backend : str
         LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
-    ln02_method, ln02_inverse : str
-        LN02 options passed to :func:`compute_reframe`: ``"htrans"``
-        (default) or ``"combined"``; ``"reframe"`` (default) or ``"exact"``.
+    ln02_method : {"htrans", "combined"}
+        Which model converts LN02 input heights; only used when *alt_in* is
+        ``LN02`` and ``height_backend="grid"``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
+        height; ``"combined"`` uses swisstopo's 2D geoid + HTRANS grid, which
+        ignores the height of the point (up to 55 mm off at terrain height).
+        See :func:`compute_reframe`.
+    ln02_inverse : {"reframe", "exact"}
+        Has no effect here: this callable only converts heights *from* LN02,
+        never into it.  Accepted for symmetry with
+        :func:`global_to_projected`.
 
     Returns
     -------
@@ -566,13 +605,24 @@ def projected_to_global(
 
     Raises
     ------
+    ValueError
+        Raised immediately if *transformation* is not one of the
+        ``LV95ToCHTRF95*`` variants or a frame argument is not a member (or
+        value) of its enum.
     ReframeError
         Raised **by the returned callable** when any input point lies outside
         the Swiss TLM perimeter: unlike :func:`compute_reframe`, the combined
         conversion has no ``inside`` flag to report the constant-shift
         fallback, so outside points are rejected instead of silently
-        producing degraded CHTRF95 coordinates.
+        producing degraded CHTRF95 coordinates.  Also raised when any output
+        coordinate is not finite, e.g. for points inside the perimeter but
+        outside the CHGeo2004 geoid grid (where :func:`compute_reframe`
+        returns a NaN height, which the 3D Helmert step propagates to all
+        three coordinates).
     """
+    pla_in = _as_enum(PlanimetricFrame, pla_in, "pla_in")
+    alt_in = _as_enum(AltimetricFrame, alt_in, "alt_in")
+    transformation = _as_enum(ProjectionChange, transformation, "transformation")
     if transformation not in _PROJECTED_TO_GLOBAL:
         raise ValueError(
             "projected_to_global requires "
@@ -596,14 +646,11 @@ def projected_to_global(
 
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:
         pts_lv95, inside = to_lv95_ellipsoid(points)
-        if not np.all(inside):
-            raise ReframeError(
-                "projected_to_global: input point(s) outside the Swiss TLM "
-                "perimeter cannot be converted to CHTRF95. Use "
-                "compute_reframe/compute_gpsref directly if you need the "
-                "constant-shift fallback behaviour."
-            )
-        return to_global(pts_lv95)
+        result = to_global(pts_lv95)
+        _check_combined(
+            "projected_to_global", inside, result, "compute_reframe/compute_gpsref"
+        )
+        return result
 
     return _call
 
@@ -642,9 +689,20 @@ def global_to_projected(
     planimetry_backend : str
         LV03 ↔ LV95 backend passed to :func:`compute_reframe`:
         ``"fineltra"`` (default, bundled CHENyx06 mesh) or ``"proj"``.
-    ln02_method, ln02_inverse : str
-        LN02 options passed to :func:`compute_reframe`: ``"htrans"``
-        (default) or ``"combined"``; ``"reframe"`` (default) or ``"exact"``.
+    ln02_method : {"htrans", "combined"}
+        Which model converts heights into LN02; only used when *alt_out* is
+        ``LN02`` and ``height_backend="grid"``.  ``"htrans"`` (default) reproduces REFRAME exactly at any
+        height; ``"combined"`` uses swisstopo's 2D geoid + HTRANS grid, which
+        ignores the height of the point (up to 55 mm off at terrain height).
+        See :func:`compute_reframe`.
+    ln02_inverse : {"reframe", "exact"}
+        Which formula converts heights into LN02; only used when *alt_out*
+        is ``LN02``, ``ln02_method="htrans"`` and ``height_backend="grid"``.
+        ``"reframe"`` (default)
+        gives the same result as REFRAME; ``"exact"`` is the exact inverse of
+        :func:`projected_to_global`'s LN02 conversion, so a height round
+        trip through both callables closes to < 0.001 mm (with
+        ``"reframe"``: up to 0.1 mm).  See :func:`compute_reframe`.
 
     Returns
     -------
@@ -654,13 +712,23 @@ def global_to_projected(
 
     Raises
     ------
+    ValueError
+        Raised immediately if *transformation* is not one of the
+        ``CHTRF95*ToLV95`` variants or a frame argument is not a member (or
+        value) of its enum.
     ReframeError
         Raised **by the returned callable** when any point falls outside the
         Swiss TLM perimeter after conversion to LV95: unlike
         :func:`compute_reframe`, the combined conversion has no ``inside``
         flag to report the constant-shift fallback, so outside points are
         rejected instead of silently producing degraded Swiss coordinates.
+        Also raised when any output coordinate is not finite, e.g. for points
+        inside the perimeter but outside the CHGeo2004 geoid grid (NaN
+        height).
     """
+    pla_out = _as_enum(PlanimetricFrame, pla_out, "pla_out")
+    alt_out = _as_enum(AltimetricFrame, alt_out, "alt_out")
+    transformation = _as_enum(ProjectionChange, transformation, "transformation")
     if transformation not in _GLOBAL_TO_PROJECTED:
         raise ValueError(
             "global_to_projected requires "
@@ -685,13 +753,9 @@ def global_to_projected(
     def _call(points: Union[np.ndarray, list]) -> np.ndarray:
         pts_lv95_ellipsoid = to_lv95_ellipsoid(points)
         pts_out, inside = to_target(pts_lv95_ellipsoid)
-        if not np.all(inside):
-            raise ReframeError(
-                "global_to_projected: point(s) outside the Swiss TLM "
-                "perimeter cannot be converted to Swiss national frames. Use "
-                "compute_gpsref/compute_reframe directly if you need the "
-                "constant-shift fallback behaviour."
-            )
+        _check_combined(
+            "global_to_projected", inside, pts_out, "compute_gpsref/compute_reframe"
+        )
         return pts_out
 
     return _call

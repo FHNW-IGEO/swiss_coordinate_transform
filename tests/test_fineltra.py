@@ -106,6 +106,31 @@ def test_nan_input():
     assert not found.any() and np.isnan(e).all() and np.isnan(n).all()
 
 
+@pytest.mark.parametrize("pla_out", [P.LV03_Military, P.LV03_Civil])
+def test_nan_rows_in_compute_reframe(pla_out):
+    """Non-finite rows are flagged outside the perimeter, stay NaN where their
+    input was NaN and do not affect the other rows; no warnings."""
+    import warnings
+
+    pts = np.array([
+        [np.nan, 1_200_000.0, 500.0],
+        [2_600_000.0, np.nan, 500.0],
+        [2_600_000.0, 1_200_000.0, np.nan],
+        [2_683_000.0, 1_248_000.0, 408.0],
+    ])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out, inside = compute_reframe(pts, P.LV95, pla_out, A.LN02, A.LHN95)
+    assert list(inside) == [False, False, True, True]
+    assert np.isnan(out[0, 0]) and np.isnan(out[1, 1])
+    assert np.isnan(out[:3, 2]).all()  # no height without a position or input height
+    ref, _ = compute_reframe(pts[3], P.LV95, pla_out, A.LN02, A.LHN95)
+    np.testing.assert_array_equal(out[3], ref)
+    # a NaN height leaves the planimetry of its row intact
+    plan_only, _ = compute_reframe([2_600_000.0, 1_200_000.0, 0.0], P.LV95, pla_out, A.LN02, A.LN02)
+    np.testing.assert_array_equal(out[2, :2], plan_only[:2])
+
+
 def test_proj_backend_close_to_fineltra():
     p = [[2_683_000.0, 1_248_000.0], [2_600_500.0, 1_199_500.0]]
     fin, _ = _plan(p, P.LV95, P.LV03_Military)

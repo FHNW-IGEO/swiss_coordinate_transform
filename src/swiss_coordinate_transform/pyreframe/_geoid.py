@@ -26,14 +26,20 @@ use with CHTRF95/ETRS89 ellipsoidal heights.
 from __future__ import annotations
 
 from functools import lru_cache
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 import numpy as np
 
-from .enums import AltimetricFrame, PlanimetricFrame
+from .enums import AltimetricFrame, PlanimetricFrame, _as_enum
 from .exceptions import ReframeError
 
-_GRID_DIR = Path(__file__).parent / "data" / "geoid"
+
+def _data_file(*parts: str) -> Traversable:
+    """Bundled data file ``data/<parts>`` of this package (also works in zip installs)."""
+    return resources.files("swiss_coordinate_transform.pyreframe").joinpath("data", *parts)
+
 
 #: Supported grid interpolation methods.
 INTERPOLATION_METHODS = ("bilinear", "biquadratic", "bicubic")
@@ -54,7 +60,8 @@ _GRID_FILES = {
 
 
 class EsriAsciiGrid:
-    """Minimal ESRI ASCII Grid reader with vectorized bilinear interpolation.
+    """Minimal ESRI ASCII Grid reader with vectorized bilinear, biquadratic
+    and bicubic interpolation.
 
     Values are registered at cell centres: the centre of the lower-left cell
     is at ``(xllcorner + cellsize/2, yllcorner + cellsize/2)`` (or exactly at
@@ -79,7 +86,7 @@ class EsriAsciiGrid:
         path = Path(path)
         header: dict = {}
         data_start = ""
-        with open(path, "r") as f:
+        with open(path, "r", encoding="ascii") as f:
             for line in f:
                 parts = line.split()
                 if parts and parts[0][0].isalpha():
@@ -153,8 +160,8 @@ class EsriAsciiGrid:
         Returns
         -------
         numpy.ndarray
-            Interpolated values; NaN where a query point lies outside the
-            grid extent (or *extent*) or touches a nodata cell.
+            Interpolated values; NaN where a query point is not finite, lies
+            outside the grid extent (or *extent*) or touches a nodata cell.
 
         Raises
         ------
@@ -177,8 +184,11 @@ class EsriAsciiGrid:
             valid = (fx >= 0.0) & (fx <= ncols - 1) & (fy >= 0.0) & (fy <= nrows - 1)
         else:
             valid = (x > extent[0]) & (y > extent[1]) & (x < extent[2]) & (y < extent[3])
-        fx = np.clip(fx, 0.0, ncols - 1)
-        fy = np.clip(fy, 0.0, nrows - 1)
+        # Non-finite positions are already invalid; give them a harmless
+        # in-grid position so the integer casts below cannot produce a
+        # garbage index (NaN -> INT_MIN).
+        fx = np.where(np.isfinite(fx), np.clip(fx, 0.0, ncols - 1), 0.0)
+        fy = np.where(np.isfinite(fy), np.clip(fy, 0.0, nrows - 1), 0.0)
 
         if method == "bilinear":
             out = self._bilinear(fx, fy)
@@ -284,13 +294,14 @@ def _load_grid(horizontal: str, alt: AltimetricFrame) -> EsriAsciiGrid:
             f"No bundled geoid grid for {horizontal}/{alt.name}. "
             "Supported: LV95 or ETRS89 with LN02 or LHN95."
         )
-    path = _GRID_DIR / filename
-    if not path.exists():
+    ref = _data_file("geoid", filename)
+    if not ref.is_file():
         raise ReframeError(
-            f"Bundled geoid grid not found: {path}. Place the swisstopo "
+            f"Bundled geoid grid not found: {ref}. Place the swisstopo "
             "CHGeo2004 ESRI ASCII grids in the data/geoid directory."
         )
-    return EsriAsciiGrid(path)
+    with resources.as_file(ref) as path:
+        return EsriAsciiGrid(path)
 
 
 #: LN02 methods of the ``"grid"`` height backend (see :func:`transform_height_grid`).
@@ -306,15 +317,15 @@ _HTRANS_EXTENT = (2_460_000.0, 1_042_000.0, 2_868_000.0, 1_322_000.0)
 def _load_htrans() -> "tuple[EsriAsciiGrid, EsriAsciiGrid]":
     """Load (and cache) the HTRANS grids ``a`` [m] and ``b`` [m/m].
 
-    REFRAME's LN02 -> LHN95 correction is ``D(H) = a + b * H`` (H: LN02
-    height), with ``a`` and ``b`` interpolated on a 1 km lattice at the point's
-    LV03 position. The grids were derived from REFRAME results at every node at
-    H = 0 m and 1000 m (``tools/htrans/``).
+    REFRAME's LN02 -> LHN95 correction is ``D(H_LN02) = a + b * H_LN02``, with
+    ``a`` and ``b`` interpolated on a 1 km lattice at the point's LV03 position.
+    The grids were derived from REFRAME results at every node at H_LN02 = 0 m
+    and 1000 m (``tools/htrans/``).
     """
-    path = _GRID_DIR.parent / "htrans" / "htrans.npz"
-    if not path.exists():
-        raise ReframeError(f"Bundled HTRANS grids not found: {path}.")
-    with np.load(path, allow_pickle=False) as z:
+    ref = _data_file("htrans", "htrans.npz")
+    if not ref.is_file():
+        raise ReframeError(f"Bundled HTRANS grids not found: {ref}.")
+    with resources.as_file(ref) as path, np.load(path, allow_pickle=False) as z:
         lattice = (float(z["x0"]), float(z["y0"]), float(z["cellsize"]))
         return (
             EsriAsciiGrid.from_array(z["a"], *lattice),
@@ -327,7 +338,7 @@ def htrans_coefficients(
 ) -> "tuple[np.ndarray, np.ndarray]":
     """HTRANS coefficients ``(a, b)`` at lookup positions *x*, *y*.
 
-    The LN02 -> LHN95 correction is ``D = a + b * H``. *x*, *y* are LV03
+    The LN02 -> LHN95 correction is ``D = a + b * H_LN02``. *x*, *y* are LV03
     coordinates plus 2 000 000 / 1 000 000 m (see :func:`_lookup_coords`).
     NaN outside the open TLM perimeter.
     """
@@ -381,8 +392,10 @@ def geoid_undulation(
     ReframeError
         If *alt* is not ``LN02``/``LHN95``, *horizontal* or *method* is
         unknown, or the grid file is missing.
+    ValueError
+        If *alt* is not an :class:`AltimetricFrame` member (or value).
     """
-    grid = _load_grid(horizontal, alt)
+    grid = _load_grid(horizontal, _as_enum(AltimetricFrame, alt, "alt"))
     return grid.interpolate(
         np.asarray(x, dtype=float), np.asarray(y, dtype=float), method
     )
@@ -450,11 +463,12 @@ def transform_height_grid(
     the height-dependent HTRANS correction ``D(H) = a + b * H``
     (``ln02_method="htrans"``, as in REFRAME):
 
-    * **LN02 → LHN95**: ``H_LHN95 = H + D(H)``
-    * **LHN95 → LN02**: ``H_LN02 = H − D(H)`` (``ln02_inverse="reframe"``,
-      REFRAME's formula, evaluated at the LHN95 height) or
-      ``(H − a) / (1 + b)`` (``"exact"``, the exact inverse of LN02 → LHN95)
-    * **LHN95 ↔ Ellipsoid**: ``h = H + N``
+    * **LN02 → LHN95**: ``H_LHN95 = H_LN02 + D(H_LN02)``
+    * **LHN95 → LN02**: ``H_LN02 = H_LHN95 − D(H_LHN95)``
+      (``ln02_inverse="reframe"``, REFRAME's formula, evaluated at the LHN95
+      height) or ``H_LN02 = (H_LHN95 − a) / (1 + b)`` (``"exact"``, the exact
+      inverse of LN02 → LHN95)
+    * **LHN95 ↔ Ellipsoid**: ``h = H_LHN95 + N``
     * **LN02 ↔ Ellipsoid**: via LHN95, combining the two
 
     ``ln02_method="combined"`` uses instead the CHGeo2004 + HTRANS surface
@@ -496,18 +510,20 @@ def transform_height_grid(
     ------
     ReframeError
         If *alt_in* / *alt_out* is not a supported combination of
-        ``LN02``, ``LHN95`` and ``Ellipsoid``, or *method*, *ln02_method* or
-        *ln02_inverse* is unknown.
+        ``LN02``, ``LHN95`` and ``Ellipsoid``, or *method* is unknown.
+    ValueError
+        If *ln02_method* or *ln02_inverse* is unknown (as in
+        :func:`~swiss_coordinate_transform.pyreframe.compute_reframe`).
     """
     if ln02_method not in LN02_METHODS:
-        raise ReframeError(f"Unknown ln02_method {ln02_method!r}; expected one of {LN02_METHODS}.")
+        raise ValueError(f"ln02_method must be one of {LN02_METHODS}; got {ln02_method!r}")
     if ln02_inverse not in LN02_INVERSES:
-        raise ReframeError(f"Unknown ln02_inverse {ln02_inverse!r}; expected one of {LN02_INVERSES}.")
+        raise ValueError(f"ln02_inverse must be one of {LN02_INVERSES}; got {ln02_inverse!r}")
+    h = np.asarray(h, dtype=float)
     if alt_in == alt_out:
         return h.copy()
 
     x, y = _lookup_coords(e, n, pla)
-    h = np.asarray(h, dtype=float)
     LN02, LHN95, ELL = AltimetricFrame.LN02, AltimetricFrame.LHN95, AltimetricFrame.Ellipsoid
     for alt in (alt_in, alt_out):
         if alt not in (LN02, LHN95, ELL):

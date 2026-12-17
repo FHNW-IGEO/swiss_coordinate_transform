@@ -4,9 +4,15 @@ Regression test against stored swisstopo REFRAME reference values.
 The reference data (``validation/data/reframe_reference_n600_seed42.csv``) were
 collected from the REFRAME REST service with
 ``validation/reframe_validation.py --collect`` for 600 random points on Swiss
-territory at terrain height. The test runs offline: it recomputes every
-transformation with the package and checks the residuals against the accuracy
+territory at terrain height. The tests run offline: they recompute every
+transformation with the package and check the residuals against the accuracy
 bounds stated in the documentation (``docs/validation.rst``).
+
+Two further reference sets hold the height conversions at the same points
+100 m above and 100 m below their terrain height
+(``..._hplus100.csv``, ``..._hminus100.csv``, collected with
+``validation/reframe_validation.py --collect --height-offset 100`` / ``-100``).
+They check that the height-dependent conversions are right at other heights.
 
 The bounds are deliberately expressed as both a typical value (RMS or a
 percentile) and a maximum, so that a systematic degradation is caught even if
@@ -27,13 +33,18 @@ pytestmark = pytest.mark.skipif(not DATA.exists(), reason="REFRAME reference dat
 MM = 1e-3
 
 
-@pytest.fixture(scope="module")
-def residuals():
+def _rv():
     sys.path.insert(0, str(ROOT / "validation"))
     try:
         import reframe_validation as rv
     finally:
         sys.path.pop(0)
+    return rv
+
+
+@pytest.fixture(scope="module")
+def residuals():
+    rv = _rv()
     ref = rv.load_reference(DATA)
     return rv.compute_residuals(ref, height_backend="grid")
 
@@ -64,11 +75,7 @@ def test_planimetry_fineltra_cities():
         pytest.skip("city reference data not available")
     from swiss_coordinate_transform.pyreframe import AltimetricFrame as A, PlanimetricFrame as P, compute_reframe
 
-    sys.path.insert(0, str(ROOT / "validation"))
-    try:
-        import reframe_validation as rv
-    finally:
-        sys.path.pop(0)
+    rv = _rv()
     ref = rv.load_reference(path)
     pts = np.column_stack([ref["E"], ref["N"], ref["H"]])
     lv03, _ = compute_reframe(pts, P.LV95, P.LV03_Military, A.LHN95, A.LHN95)
@@ -76,10 +83,9 @@ def test_planimetry_fineltra_cities():
     assert np.abs(lv03[:, 1] - ref["lv03_N"]).max() < 0.001 * MM
 
 
-@pytest.mark.parametrize("key", ["ln02", "ln02_inv", "ln02_dh", "ln02_bessel"])
+@pytest.mark.parametrize("key", ["ln02", "ln02_inv", "ln02_bessel"])
 def test_ln02_htrans(residuals, key):
-    """Default: height-dependent HTRANS from the bundled a/b grids reproduces REFRAME,
-    also 1000 m above the terrain."""
+    """Default: height-dependent HTRANS from the bundled a/b grids reproduces REFRAME."""
     assert np.abs(residuals[key]).max() < 0.001 * MM
 
 
@@ -114,3 +120,20 @@ def test_gpsref_forward(residuals):
 
 def test_gpsref_inverse(residuals):
     assert residuals["gpsref_inv"].max() < 0.05 * MM
+
+
+@pytest.mark.parametrize("dh", [100.0, -100.0], ids=["terrain+100m", "terrain-100m"])
+def test_heights_at_offset(dh):
+    """All height conversions at the same points 100 m above / below the terrain:
+    LN02 <-> LHN95, LN02 <-> Bessel, LHN95 <-> Bessel (< 0.001 mm) and the
+    GPSREF ellipsoidal position (< 0.05 mm)."""
+    rv = _rv()
+    path = rv.height_offset_path(dh, DATA)
+    if not path.exists():
+        pytest.skip(f"{path.name} not available")
+    ref = rv.load_reference(path)
+    assert len(ref["E"]) == 600
+    res = rv.height_offset_residuals(ref)
+    bounds = {k: (0.05 if k.startswith("etrs") else 0.001) * MM for k in res}
+    too_large = {k: float(np.abs(v).max() / MM) for k, v in res.items() if np.abs(v).max() >= bounds[k]}
+    assert not too_large, f"max residual [mm] above bound: {too_large}"

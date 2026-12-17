@@ -55,9 +55,9 @@ swisstopo's official grid version of the same model can be used instead: the
 NTv2 file ``CHENyx06a.gsb`` with a 30″ spacing, which PROJ distributes
 unchanged in content as GeoTIFF :cite:p:`projdata_ch_swisstopo` and
 interpolates bilinearly. It agrees with REFRAME to
-9.5 mm for 95 % of the territory, with isolated differences of up to 46 mm
-where the distortion field is strongly curved (see
-:ref:`validation-planimetry`).
+9.5 mm for 95 % of the territory, but differs by up to 21 cm at isolated
+spots where the distortion field changes abruptly, e.g. 106 mm at the
+projection origin in Bern (see :ref:`validation-planimetry`).
 
 Altimetric (vertical) frames
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -206,8 +206,9 @@ value:
    only the coordinate array and therefore cannot report the fallback. They
    **raise** :class:`~swiss_coordinate_transform.pyreframe.ReframeError` for
    points outside the TLM perimeter instead of silently returning degraded
-   coordinates; use ``compute_reframe`` / ``compute_gpsref`` directly if you
-   need the constant-shift behaviour.
+   coordinates, and for points whose result is not finite (inside the
+   perimeter but outside the geoid grid); use ``compute_reframe`` /
+   ``compute_gpsref`` directly if you need the constant-shift behaviour.
 
 The perimeter box, expressed per frame (the REFRAME manual gives the LV03
 values :cite:p:`ray2016reframedll`; the other rows follow from the constant
@@ -279,7 +280,7 @@ The bundled grids (``height_backend="grid"``):
      - pure CHGeo2004 geoid
      - ``data/geoid/chgeo2004_LV95.agr``
    * - LN02 ↔ LHN95 (default)
-     - height-dependent HTRANS :math:`a + b\,H`
+     - height-dependent HTRANS :math:`a + b\,H_\mathrm{LN02}`
      - ``data/htrans/htrans.npz``
    * - LN02 ↔ LHN95 / Ellipsoid, ``ln02_method="combined"``
      - CHGeo2004 geoid **+ HTRANS** for a fixed height per node
@@ -358,7 +359,7 @@ position-dependent part plus a part proportional to the point height
 :cite:p:`schlatter2005htrans,willi2022hoehensystem`. REFRAME evaluates it
 with the actual input height; across Switzerland the correction changes by
 −0.02–0.20 mm per metre of height. The default ``ln02_method="htrans"`` does
-the same (:math:`a + b\,H`, :doc:`htrans`) and is exact at any height.
+the same (:math:`a + b\,H_\mathrm{LN02}`, :doc:`htrans`) and is exact at any height.
 
 The combined CHGeo2004 + HTRANS grid (``ln02_method="combined"`` and the PROJ
 backend) was instead computed once per 1 km node with the heights of an
@@ -388,7 +389,8 @@ Accuracy summary
      - Agreement with REFRAME
      - Accuracy of the official model
    * - LV03 ↔ LV95 planimetry
-     - exact (FINELTRA, < 10⁻⁶ mm); NTv2 grid option: P95 9.5 mm, max 46 mm
+     - exact (FINELTRA, < 10⁻⁶ mm); NTv2 grid option: P95 9.5 mm, up to
+       21 cm at isolated spots
      - ±3 cm on average :cite:p:`swisstopo_localframes`
    * - LN02 ↔ LHN95 / Ellipsoid
      - exact (HTRANS, < 0.001 mm at any height); combined grid option: RMS

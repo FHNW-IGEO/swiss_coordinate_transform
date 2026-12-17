@@ -11,13 +11,12 @@ data are described in the documentation page *FINELTRA and the CHENyx06 mesh*
 | File | Content |
 |---|---|
 | `build_mesh.py` | downloads the swisstopo dataset, writes the vertex list, builds and checks the mesh |
-| `chenyx06_vertices_lv03.csv` | mesh vertices in LV03 (`Name,E,N,H`, no header, H = dummy 500 m) |
+| `chenyx06_vertices_lv03.csv` | the 5944 mesh vertices in LV03 (`Name,E,N,H`, no header, H = dummy 500 m), as written by `--vertex-list` |
 | `chenyx06_vertices_lv95.csv` | the same vertices transformed with REFRAME to LV95 (December 2026) |
-| `download/` | the downloaded swisstopo dataset (not tracked by git) |
+| `download/data.zip` | the downloaded swisstopo dataset (not tracked by git) |
 
-The committed LV03/LV95 lists also contain 253 vertices of the older FINELTRA-LV
-network, which the mesh does not use; `--vertex-list` writes only the 5944
-CHENyx06 vertices.
+The script checks the download against the SHA-256 of the dataset the bundled
+mesh was built from (`DATA_SHA256`) and stops if swisstopo has changed it.
 
 ## Sources
 
@@ -49,3 +48,5 @@ python tools/chenyx06/build_mesh.py
 Step 3 prints the checks (vertex and triangle counts, duplicates, degenerate or
 flipped triangles, coverage of the TLM perimeter) and stops if one fails. With
 the committed files it reproduces the bundled `chenyx06.npz` byte for byte.
+`python tools/chenyx06/build_mesh.py --check` only compares the bundled mesh with
+the inputs and writes nothing.

@@ -130,7 +130,8 @@ Convenience factories that chain the two calls above into a single callable:
 Unlike ``compute_reframe``, the returned callables raise :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
 for points outside the Swiss TLM perimeter instead of returning an ``inside``
 flag, since there is no single frame left to report the constant-shift
-fallback against.
+fallback against. For the same reason they raise when any output coordinate
+is not finite (e.g. a point inside the perimeter but outside the geoid grid).
 
 Design decisions
 ----------------
@@ -150,8 +151,10 @@ Explicit Helmert pipeline for GPSREF
 Non-ballpark operation selection
    When pyproj offers several candidate operations, the factory skips any whose
    description is a "Ballpark" (approximate) transformation and selects the
-   grid-based operation instead, falling back to ballpark only if nothing else
-   exists.
+   grid-based operation instead. If only a ballpark operation remains
+   (typically because the grid is missing and PROJ network access is off), it
+   raises :class:`~swiss_coordinate_transform.pyreframe.ReframeError` rather
+   than return approximate results.
 
 LRU caching
    Transformer construction is expensive, so every factory is wrapped in
@@ -170,8 +173,8 @@ The test suite under ``tests/`` checks the transformations against golden
 values from the REFRAME developer manual (§6.4) and the REFRAME REST service,
 one module per area (``test_reframe``, ``test_gpsref``, ``test_fineltra``,
 ``test_geoid``, ``test_htrans``, ``test_combined``), plus the regression test
-``test_reframe_reference`` against the 600-point validation sample
-(:ref:`validation-reproduce`). Run them with:
+``test_reframe_reference`` against the 600-point validation sample, at
+terrain height and 100 m above and below it (:ref:`validation-reproduce`). Run them with:
 
 .. code-block:: bash
 
