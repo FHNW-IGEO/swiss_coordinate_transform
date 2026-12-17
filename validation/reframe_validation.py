@@ -730,39 +730,75 @@ class Stat:
         return f"{self.label:42s}" + "".join(f"{x:9.3f}" for x in v)
 
 
-def summarise(res: Dict[str, np.ndarray]) -> List[Stat]:
-    """Summary statistics of absolute residuals (metres)."""
-    labels = {
-        "plan": "LV95 -> LV03 (horizontal, 2D)",
-        "plan_inv": "LV03 -> LV95 (horizontal, 2D)",
-        "plan_proj": "LV95 -> LV03, NTv2 grid option",
-        "plan_proj_inv": "LV03 -> LV95, NTv2 grid option",
-        "ln02": "LN02 -> LHN95, terrain height",
-        "ln02_inv": "LHN95 -> LN02, terrain height",
-        "ln02_dh": "LN02 -> LHN95, terrain + 1000 m",
-        "ln02_bessel": "LN02 -> Bessel ellipsoidal",
-        "ln02_comb": "LN02 -> LHN95, combined grid option",
-        "ln02_comb_inv": "LHN95 -> LN02, combined grid option",
-        "ln02_comb_dh": "LN02 -> LHN95 +1000 m, combined",
-        "ln02_comb_bessel": "LN02 -> Bessel, combined grid option",
-        "ln02_rt": "round trip LN02, ln02_inverse=reframe",
-        "ln02_rt_exact": "round trip LN02, ln02_inverse=exact",
-        "lhn95_bessel": "LHN95 -> Bessel ellipsoidal",
-        "bessel_lhn95": "Bessel ellipsoidal -> LHN95",
-        "gpsref_h": "LV95+Bessel -> ETRS89 (height)",
-        "gpsref_inv": "ETRS89 -> LV95+Bessel (3D)",
-    }
+#: Height conversions of :func:`compute_residuals` that depend on ``height_backend``
+#: (all at terrain height unless stated)
+_HEIGHT_ROWS = [
+    ("ln02", "LN02 -> LHN95"),
+    ("ln02_inv", "LHN95 -> LN02"),
+    ("ln02_dh", "LN02 -> LHN95, terrain + 1000 m"),
+    ("ln02_bessel", "LN02 -> Bessel ellipsoidal"),
+    ("lhn95_bessel", "LHN95 -> Bessel ellipsoidal"),
+    ("bessel_lhn95", "Bessel ellipsoidal -> LHN95"),
+]
+
+#: Rows of :func:`summarise`, grouped by setting: (heading, [(residual key, label)])
+SUMMARY_GROUPS = [
+    ("Defaults: FINELTRA, HTRANS, CHGeo2004 grid, Helmert GPSREF", [
+        ("plan", "LV95 -> LV03 (horizontal, 2D)"),
+        ("plan_inv", "LV03 -> LV95 (horizontal, 2D)"),
+        *_HEIGHT_ROWS,
+        ("gpsref_h", "LV95+Bessel -> ETRS89 (height)"),
+        ("gpsref_inv", "ETRS89 -> LV95+Bessel (3D)"),
+    ]),
+    ('planimetry_backend="proj": CHENyx06 as NTv2 grid (PROJ)', [
+        ("plan_proj", "LV95 -> LV03 (horizontal, 2D)"),
+        ("plan_proj_inv", "LV03 -> LV95 (horizontal, 2D)"),
+    ]),
+    ('ln02_method="combined": 2D grid CHGeo2004 + HTRANS', [
+        ("ln02_comb", "LN02 -> LHN95"),
+        ("ln02_comb_inv", "LHN95 -> LN02"),
+        ("ln02_comb_dh", "LN02 -> LHN95, terrain + 1000 m"),
+        ("ln02_comb_bessel", "LN02 -> Bessel ellipsoidal"),
+    ]),
+    ("ln02_inverse: round trip LN02 -> LHN95 -> LN02 minus input", [
+        ("ln02_rt", 'ln02_inverse="reframe" (default)'),
+        ("ln02_rt_exact", 'ln02_inverse="exact"'),
+    ]),
+]  # fmt: skip
+
+#: Rows for comparing the height backends: one group for the residuals of
+#: ``compute_residuals(..., height_backend="grid")``, one for ``"proj"``.
+HEIGHT_BACKEND_GROUPS = {
+    "grid": [('height_backend="grid" (default): bundled swisstopo grids', _HEIGHT_ROWS)],
+    "proj": [('height_backend="proj": PROJ CDN grids (LN02: combined grid)', _HEIGHT_ROWS)],
+}
+
+
+def summarise(res: Dict[str, np.ndarray], groups=None) -> List[tuple]:
+    """Summary statistics of absolute residuals (metres), grouped by setting.
+
+    *groups* defaults to :data:`SUMMARY_GROUPS`. Returns ``[(heading, [Stat, ...]), ...]``
+    for :func:`print_summary`; lists from several calls can be concatenated.
+    """
     out = []
-    for k, lab in labels.items():
-        a = np.abs(res[k])
-        out.append(Stat(lab, float(np.sqrt(np.mean(a**2))), *np.percentile(a, [50, 95, 99]).tolist(), float(a.max())))
+    for heading, rows in groups or SUMMARY_GROUPS:
+        stats = []
+        for k, lab in rows:
+            a = np.abs(res[k])
+            stats.append(Stat("  " + lab, float(np.sqrt(np.mean(a**2))),
+                              *np.percentile(a, [50, 95, 99]).tolist(), float(a.max())))  # fmt: skip
+        out.append((heading, stats))
     return out
 
 
-def print_summary(stats: Iterable[Stat]) -> None:
+def print_summary(groups: Iterable[tuple]) -> None:
+    """Print the output of :func:`summarise`: a blank line and a heading before each group."""
     print(f"{'transformation (|package - REFRAME|, mm)':42s}{'RMS':>9}{'P50':>9}{'P95':>9}{'P99':>9}{'max':>9}")
-    for s in stats:
-        print(s.row())
+    for heading, stats in groups:
+        print()
+        print(heading)
+        for s in stats:
+            print(s.row())
 
 
 # ---------------------------------------------------------------------------
