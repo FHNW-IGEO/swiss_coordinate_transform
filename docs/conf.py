@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import datetime
 
 # -- Path setup --------------------------------------------------------------
 # Make the package importable for autodoc when building from a source checkout
@@ -15,7 +14,11 @@ sys.path.insert(0, os.path.abspath("../src"))
 # -- Project information -----------------------------------------------------
 project = "swiss_coordinate_transform"
 author = "Jonas Meyer, FHNW"
-copyright = f"{datetime.now():%Y}, {author}"
+# Same holder as in LICENSE; the authors are named in pyproject.toml.
+copyright = (
+    "2026, FHNW University of Applied Sciences and Arts Northwestern "
+    "Switzerland, Institute of Geomatics"
+)
 
 # Pull the version from the installed/importable package when possible.
 try:
