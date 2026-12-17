@@ -77,7 +77,6 @@ def inside_tlm(
     e = np.asarray(east)
     n = np.asarray(north)
     result = (e >= emin) & (e <= emax) & (n >= nmin) & (n <= nmax)
-    # Return scalar bool when input was scalar
     if result.ndim == 0:
         return bool(result)
     return result

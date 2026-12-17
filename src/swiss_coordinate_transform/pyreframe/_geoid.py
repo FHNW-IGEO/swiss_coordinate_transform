@@ -40,6 +40,7 @@ def _data_file(*parts: str) -> Traversable:
     """Bundled data file ``data/<parts>`` of this package (also works in zip installs)."""
     return resources.files("swiss_coordinate_transform.pyreframe").joinpath("data", *parts)
 
+
 #: Supported grid interpolation methods.
 INTERPOLATION_METHODS = ("bilinear", "biquadratic", "bicubic")
 
@@ -59,7 +60,8 @@ _GRID_FILES = {
 
 
 class EsriAsciiGrid:
-    """Minimal ESRI ASCII Grid reader with vectorized bilinear interpolation.
+    """Minimal ESRI ASCII Grid reader with vectorized bilinear, biquadratic
+    and bicubic interpolation.
 
     Values are registered at cell centres: the centre of the lower-left cell
     is at ``(xllcorner + cellsize/2, yllcorner + cellsize/2)`` (or exactly at
@@ -315,9 +317,10 @@ _HTRANS_EXTENT = (2_460_000.0, 1_042_000.0, 2_868_000.0, 1_322_000.0)
 def _load_htrans() -> "tuple[EsriAsciiGrid, EsriAsciiGrid]":
     """Load (and cache) the HTRANS grids ``a`` [m] and ``b`` [m/m].
 
-    REFRAME's LN02 -> LHN95 correction is ``D(H_LN02) = a + b * H_LN02``, with ``a`` and ``b`` interpolated on a 1 km lattice at the point's
-    LV03 position. The grids were derived from REFRAME results at every node at
-    H_LN02 = 0 m and 1000 m (``tools/htrans/``).
+    REFRAME's LN02 -> LHN95 correction is ``D(H_LN02) = a + b * H_LN02``, with
+    ``a`` and ``b`` interpolated on a 1 km lattice at the point's LV03 position.
+    The grids were derived from REFRAME results at every node at H_LN02 = 0 m
+    and 1000 m (``tools/htrans/``).
     """
     ref = _data_file("htrans", "htrans.npz")
     if not ref.is_file():
@@ -507,18 +510,20 @@ def transform_height_grid(
     ------
     ReframeError
         If *alt_in* / *alt_out* is not a supported combination of
-        ``LN02``, ``LHN95`` and ``Ellipsoid``, or *method*, *ln02_method* or
-        *ln02_inverse* is unknown.
+        ``LN02``, ``LHN95`` and ``Ellipsoid``, or *method* is unknown.
+    ValueError
+        If *ln02_method* or *ln02_inverse* is unknown (as in
+        :func:`~swiss_coordinate_transform.pyreframe.compute_reframe`).
     """
     if ln02_method not in LN02_METHODS:
-        raise ReframeError(f"Unknown ln02_method {ln02_method!r}; expected one of {LN02_METHODS}.")
+        raise ValueError(f"ln02_method must be one of {LN02_METHODS}; got {ln02_method!r}")
     if ln02_inverse not in LN02_INVERSES:
-        raise ReframeError(f"Unknown ln02_inverse {ln02_inverse!r}; expected one of {LN02_INVERSES}.")
+        raise ValueError(f"ln02_inverse must be one of {LN02_INVERSES}; got {ln02_inverse!r}")
+    h = np.asarray(h, dtype=float)
     if alt_in == alt_out:
         return h.copy()
 
     x, y = _lookup_coords(e, n, pla)
-    h = np.asarray(h, dtype=float)
     LN02, LHN95, ELL = AltimetricFrame.LN02, AltimetricFrame.LHN95, AltimetricFrame.Ellipsoid
     for alt in (alt_in, alt_out):
         if alt not in (LN02, LHN95, ELL):

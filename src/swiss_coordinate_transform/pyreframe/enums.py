@@ -55,8 +55,8 @@ class AltimetricFrame(IntEnum):
         Bessel 1841 ellipsoidal heights (as used by CH1903 / CH1903+).
         Supported as both ``alt_in`` and ``alt_out`` in :func:`compute_reframe`.
     CHGeo98 : int
-        Preliminary orthometric heights on geoid CHGeo98.  Not supported by
-        the PROJ backend (no public grid available); raises
+        Preliminary orthometric heights on geoid CHGeo98.  Not supported
+        (no public grid available): :func:`compute_reframe` raises
         :exc:`ReframeError`.
     """
 

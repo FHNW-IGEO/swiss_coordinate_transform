@@ -81,9 +81,6 @@ class _Mesh:
         nx, ny = self.shape
         ix = np.floor((x - self.origin[0]) / _CELL)
         iy = np.floor((y - self.origin[1]) / _CELL)
-        # points exactly on the upper bound belong to the last cell
-        ix = np.where(ix == nx, nx - 1, ix)
-        iy = np.where(iy == ny, ny - 1, iy)
         valid = np.isfinite(ix) & np.isfinite(iy) & (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny)
         cell = np.zeros(x.shape, dtype=np.int64)
         cell[valid] = (iy[valid] * nx + ix[valid]).astype(np.int64)

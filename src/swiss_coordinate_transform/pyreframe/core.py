@@ -23,11 +23,16 @@ from functools import partial
 from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
+from pyproj.crs import CompoundCRS, CRS
+from pyproj.transformer import TransformerGroup
 
 from .enums import AltimetricFrame, PlanimetricFrame, ProjectionChange, _as_enum
 from .exceptions import ReframeError
 from ._perimeter import inside_tlm
 from ._transformers import (
+    _ALT_EPSG,
+    _PLA_EPSG,
+    _first_non_ballpark,
     gpsref_transformer,
     height_transformer,
     horizontal_transformer,
@@ -323,8 +328,8 @@ def _transform_height(
     Raises
     ------
     ReframeError
-        If the requested combination is not supported (e.g. ``CHGeo98``, or
-        ``Ellipsoid`` paired with an unsupported target frame).
+        If the requested combination is not supported, or the CHGeo2004
+        grids are not available to PROJ.
     """
     if alt_in == alt_out:
         return h.copy()
@@ -337,15 +342,6 @@ def _transform_height(
         #      via the explicit Helmert pipeline (gpsref forward).
         #   2. CHTRF95 geographic 3D (EPSG:4937) → CompoundCRS(LV95 + alt_out)
         #      via PROJ's CHGeo2004 vgridshift (inverse direction).
-        from pyproj.crs import CompoundCRS, CRS
-        from pyproj.transformer import TransformerGroup
-        from ._transformers import (
-            _PLA_EPSG,
-            _ALT_EPSG,
-            _first_non_ballpark,
-            gpsref_transformer,
-        )
-
         alt_epsg_out = _ALT_EPSG.get(alt_out)
         if alt_epsg_out is None:
             raise ReframeError(
@@ -398,15 +394,6 @@ def _transform_height(
         # Route:
         #   1. CompoundCRS(projected + LN02/LHN95) → CHTRF95 geographic 3D (GRS80 h)
         #   2. Inverse Helmert CHTRF95 → LV95 Bessel → extract Bessel ellipsoidal h
-        from pyproj.crs import CompoundCRS, CRS
-        from pyproj.transformer import TransformerGroup
-        from ._transformers import (
-            _PLA_EPSG,
-            _ALT_EPSG,
-            _first_non_ballpark,
-            gpsref_transformer,
-        )
-
         pla_epsg = _PLA_EPSG[pla]
         alt_epsg = _ALT_EPSG.get(alt_in)
         if alt_epsg is None:
