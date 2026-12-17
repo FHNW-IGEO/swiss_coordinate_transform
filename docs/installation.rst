@@ -26,8 +26,8 @@ Install from source
    cd swiss_coordinate_transform
    pip install -e .
 
-To also pull in the development/test dependencies (``pytest``,
-``pytest-cov`` and ``requests``):
+To also pull in the development/test dependencies (``pytest`` and
+``pytest-cov``):
 
 .. code-block:: bash
 
