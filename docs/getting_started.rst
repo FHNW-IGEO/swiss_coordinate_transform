@@ -15,12 +15,12 @@ re-exported from the top-level :mod:`swiss_coordinate_transform` package:
   Swiss **plane** coordinate frames (LV03 ↔ LV95) and **height** frames
   (LN02 ↔ LHN95 ↔ Bessel ellipsoidal). Mirrors REFRAME's ``ComputeReframe``.
 * :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref` — transform between
-  **LV95** and the global **CHTRF95 / ETRS89** frame, in either geographic
+  **LV95** and the global **CHTRS95/ETRS89** reference system, in either geographic
   (lon/lat) or geocentric (X/Y/Z) form. Mirrors REFRAME's ``ComputeGpsref``.
 * :func:`~swiss_coordinate_transform.pyreframe.projected_to_global` /
   :func:`~swiss_coordinate_transform.pyreframe.global_to_projected` — factories
   that **chain the two** into a single reusable callable for one-call
-  Swiss-national ↔ CHTRF95/ETRS89 conversions (see :doc:`user_guide`).
+  Swiss-national ↔ CHTRS95/ETRS89 conversions (see :doc:`user_guide`).
 
 Three enums select the frames and direction:
 
@@ -88,7 +88,7 @@ array for batch input) that is ``True`` when the point lies inside the official
 Swiss TLM perimeter where the CHENyx06 transformation applies. See :doc:`concepts` for
 what happens outside the perimeter.
 
-Example 2 — LV95 → CHTRF95 / ETRS89 geographic
+Example 2 — LV95 → CHTRS95/ETRS89 geographic
 ----------------------------------------------
 
 ``compute_gpsref`` needs a **Bessel 1841 ellipsoidal height** on the LV95 side.
@@ -109,7 +109,7 @@ orthometric height), first convert it to an ellipsoidal height with
        alt_out=sct.AltimetricFrame.Ellipsoid,
    )
 
-   # Step 2: LV95 + Bessel height → CHTRF95 geographic (lon°, lat°, GRS80 height)
+   # Step 2: LV95 + Bessel height → CHTRS95/ETRS89 geographic (lon°, lat°, GRS80 height)
    lon, lat, h_grs80 = sct.compute_gpsref(
        pts_bessel, sct.ProjectionChange.LV95ToCHTRF95Geographic
    )

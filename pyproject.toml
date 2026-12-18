@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "swiss_coordinate_transform"
 dynamic = ["version"]
-description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRF95 & LN02/LHN95/Ellipsoidal), reproducing swisstopo REFRAME"
+description = "Swiss geodetic coordinate and height transformations (LV03/LV95/CHTRS95 & LN02/LHN95/Ellipsoidal), reproducing swisstopo REFRAME"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT AND LicenseRef-swisstopo-OGD"
@@ -16,6 +16,7 @@ keywords = [
     "swiss coordinates",
     "LV03",
     "LV95",
+    "CHTRS95",
     "CHTRF95",
     "ETRS89",
     "LN02",

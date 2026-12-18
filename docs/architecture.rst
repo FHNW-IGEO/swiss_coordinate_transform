@@ -95,7 +95,7 @@ How a ``compute_reframe`` call flows
            └─ height_backend="proj"           → _transform_height(...)
                  ├─ identity                  → height unchanged
                  ├─ LN02 ↔ LHN95              → height_transformer (CompoundCRS + CHGeo2004)
-                 ├─ * → Ellipsoid             → CompoundCRS to CHTRF95 3D, inverse Helmert
+                 ├─ * → Ellipsoid             → CompoundCRS to CHTRS95/ETRS89 3D, inverse Helmert
                  └─ Ellipsoid → *             → forward Helmert, CompoundCRS inverse geoid
 
 How a ``compute_gpsref`` call flows
@@ -120,11 +120,11 @@ Convenience factories that chain the two calls above into a single callable:
    projected_to_global(pla_in, alt_in, transformation, ...)
      └─ returns _call(points):
            ├─ compute_reframe(points, pla_in→LV95, alt_in→Ellipsoid)
-           └─ compute_gpsref(..., transformation)      # LV95 → CHTRF95
+           └─ compute_gpsref(..., transformation)      # LV95 → CHTRS95/ETRS89
 
    global_to_projected(pla_out, alt_out, transformation, ...)
      └─ returns _call(points):
-           ├─ compute_gpsref(points, transformation)   # CHTRF95 → LV95
+           ├─ compute_gpsref(points, transformation)   # CHTRS95/ETRS89 → LV95
            └─ compute_reframe(..., LV95→pla_out, Ellipsoid→alt_out)
 
 Unlike ``compute_reframe``, the returned callables raise :class:`~swiss_coordinate_transform.pyreframe.ReframeError`
@@ -145,7 +145,7 @@ Compound CRS for heights
    (projected + vertical) so PROJ can locate the point on the geoid grid.
 
 Explicit Helmert pipeline for GPSREF
-   PROJ's built-in CH1903+ → CHTRF95 operation is 2D-only, so the package
+   PROJ's built-in *CH1903+ to CHTRS95 (1)* operation is 2D-only, so the package
    uses an explicit 3-parameter pipeline (see :doc:`concepts`).
 
 Non-ballpark operation selection

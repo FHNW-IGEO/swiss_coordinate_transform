@@ -36,7 +36,7 @@ Quick start::
         alt_out=AltimetricFrame.LHN95,
     )
 
-    # LV95 + Bessel ellipsoidal height → CHTRF95 geographic
+    # LV95 + Bessel ellipsoidal height → CHTRS95/ETRS89 geographic
     # (first convert LHN95 → Bessel ellipsoidal, then call compute_gpsref)
     pts_bessel, _ = compute_reframe(
         pts_out,

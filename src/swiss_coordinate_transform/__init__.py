@@ -29,9 +29,9 @@ Quick start::
         alt_out=AltimetricFrame.LHN95,
     )
 
-    # LV03 + LN02 → CHTRF95 geographic, in one call
+    # LV03 + LN02 → CHTRS95/ETRS89 geographic, in one call
     # (chains compute_reframe into LV95 + Bessel ellipsoidal height, then
-    # compute_gpsref into CHTRF95)
+    # compute_gpsref into CHTRS95/ETRS89)
     lv03_ln02_to_chtrf95_geographic = projected_to_global(
         PlanimetricFrame.LV03_Military, AltimetricFrame.LN02,
         ProjectionChange.LV95ToCHTRF95Geographic,

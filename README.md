@@ -11,7 +11,7 @@ The working core lives in the `swiss_coordinate_transform.pyreframe` sub-package
 | LV03 ↔ LV95 planimetry (incl. `LV03_Military`/`LV03_Civil`) | FINELTRA on the bundled CHENyx06 triangle mesh | exact (< 10⁻⁶ mm) |
 | LN02 ↔ LHN95 heights | height-dependent HTRANS from bundled coefficient grids (1 km), biquadratic | exact (< 0.001 mm) at any height² |
 | LN02 / LHN95 ↔ Ellipsoid (Bessel 1841) heights | bundled CHGeo2004 geoid grid (+ HTRANS for LN02) | exact (max 0.0002 mm) |
-| LV95 + Bessel 1841 ellipsoidal height ↔ CHTRF95 / ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert translation | ≤ 0.01 mm (exact) |
+| LV95 + Bessel 1841 ellipsoidal height ↔ CHTRS95/ETRS89 — geographic (lon/lat) and geocentric (X/Y/Z) | 3-parameter Helmert translation | ≤ 0.01 mm (exact) |
 
 ¹ Absolute residuals *package − REFRAME* with respect to the swisstopo REFRAME web service at 600 random points on Swiss territory at terrain height; see [Accuracy and validation](#accuracy-and-validation).
 ² Both directions match REFRAME. REFRAME's formula for LHN95 → LN02 is not the exact inverse of LN02 → LHN95, so converting a height to LHN95 and back to LN02 returns it with an error of up to 0.1 mm. `ln02_inverse="exact"` removes this round-trip error; LHN95 → LN02 then differs from REFRAME by up to 0.1 mm. See [Height backends](#height-backends).
@@ -135,7 +135,7 @@ pts_out, inside = sct.compute_reframe(
     sct.AltimetricFrame.LN02, sct.AltimetricFrame.LHN95,
 )
 
-# LV95 + Bessel ellipsoidal height → CHTRF95 / ETRS89 geographic
+# LV95 + Bessel ellipsoidal height → CHTRS95/ETRS89 geographic
 lon, lat, h = sct.compute_gpsref(
     [2601000.03, 1197500.04, 554.335],
     sct.ProjectionChange.LV95ToCHTRF95Geographic,
@@ -153,7 +153,7 @@ chains `compute_reframe` (into/from LV95 + Bessel ellipsoidal height) and
 ```python
 import swiss_coordinate_transform as sct
 
-# LV03 Military + LN02 → CHTRF95 / ETRS89 geographic, in one call
+# LV03 Military + LN02 → CHTRS95/ETRS89 geographic, in one call
 lv03_ln02_to_chtrf95_geographic = sct.projected_to_global(
     sct.PlanimetricFrame.LV03_Military, sct.AltimetricFrame.LN02,
     sct.ProjectionChange.LV95ToCHTRF95Geographic,

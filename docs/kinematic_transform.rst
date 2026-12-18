@@ -13,7 +13,7 @@ Why a separate sub-package?
 
 :mod:`swiss_coordinate_transform.pyreframe` performs **static** transformations: it
 moves a coordinate between the Swiss frames (LV03/LV95, LN02/LHN95) and the
-global CHTRF95/ETRS89 frame, treating every position as fixed in time.
+global CHTRS95/ETRS89 reference system, treating every position as fixed in time.
 
 In reality a point on the Earth's surface **moves**. In the Alpine region,
 tectonic plate motion shifts positions and heights by measurable amounts from

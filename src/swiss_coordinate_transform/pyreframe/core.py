@@ -14,7 +14,7 @@ terrain height; see the "Validation against REFRAME" documentation chapter):
   optional combined CHGeo2004 + HTRANS grid deviates by RMS 11 mm, max 55 mm
   at terrain height
 - LHN95 ↔ Ellipsoid: exact (bundled CHGeo2004 grid, max 0.0002 mm)
-- GPSREF (LV95↔CHTRF95): exact (Helmert pipeline, ≤ 0.01 mm)
+- GPSREF (LV95↔CHTRS95/ETRS89): exact (Helmert pipeline, ≤ 0.01 mm)
 """
 
 from __future__ import annotations
@@ -294,10 +294,10 @@ def _transform_height(
     * **Identity** (``alt_in == alt_out``): returns *h* unchanged.
     * **LN02 ↔ LHN95**: delegates to :func:`height_transformer`, which uses a
       compound CRS to supply horizontal context to the PROJ ``vgridshift``.
-    * **LN02 / LHN95 → Ellipsoid**: two-step route — compound CRS to CHTRF95
+    * **LN02 / LHN95 → Ellipsoid**: two-step route — compound CRS to CHTRS95/ETRS89
       geographic 3D (GRS80 height), then inverse Helmert to extract the Bessel
       1841 ellipsoidal height.
-    * **Ellipsoid → LN02 / LHN95**: inverse two-step — forward Helmert to CHTRF95
+    * **Ellipsoid → LN02 / LHN95**: inverse two-step — forward Helmert to CHTRS95/ETRS89
       geographic 3D, then compound CRS to apply the CHGeo2004 geoid in reverse.
 
     Parameters
@@ -338,9 +338,9 @@ def _transform_height(
         # Bessel 1841 ellipsoidal h (LV95 side) → LN02 or LHN95.
         #
         # Route:
-        #   1. LV95 (E, N, h_Bessel) → CHTRF95 geographic 3D (lon, lat, h_GRS80)
+        #   1. LV95 (E, N, h_Bessel) → CHTRS95/ETRS89 geographic 3D (lon, lat, h_GRS80)
         #      via the explicit Helmert pipeline (gpsref forward).
-        #   2. CHTRF95 geographic 3D (EPSG:4937) → CompoundCRS(LV95 + alt_out)
+        #   2. ETRS89 geographic 3D (EPSG:4937; ≡ CHTRS95 here) → CompoundCRS(LV95 + alt_out)
         #      via PROJ's CHGeo2004 vgridshift (inverse direction).
         alt_epsg_out = _ALT_EPSG.get(alt_out)
         if alt_epsg_out is None:
@@ -357,7 +357,7 @@ def _transform_height(
         else:
             e_lv95, n_lv95 = e, n
 
-        # Step 1: LV95 + Bessel h → CHTRF95 geographic 3D
+        # Step 1: LV95 + Bessel h → CHTRS95/ETRS89 geographic 3D
         lon, lat, h_grs80 = transform_points(
             gpsref_transformer(from_lv95=True, geographic=True),
             e_lv95,
@@ -365,7 +365,7 @@ def _transform_height(
             h,
         )
 
-        # Step 2: CHTRF95 geographic 3D → CompoundCRS(LV95 + alt_out) to get geoid h
+        # Step 2: CHTRS95/ETRS89 geographic 3D → CompoundCRS(LV95 + alt_out) to get geoid h
         lv95_epsg = _PLA_EPSG[PlanimetricFrame.LV95]
         dst_crs = CompoundCRS(
             f"EPSG:{lv95_epsg}+EPSG:{alt_epsg_out}",
@@ -392,8 +392,8 @@ def _transform_height(
         # for Swiss CRS).
         #
         # Route:
-        #   1. CompoundCRS(projected + LN02/LHN95) → CHTRF95 geographic 3D (GRS80 h)
-        #   2. Inverse Helmert CHTRF95 → LV95 Bessel → extract Bessel ellipsoidal h
+        #   1. CompoundCRS(projected + LN02/LHN95) → CHTRS95/ETRS89 geographic 3D (GRS80 h)
+        #   2. Inverse Helmert CHTRS95/ETRS89 → LV95 Bessel → extract Bessel ellipsoidal h
         pla_epsg = _PLA_EPSG[pla]
         alt_epsg = _ALT_EPSG.get(alt_in)
         if alt_epsg is None:
@@ -401,7 +401,7 @@ def _transform_height(
                 f"AltimetricFrame.{alt_in.name} → Ellipsoid is not supported."
             )
 
-        # Step 1: compound → CHTRF95 geographic 3D
+        # Step 1: compound → CHTRS95/ETRS89 geographic 3D
         src_crs = CompoundCRS(
             f"EPSG:{pla_epsg}+EPSG:{alt_epsg}",
             [CRS.from_epsg(pla_epsg), CRS.from_epsg(alt_epsg)],
@@ -416,7 +416,7 @@ def _transform_height(
             )
         lon, lat, h_grs80 = transform_points(t1, e, n, h)
 
-        # Step 2: inverse Helmert CHTRF95 geographic → LV95 + extract Bessel h
+        # Step 2: inverse Helmert CHTRS95/ETRS89 geographic → LV95 + extract Bessel h
         t2 = gpsref_transformer(from_lv95=False, geographic=True)
         _, _, h_out = transform_points(
             t2,
@@ -443,11 +443,11 @@ def compute_gpsref(
     points: Union[np.ndarray, list],
     transformation: ProjectionChange,
 ) -> np.ndarray:
-    """Transform between LV95 and global CHTRF95 / CHTRS95 / ETRS89 coordinates.
+    """Transform between LV95 (CH1903+) and global CHTRS95/ETRS89 coordinates.
 
     Mirrors the ``ComputeGpsref`` method of the swisstopo REFRAME DLL.
     The height conversion between Bessel 1841 ellipsoidal heights (LV95 side)
-    and GRS80 ellipsoidal heights (CHTRF95 side) is handled by an explicit
+    and GRS80 ellipsoidal heights (CHTRS95/ETRS89 side) is handled by an explicit
     3-parameter Helmert pipeline, reproducing swisstopo's GPSREF algorithm.
 
     Parameters
@@ -457,12 +457,12 @@ def compute_gpsref(
         depends on *transformation*:
 
         * LV95 input — ``[easting (m), northing (m), Bessel ellipsoidal h (m)]``
-        * CHTRF95 geographic input — ``[longitude (°), latitude (°), GRS80 h (m)]``
-        * CHTRF95 geocentric input — ``[X (m), Y (m), Z (m)]``
+        * CHTRS95/ETRS89 geographic input — ``[longitude (°), latitude (°), GRS80 h (m)]``
+        * CHTRS95/ETRS89 geocentric input — ``[X (m), Y (m), Z (m)]``
 
         A single point may be passed as a 1-D sequence of length 3.
     transformation : ProjectionChange
-        Defines the transformation direction and the CHTRF95 coordinate type.
+        Defines the transformation direction and the CHTRS95/ETRS89 coordinate type.
         See :class:`ProjectionChange` for all four options.
 
     Returns
@@ -562,10 +562,10 @@ def projected_to_global(
     ln02_method: str = "htrans",
     ln02_inverse: str = "reframe",
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
-    """Build a callable converting Swiss projected coordinates to CHTRF95.
+    """Build a callable converting Swiss projected coordinates to CHTRS95/ETRS89.
 
     Chains :func:`compute_reframe` (into LV95 + Bessel ellipsoidal height)
-    and :func:`compute_gpsref` (into CHTRF95 geographic or geocentric).
+    and :func:`compute_gpsref` (into CHTRS95/ETRS89 geographic or geocentric).
 
     Parameters
     ----------
@@ -575,7 +575,7 @@ def projected_to_global(
         Altimetric frame of the points the returned callable will accept.
     transformation : ProjectionChange
         Must be one of the ``LV95ToCHTRF95*`` variants; selects geographic
-        vs. geocentric CHTRF95 output.
+        vs. geocentric CHTRS95/ETRS89 output.
     height_backend : str
         Height-conversion backend passed to :func:`compute_reframe`:
         ``"grid"`` (default, bundled swisstopo geoid grids) or ``"proj"``.
@@ -601,7 +601,7 @@ def projected_to_global(
     -------
     Callable[[array-like], numpy.ndarray]
         Takes ``[e, n, h]`` rows (or a single ``(3,)`` point) in the
-        ``pla_in`` / ``alt_in`` frame and returns CHTRF95 coordinates.
+        ``pla_in`` / ``alt_in`` frame and returns CHTRS95/ETRS89 coordinates.
 
     Raises
     ------
@@ -614,7 +614,7 @@ def projected_to_global(
         the Swiss TLM perimeter: unlike :func:`compute_reframe`, the combined
         conversion has no ``inside`` flag to report the constant-shift
         fallback, so outside points are rejected instead of silently
-        producing degraded CHTRF95 coordinates.  Also raised when any output
+        producing degraded CHTRS95/ETRS89 coordinates.  Also raised when any output
         coordinate is not finite, e.g. for points inside the perimeter but
         outside the CHGeo2004 geoid grid (where :func:`compute_reframe`
         returns a NaN height, which the 3D Helmert step propagates to all
@@ -665,7 +665,7 @@ def global_to_projected(
     ln02_method: str = "htrans",
     ln02_inverse: str = "reframe",
 ) -> Callable[[Union[np.ndarray, list]], np.ndarray]:
-    """Build a callable converting CHTRF95 coordinates to Swiss projected.
+    """Build a callable converting CHTRS95/ETRS89 coordinates to Swiss projected.
 
     Chains :func:`compute_gpsref` (into LV95 + Bessel ellipsoidal height)
     and :func:`compute_reframe` (into the requested Swiss frame).
@@ -678,7 +678,7 @@ def global_to_projected(
         Altimetric frame the returned callable will produce.
     transformation : ProjectionChange
         Must be one of the ``CHTRF95*ToLV95`` variants; selects geographic
-        vs. geocentric CHTRF95 input.
+        vs. geocentric CHTRS95/ETRS89 input.
     height_backend : str
         Height-conversion backend passed to :func:`compute_reframe`:
         ``"grid"`` (default, bundled swisstopo geoid grids) or ``"proj"``.
@@ -707,7 +707,7 @@ def global_to_projected(
     Returns
     -------
     Callable[[array-like], numpy.ndarray]
-        Takes CHTRF95 ``[x, y, z]`` rows (or a single ``(3,)`` point) and
+        Takes CHTRS95/ETRS89 ``[x, y, z]`` rows (or a single ``(3,)`` point) and
         returns ``[e, n, h]`` in the ``pla_out`` / ``alt_out`` frame.
 
     Raises

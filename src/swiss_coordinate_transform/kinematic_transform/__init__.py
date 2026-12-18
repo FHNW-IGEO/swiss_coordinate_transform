@@ -9,7 +9,7 @@ kinematic_transform — time-dependent (kinematic) 3D coordinate transformations
 Planned scope
 -------------
 Where :mod:`swiss_coordinate_transform.pyreframe` handles *static* transformations
-between the Swiss frames (LV03/LV95, LN02/LHN95) and CHTRF95/ETRS89,
+between the Swiss frames (LV03/LV95, LN02/LHN95) and CHTRS95/ETRS89,
 ``kinematic_transform`` is intended to cover the **time** component of swisstopo's
 3D position transformations
 (https://www.swisstopo.admin.ch/en/transformations-3d-position).
