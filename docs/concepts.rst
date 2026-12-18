@@ -110,8 +110,8 @@ vertical movements and in the constrained datum of LN02
 :cite:p:`swisstopo2016formeln`. See :ref:`height-accuracy` for the backends, grid files
 and validated accuracy.
 
-Global frame: CHTRF95 / CHTRS95 / ETRS89
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Global reference system: CHTRS95/ETRS89
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Three closely related names appear in this context; they differ in the
 distinction between a reference *system* (the abstract definition) and a
@@ -130,13 +130,54 @@ reference *frame* (its concrete realisation through measured points):
   CHTRF2010, CHTRF2016) are based on the coordinates of the fundamental
   station Zimmerwald in ETRF93 at epoch 1993.0 :cite:p:`swisstopo2016formeln`.
 
+swisstopo summarises the reference systems and reference frames used in
+Switzerland as follows :cite:p:`swisstopo2016formeln`:
+
+.. list-table:: Reference systems and frames used in Switzerland
+   :header-rows: 1
+   :widths: 20 30 20 30
+
+   * - System
+     - Frame
+     - Ellipsoid
+     - Map projection
+   * - ETRS89
+     - ETRF93
+     - GRS80
+     - (UTM)
+   * - CHTRS95
+     - CHTRFxx (CHTRS95/ETRS89, CHTRF98, CHTRF2004, CHTRF2010, CHTRF2016)
+     - GRS80
+     - (UTM, zone 32)
+   * - CH1903
+     - LV03 (LV03-C, LV03-M)
+     - Bessel 1841
+     - oblique conformal cylindrical
+   * - CH1903+
+     - LV95
+     - Bessel 1841
+     - oblique conformal cylindrical
+
+This documentation therefore refers to the global side of GPSREF as
+**CHTRS95/ETRS89**, the reference system, independent of the frame that
+realises it. The ``CHTRF95`` in the member names of
+:class:`~swiss_coordinate_transform.pyreframe.ProjectionChange` stands for
+these CHTRS95/ETRS89 coordinates.
+
+Strictly, coordinates always refer to a frame: a reference system is only
+accessible through a frame that realises it :cite:p:`petit2010iers`.
+GPSREF's translation, however, is defined between the systems CH1903+ and
+CHTRS95 :cite:p:`swisstopo2016formeln` and does not change the realisation:
+its result refers to the same realisation as its input. Which CHTRF
+realisation that is depends on the data, not on the transformation.
+
 Coordinates in these three agree at the centimetre level: CHTRF95 realises
 CHTRS95/ETRS89, and because ETRS89 is attached to the Eurasian plate, the
 remaining motion within Switzerland is small — horizontal velocities well
 below 1 mm/a relative to Zimmerwald, and uplift rates of up to about
 1.5 mm/a relative to the levelling benchmark in Aarburg
-:cite:p:`villiger2013kinematic,schlatter2005euref`. Global frames such as
-ITRF and the current WGS84 realisations (WGS 84 (G2296) is aligned to
+:cite:p:`villiger2013kinematic,schlatter2005euref`. Plate-independent frames
+such as ITRF and the current WGS84 realisations (WGS 84 (G2296) is aligned to
 ITRF2020 :cite:p:`epsg_wgs84_g2296`), by contrast, are not attached to a
 plate. Relative to them, Switzerland moves about 2.5 cm/a towards the
 north-east: evaluating the EUREF transformation ITRF2014 → ETRF2000
@@ -146,14 +187,14 @@ therefore adequate only at the metre level (e.g. navigation). Precise work
 needs an epoch-aware ITRF ↔ ETRF transformation (see the planned
 ``kinematic_transform`` sub-package).
 
-CHTRF95 coordinates can be expressed as:
+CHTRS95/ETRS89 coordinates can be expressed as:
 
 * **Geographic** — longitude, latitude (degrees) and ellipsoidal height on the
   **GRS80** ellipsoid :cite:p:`swisstopo2016formeln`.
 * **Geocentric** — Cartesian ``X, Y, Z`` (metres) in the Earth-centred frame.
 
 :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref` converts between LV95
-(Bessel side) and CHTRF95 (GRS80 side) in either representation.
+(Bessel side) and CHTRS95/ETRS89 (GRS80 side) in either representation.
 
 The two transformation functions
 --------------------------------
@@ -170,10 +211,10 @@ frame in and out). It returns the transformed points plus a perimeter flag.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref` is the bridge between the
-national LV95 frame and the global CHTRF95/ETRS89 frame. The
+national LV95 frame and the global CHTRS95/ETRS89 reference system. The
 :class:`~swiss_coordinate_transform.pyreframe.ProjectionChange` enum selects both the
-**direction** (LV95 → CHTRF95 or CHTRF95 → LV95) and the **representation**
-(geographic or geocentric) of the CHTRF95 side.
+**direction** (LV95 → CHTRS95/ETRS89 or CHTRS95/ETRS89 → LV95) and the **representation**
+(geographic or geocentric) of the CHTRS95/ETRS89 side.
 
 The TLM perimeter and the ``inside`` flag
 -----------------------------------------
@@ -234,8 +275,8 @@ offsets between the frames):
 Why an explicit Helmert pipeline for GPSREF?
 --------------------------------------------
 
-PROJ's built-in operation *CH1903+ to ETRS89 (1)* between the geographic
-CRSs is **2D only**: its pipeline wraps the Helmert step in
+PROJ's built-in operations *CH1903+ to CHTRS95 (1)* and *CH1903+ to ETRS89
+(1)* between the geographic CRSs is **2D only**: its pipeline wraps the Helmert step in
 ``+proj=push +v_3`` / ``+proj=pop +v_3``, so heights are left untouched. But
 the Bessel 1841 and GRS80 ellipsoids differ in size and position, producing a
 height offset of roughly **+49.5 m** in central Switzerland (approximately
@@ -252,8 +293,10 @@ What "Ellipsoid" really means
 
 ``AltimetricFrame.Ellipsoid`` is the **Bessel 1841** ellipsoidal height, *not*
 the GRS80 ellipsoidal height returned by ``compute_gpsref``. The two differ by
-about 49.5 m in central Switzerland. This is consistent with the REFRAME DLL
-definition :cite:p:`ray2016reframedll`. When chaining the two functions, always:
+about 49.5 m in central Switzerland. This is how the REFRAME DLL's
+``ComputeReframe`` uses ``Ellipsoid`` (ellipsoidal heights on Bessel)
+:cite:p:`ray2016reframedll`; GRS80 heights only occur on the global side of
+``ComputeGpsref``. When chaining the two functions, always:
 
 #. convert a national height (LN02 Gebrauchshöhe or LHN95 orthometric) to
    ``Ellipsoid`` (Bessel) with ``compute_reframe``, then
@@ -400,7 +443,7 @@ Accuracy summary
    * - LHN95 ↔ Ellipsoid
      - exact (max 0.0002 mm)
      - CHGeo2004: 1–3 cm :cite:p:`swisstopo_geoid`
-   * - LV95 ↔ CHTRF95 (GPSREF)
+   * - LV95 ↔ CHTRS95/ETRS89 (GPSREF)
      - max 0.008 mm (exact)
      - exact translation :cite:p:`swisstopo_transformations3d`
 

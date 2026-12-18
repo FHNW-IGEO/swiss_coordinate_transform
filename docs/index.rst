@@ -5,7 +5,7 @@ swiss_coordinate_transform
 LV03/LV95, LN02/LHN95 and CHTRS95/ETRS89 — validated against swisstopo's REFRAME.**
 
 ``swiss_coordinate_transform`` implements the official transformations between
-the Swiss national reference frames and the global CHTRS95/ETRS89 frame on top
+the Swiss national reference frames and the global CHTRS95/ETRS89 reference system on top
 of `pyproj <https://pyproj4.github.io/pyproj/>`_ / `PROJ <https://proj.org/>`_
 and swisstopo's published transformation grids. Its
 :mod:`swiss_coordinate_transform.pyreframe` sub-package mirrors the API of
@@ -22,7 +22,7 @@ Overview
 
 * :mod:`swiss_coordinate_transform.pyreframe` — the working core. Static
   transformations between the Swiss frames (LV03/LV95 planimetry, LN02/LHN95
-  heights) and the global CHTRF95/ETRS89 frame, via two functions
+  heights) and the global CHTRS95/ETRS89 reference system, via two functions
   (:func:`~swiss_coordinate_transform.pyreframe.compute_reframe`,
   :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref`), two factories
   that chain them into a single callable
@@ -64,7 +64,7 @@ single point or an ``(n, 3)`` array and return NumPy arrays.
    |                        +--------------------------------------------------------------------+--------------------------------------------+
    |                        | LHN95 ↔ Ellipsoid (Bessel 1841) (bundled CHGeo2004 geoid)          | exact (max 0.0002 mm)                      |
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
-   | :vertical:`3D`         | LV95 + Bessel 1841 height ↔ CHTRF95 / ETRS89 (3-parameter Helmert) | max 0.008 mm (exact)                       |
+   | :vertical:`3D`         | LV95 + Bessel 1841 height ↔ CHTRS95/ETRS89 (3-parameter Helmert)   | max 0.008 mm (exact)                       |
    +------------------------+--------------------------------------------------------------------+--------------------------------------------+
 
 Residuals with respect to the swisstopo REFRAME web service at 600 random

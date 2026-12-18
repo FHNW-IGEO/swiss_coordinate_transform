@@ -29,9 +29,9 @@ A point is always three numbers. Their meaning depends on the frame:
      - ``[x, y, z]`` meaning
    * - LV03 / LV95 plane
      - easting (m), northing (m), height (m)
-   * - CHTRF95 geographic
+   * - CHTRS95/ETRS89 geographic
      - longitude (°), latitude (°), GRS80 ellipsoidal height (m)
-   * - CHTRF95 geocentric
+   * - CHTRS95/ETRS89 geocentric
      - X (m), Y (m), Z (m)
 
 .. note::
@@ -181,7 +181,7 @@ conversion:
        sct.AltimetricFrame.LN02,           sct.AltimetricFrame.LHN95,
    )
 
-GPSREF: LV95 ↔ CHTRF95 / ETRS89
+GPSREF: LV95 ↔ CHTRS95/ETRS89
 -------------------------------
 
 :func:`~swiss_coordinate_transform.pyreframe.compute_gpsref` is driven by the
@@ -219,7 +219,7 @@ longitude/latitude, chain the functions through a Bessel ellipsoidal height:
 
 .. code-block:: python
 
-   # LHN95 orthometric → Bessel ellipsoidal → CHTRF95 geographic
+   # LHN95 orthometric → Bessel ellipsoidal → CHTRS95/ETRS89 geographic
    pts_bessel, _ = sct.compute_reframe(
        [2601000.03, 1197500.04, 554.962],
        sct.PlanimetricFrame.LV95, sct.PlanimetricFrame.LV95,
@@ -235,13 +235,13 @@ One-call conversion: ``projected_to_global`` / ``global_to_projected``
 The package wraps this chain into two factory functions.
 :func:`~swiss_coordinate_transform.pyreframe.projected_to_global` and
 :func:`~swiss_coordinate_transform.pyreframe.global_to_projected` each build a
-**reusable callable** that performs the full Swiss-national ↔ CHTRF95/ETRS89
+**reusable callable** that performs the full Swiss-national ↔ CHTRS95/ETRS89
 conversion — ``compute_reframe`` (into/from LV95 + Bessel ellipsoidal height)
 and ``compute_gpsref`` — in one call:
 
 .. code-block:: python
 
-   # LV03 Military + LN02 → CHTRF95 / ETRS89 geographic, in one call
+   # LV03 Military + LN02 → CHTRS95/ETRS89 geographic, in one call
    lv03_ln02_to_chtrf95_geographic = sct.projected_to_global(
        sct.PlanimetricFrame.LV03_Military, sct.AltimetricFrame.LN02,
        sct.ProjectionChange.LV95ToCHTRF95Geographic,
@@ -259,7 +259,7 @@ The frame arguments always describe the **Swiss side** of the conversion:
 ``pla_in`` / ``alt_in`` are the frames of the points a
 ``projected_to_global`` callable accepts, ``pla_out`` / ``alt_out`` the frames
 a ``global_to_projected`` callable produces. The ``transformation`` argument
-selects the geographic or geocentric CHTRF95 representation
+selects the geographic or geocentric CHTRS95/ETRS89 representation
 (``LV95ToCHTRF95*`` variants for ``projected_to_global``,
 ``CHTRF95*ToLV95`` for ``global_to_projected``).
 

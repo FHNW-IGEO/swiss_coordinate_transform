@@ -70,22 +70,24 @@ class ProjectionChange(IntEnum):
     """Direction and coordinate type for GPSREF transformations.
 
     Used as the ``transformation`` argument of :func:`compute_gpsref`.
+    ``CHTRF95`` in the member names stands for global CHTRS95/ETRS89
+    coordinates.
 
     Attributes
     ----------
     CHTRF95GeocentricToLV95 : int
-        Geocentric CHTRF95 coordinates (X, Y, Z) [m] → LV95 (E, N) [m] and
+        Geocentric CHTRS95/ETRS89 coordinates (X, Y, Z) [m] → LV95 (E, N) [m] and
         Bessel ellipsoidal height [m].
     CHTRF95GeographicToLV95 : int
-        Geographic CHTRF95 coordinates (longitude, latitude) [°] and GRS80
+        Geographic CHTRS95/ETRS89 coordinates (longitude, latitude) [°] and GRS80
         ellipsoidal height [m] → LV95 (E, N) [m] and Bessel ellipsoidal
         height [m].
     LV95ToCHTRF95Geocentric : int
         LV95 (E, N) [m] and Bessel ellipsoidal height [m] → geocentric
-        CHTRF95 (X, Y, Z) [m].
+        CHTRS95/ETRS89 (X, Y, Z) [m].
     LV95ToCHTRF95Geographic : int
         LV95 (E, N) [m] and Bessel ellipsoidal height [m] → geographic
-        CHTRF95 (longitude, latitude) [°] and GRS80 ellipsoidal height [m].
+        CHTRS95/ETRS89 (longitude, latitude) [°] and GRS80 ellipsoidal height [m].
     """
 
     CHTRF95GeocentricToLV95 = 0

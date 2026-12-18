@@ -26,7 +26,7 @@ try:
 
     release = _version
 except Exception:  # pragma: no cover - fallback for partial environments
-    release = "1.0.0"
+    release = "1.0.1"
 
 version = ".".join(release.split(".")[:2])
 

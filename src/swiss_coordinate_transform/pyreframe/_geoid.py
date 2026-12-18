@@ -20,7 +20,7 @@ national frame (LN02 Gebrauchshöhe or LHN95 orthometric height).
 The LV95/Bessel grids alone cover every height conversion offered by
 :func:`~swiss_coordinate_transform.pyreframe.compute_reframe` (LN02 ↔ LHN95 ↔ Bessel ellipsoidal); the
 ETRS89/GRS80 grids are exposed through :func:`~swiss_coordinate_transform.pyreframe.geoid_undulation` for direct
-use with CHTRF95/ETRS89 ellipsoidal heights.
+use with CHTRS95/ETRS89 ellipsoidal heights.
 """
 
 from __future__ import annotations

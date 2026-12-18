@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format is loosely
 based on `Keep a Changelog <https://keepachangelog.com/>`_ and the project
 follows `Semantic Versioning <https://semver.org/>`_.
 
+1.0.1 (2026-12-18)
+------------------
+
+Documentation only; no functional changes.
+
+* The global side of GPSREF is now consistently called **CHTRS95/ETRS89**,
+  following swisstopo; :doc:`concepts` adds swisstopo's table of Swiss
+  reference systems and frames. The ``ProjectionChange`` member names are
+  unchanged.
+* Corrected EPSG and PROJ operation names in docstrings and comments.
+
 1.0.0 (2026-12-17)
 ------------------
 

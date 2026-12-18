@@ -9,9 +9,10 @@ Key design decisions:
 - Height (LN02↔LHN95): CompoundCRS (projected + vertical) — required to give PROJ
   the horizontal context for the vgridshift grid lookup. Direct 1D vertical CRS
   transformations do not work because PROJ cannot propagate the grid-lookup position.
-- GPSREF (LV95↔CHTRF95): Explicit Helmert pipeline (dx=674.374, dy=15.056, dz=405.346)
+- GPSREF (LV95↔CHTRS95/ETRS89): Explicit Helmert pipeline (dx=674.374, dy=15.056, dz=405.346)
   which reproduces the full 3D datum shift including the Bessel→GRS80 height offset.
-  The standard PROJ CH1903+→CHTRF95 operation is 2D-only and does not update heights.
+  PROJ's built-in operation "CH1903+ to CHTRS95 (1)" (EPSG:1509) is 2D-only and does
+  not update heights.
 """
 
 from __future__ import annotations
@@ -43,7 +44,8 @@ _ALT_EPSG = {
 
 # ---------------------------------------------------------------------------
 # GPSREF pipeline strings (swisstopo Helmert parameters)
-# 3-parameter translation from Bessel 1841 (CH1903+) to GRS80 (CHTRF95)
+# 3-parameter datum translation CH1903+ → CHTRS95/ETRS89; the cart steps
+# use the respective ellipsoids Bessel 1841 (CH1903+) and GRS80 (CHTRS95)
 # ---------------------------------------------------------------------------
 
 _HELMERT = "+proj=helmert +x=674.374 +y=15.056 +z=405.346"
@@ -53,7 +55,7 @@ _SOMERC_LV95 = (
 )
 
 _PIPELINES = {
-    # LV95 + Bessel ellipsoidal height → CHTRF95 geographic (lon/lat/h_GRS80)
+    # LV95 + Bessel ellipsoidal height → CHTRS95/ETRS89 geographic (lon/lat/h_GRS80)
     "lv95_to_geo": (
         "+proj=pipeline "
         f"+step +inv {_SOMERC_LV95} "
@@ -62,7 +64,7 @@ _PIPELINES = {
         "+step +inv +proj=cart +ellps=GRS80 "
         "+step +proj=unitconvert +xy_in=rad +xy_out=deg"
     ),
-    # CHTRF95 geographic → LV95 + Bessel ellipsoidal height
+    # CHTRS95/ETRS89 geographic → LV95 + Bessel ellipsoidal height
     "geo_to_lv95": (
         "+proj=pipeline "
         "+step +proj=unitconvert +xy_in=deg +xy_out=rad "
@@ -71,14 +73,14 @@ _PIPELINES = {
         "+step +inv +proj=cart +ellps=bessel "
         f"+step {_SOMERC_LV95}"
     ),
-    # LV95 + Bessel ellipsoidal height → CHTRF95 geocentric (X/Y/Z)
+    # LV95 + Bessel ellipsoidal height → CHTRS95/ETRS89 geocentric (X/Y/Z)
     "lv95_to_xyz": (
         "+proj=pipeline "
         f"+step +inv {_SOMERC_LV95} "
         "+step +proj=cart +ellps=bessel "
         f"+step {_HELMERT}"
     ),
-    # CHTRF95 geocentric → LV95 + Bessel ellipsoidal height
+    # CHTRS95/ETRS89 geocentric → LV95 + Bessel ellipsoidal height
     "xyz_to_lv95": (
         "+proj=pipeline "
         f"+step +inv {_HELMERT} "
@@ -296,11 +298,11 @@ def height_transformer(
 
 @lru_cache(maxsize=8)
 def gpsref_transformer(from_lv95: bool, geographic: bool) -> Transformer:
-    """Return a GPSREF transformer for LV95 ↔ CHTRF95 using an explicit Helmert pipeline.
+    """Return a GPSREF transformer for LV95 ↔ CHTRS95/ETRS89 using an explicit Helmert pipeline.
 
-    Both LV95 and CHTRF95 use ellipsoidal heights: LV95 over Bessel 1841, CHTRF95 over GRS80.
+    Both LV95 and CHTRS95/ETRS89 use ellipsoidal heights: LV95 over Bessel 1841, CHTRS95/ETRS89 over GRS80.
 
-    PROJ's built-in ``CH1903+ to CHTRF95`` operation is 2D-only and leaves
+    PROJ's built-in ``CH1903+ to CHTRS95 (1)`` operation (EPSG:1509) is 2D-only and leaves
     heights unchanged.  The Bessel 1841 → GRS80 datum-height offset
     (~+49.5 m in central Switzerland) requires the full 3-parameter Helmert
     translation (dx=674.374, dy=15.056, dz=405.346 m) applied via a PROJ
@@ -312,12 +314,12 @@ def gpsref_transformer(from_lv95: bool, geographic: bool) -> Transformer:
     Parameters
     ----------
     from_lv95 : bool
-        ``True``  → transform LV95 → CHTRF95.
-        ``False`` → transform CHTRF95 → LV95.
+        ``True``  → transform LV95 → CHTRS95/ETRS89.
+        ``False`` → transform CHTRS95/ETRS89 → LV95.
     geographic : bool
-        ``True``  → CHTRF95 side uses geographic coordinates (longitude [°],
+        ``True``  → CHTRS95/ETRS89 side uses geographic coordinates (longitude [°],
         latitude [°], height on GRS80 [m]).
-        ``False`` → CHTRF95 side uses geocentric Cartesian coordinates
+        ``False`` → CHTRS95/ETRS89 side uses geocentric Cartesian coordinates
         (X, Y, Z) [m].
 
     Returns
