@@ -74,4 +74,4 @@ __all__ = [
 ]
 
 #: Package version; single source for the distribution metadata (pyproject.toml).
-__version__ = "1.0.0"
+__version__ = "1.0.1"
